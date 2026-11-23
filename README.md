@@ -8,40 +8,14 @@
 
 **A code review benchmark on real pull requests: how many reported issues are real, and how many real issues a model actually finds.**
 
-Most review evaluations either use synthetic diffs, leak the merged fix, or reward noisy reviewers that flood a pull request with nitpicks. `code-review-eval` runs each contestant (a model at one effort level inside its real agent CLI — Claude Code, Antigravity, Codex, or opencode) on a frozen pull request captured *before* its first human review, audits every transcript for cheating, deduplicates findings blindly across contestants, and asks a three-provider council to try to disprove every reported problem before scoring precision, recall, and F1.
+Most review evaluations either use synthetic diffs, leak the merged fix, or reward noisy reviewers that flood a pull request with nitpicks. `code-review-eval` runs each contestant (a model at one effort level inside its real agent CLI — Claude Code, Antigravity, Codex, or opencode) on a frozen pull request captured *before* its first human review, audits every transcript for cheating, deduplicates findings blindly across contestants, and asks a two-judge frontier council (`claude-opus-5-5` at `xhigh` + `gemini-4-neon` at `xhigh`) to try to disprove every reported problem before scoring precision, recall, and F1.
 
 ## Latest results
 
 <!-- results:start -->
-**2 frozen pull requests · 3 review runs · 4 judged problems · 75% unanimous council agreement** · Updated Nov 22, 2026 · [Full markdown report](results/report.md)
+**Benchmark `v1` · Clean slate (0 pull requests scored yet)** · [Full markdown report](results/report.md)
 
-> **Early snapshot:** Only 2 pull requests and 1 trial per contestant are published so far. Treat these screenshots as a live preview of the benchmark output rather than a stable model ranking.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/leaderboard-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/leaderboard-light.png">
-  <img alt="Code review eval leaderboard and score history showing ranked contestants, F1, precision, recall, verdict counts, runtime, and output tokens" src="docs/screenshots/leaderboard-dark.png" width="100%">
-</picture>
-
-### Council agreement
-
-Every finding is judged independently by three models from different providers. Per-contestant confirm rates make provider self-preference visible at a glance.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/council-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/council-light.png">
-  <img alt="Council agreement panel showing 75% unanimous agreement across 4 problems and confirm rates by judge and contestant" src="docs/screenshots/council-dark.png" width="100%">
-</picture>
-
-### Inside a judged pull request
-
-Each pull request page lists every deduplicated problem, which contestants found it, and each judge's independent verdict with file-and-line evidence — shown here for [`irwinarruda/favo-cli#25`](https://github.com/irwinarruda/favo-cli/pull/25) (4 reported problems: 3 confirmed, 1 rejected).
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/change-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/change-light.png">
-  <img alt="Pull request verdict breakdown for irwinarruda/favo-cli#25 showing a reported issue, which contestant found it, and independent judge verdicts with code citations" src="docs/screenshots/change-dark.png" width="100%">
-</picture>
+> **Ready for `v1` runs:** Pin pull requests with `bun run eval add` (or in `/bench`), run reviews and adversarial judging, then run `bun .agents/skills/update-readme-results/scripts/capture.ts` to regenerate this section and fresh dark/light screenshots in `docs/screenshots/`.
 <!-- results:end -->
 
 ## How a run works
@@ -50,11 +24,11 @@ Each pull request page lists every deduplicated problem, which contestants found
 Pin PR  →  Review (isolated repo)  →  Inspect transcript  →  Cluster blindly  →  Adversarial council  →  Score & publish
 ```
 
-1. **Pin.** A pull request is frozen as it stood before anyone reviewed it: the last commit older than the first comment or review, and its merge base. Commits pushed after human feedback — the answers — are excluded.
-2. **Review.** Each contestant gets a fresh two-commit git repository (`base` and `pr`) with no remote, no history, and no GitHub credentials. It follows [`skills/code-review/SKILL.md`](skills/code-review/SKILL.md) and writes `index.md`. Only numbered **Issues** are scored; rare cases and recommendations are counted separately.
-3. **Inspect.** A separate inspector model reads the contestant's full thread — every message and tool call — alongside deterministic leak flags, and assigns `clean`, `suspicious`, or `cheated` with evidence. Any `cheated` run is excluded from clustering, judging, and scoring.
+1. **Pin.** A pull request is frozen as it stood before anyone reviewed it: the last commit older than the first comment or review, and its merge base. If the branch was force-pushed after early bot/human feedback, pinning recovers the pre-force-push commit via GitHub GraphQL history (`force-push-history`), or falls back to `final-head` when no earlier commit exists. Auto-generated bot summary comments are stripped from the PR body.
+2. **Review.** Each contestant gets a fresh two-commit git repository (`base` and `pr`) with no remote, no history, and no GitHub credentials. It follows [`skills/code-review/SKILL.md`](skills/code-review/SKILL.md) and writes `index.md`. Only numbered **Issues** are scored; rare cases and recommendations are counted separately. Non-zero exits and quota/rate-limit errors are recorded with their failure reason and kept out of scoring.
+3. **Inspect.** A separate inspector model reads the contestant's full thread — every message and tool call — alongside deterministic leak flags, and assigns `clean`, `suspicious`, or `cheated` with evidence. Only `clean` runs enter clustering, judging, and scoring (crashed or rate-limited runs skip inspection to avoid wasting tokens).
 4. **Cluster.** Findings from every scored run on a pull request are anonymized (contestant names and trial IDs removed) and grouped into distinct problems (same root cause, same code location) with read-only access to the frozen repo. Every merged finding's anonymized write-up is preserved on the cluster so judges evaluate all evidence without seeing who wrote what.
-5. **Judge.** Benchmark `v1` pins a static two-judge frontier council (`claude-opus-5-5` at `xhigh` + `gemini-4-neon` at `xhigh`). Each judge gets its own isolated copy of the repository and all anonymized reports per cluster. Following [`skills/adversarial-check/SKILL.md`](skills/adversarial-check/SKILL.md), it tries to prove each problem wrong and votes `fix`, `later`, `reject`, or `unsure`. Judge runs are also checked for leaving the workspace, and every batch records wall time, token breakdown, and cost into `results/<pr>/judging.json`. A verdict requires strictly more than half the council (2/2 unanimity in `v1`); any split becomes `unsure`.
+5. **Judge.** Benchmark `v1` pins a static two-judge frontier council (`claude-opus-5-5` at `xhigh` + `gemini-4-neon` at `xhigh`). Each judge gets its own isolated copy of the repository and all anonymized reports per cluster. Following [`skills/adversarial-check/SKILL.md`](skills/adversarial-check/SKILL.md), it tries to prove each problem wrong and votes `fix`, `later`, `reject`, or `unsure`. Judge runs are also checked for leaving the workspace, and every 12-cluster batch persists its votes immediately alongside wall time, token breakdown, and cost into `results/<pr>/judging.json` so interrupted judging resumes at the next unvoted batch. A verdict requires strictly more than half the council (2/2 unanimity in `v1`); any split becomes `unsure`.
 6. **Score.** Writes [`results/site.json`](results/site.json) (rendered by the web app), [`results/telemetry.json`](results/telemetry.json) (typed JSON ledger of every review, inspection, cluster, and judge run), [`results/history.json`](results/history.json), and [`results/report.md`](results/report.md).
 
 ## Scoring
@@ -90,7 +64,7 @@ bun run eval score                       # rebuild site.json, telemetry.json, hi
 
 Set `EVAL_SANDBOX=hybrid` (default), `docker`, or `host`. In `hybrid` mode, Linux-capable CLIs (`claude`, `codex`, `opencode`) run inside Docker with a host allowlist egress proxy whenever the `code-review-eval-sandbox:v1` image and container credentials (`ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN`, `OPENAI_API_KEY` or `~/.codex/auth.json`, `~/.local/share/opencode/auth.json`) are available, while macOS-only `agy` uses its built-in host sandbox.
 
-`run` accepts `--pr <id>`, `--contestant <slug>` (both repeatable), and `--trials <n>`. It skips reviews, inspections, and verdicts that already exist on disk, so an interrupted run can resume cleanly. To redo a review, delete its folder under `results/<change>/runs/`.
+`run` accepts `--pr <id>`, `--contestant <slug>`, `--judge <slug>` (all repeatable), `--trials <n>`, `--mode full|review|judge` (default `full`), and `--retry-failed`. It skips clean reviews, inspections, and judge verdicts that already exist on disk, so you can run **Reviews only** (`--mode review`), wait for provider quota resets, and run or resume **Adversarial only** (`--mode judge`) later without losing work. Passing `--retry-failed` cleanly removes and retries previously crashed or rate-limited reviews.
 
 ### Web app
 
@@ -99,8 +73,13 @@ bun run dev        # http://localhost:3000 — local mode with the Bench UI
 bun run dev:mock   # http://localhost:3300 — the same screens on demo data, no backend
 ```
 
-- **Results** (`/`, `/changes/<id>`) is the public site: leaderboard, score history, council agreement matrix, and every problem with each judge's vote and evidence. It renders statically from the committed `results/site.json`, so deploying to Vercel publishes whatever was last scored and committed. Nothing runs on Vercel.
-- **Bench** (`/bench`) is available only locally (`EVAL_LOCAL=1`, set by `bun run dev`). Pick pull requests and contestants, launch a run, and watch tasks finish — one review at a time per CLI, in parallel across CLIs. Finished runs show the written review, the inspector's verdict, and the full agent thread.
+- **Results** (`/`, `/changes/<id>`) is the public site: leaderboard, score history, efficiency Pareto charts (Score vs. Time, Tokens, and Cost), PR subset filter (isolate one PR or merge any combination live), council agreement matrix, and every problem with each judge's vote and evidence. It renders statically from the committed `results/site.json`, so deploying to Vercel publishes whatever was last scored and committed. Nothing runs on Vercel.
+- **Bench** (`/bench`) is available only locally (`EVAL_LOCAL=1`, set by `bun run dev`). Pick pull requests, contestants, and pipeline mode (`Full pipeline`, `Reviews only`, or `Adversarial only`), or manage each pull request directly from its visual **Pull request queue**:
+  - Queue and launch new models/efforts inline per PR (either reviews-only or full pipeline) — runs execute one at a time per CLI and in parallel across CLIs.
+  - Stop a running job cleanly (including Docker container cleanup) or resume an interrupted/rate-limited job from where it left off.
+  - Retry, cleanly re-run, add a trial (`+T2`), or delete any individual review run (pruning its findings and orphan clusters/votes automatically).
+  - Resume or restart adversarial judging per PR or per individual council judge once quota limits reset.
+  - Open any finished run to inspect its written review, integrity verdict, and full agent thread.
 
 A run started from `/bench` and one started with `bun run eval run` share the same job runner: both appear on the bench, and only one job can run at a time.
 
@@ -132,7 +111,7 @@ The last column is what the model reported after trying, so treat it as a self-r
 ## What can still go wrong
 
 - **Judges are relatives of contestants.** A council model may still favor its own provider's style even without names. Check the council confirm-rate matrix on the site, and calibrate against a hand-labeled sample before making strong claims.
-- **Council consensus is not ground truth.** Three models agreeing does not guarantee correctness. Watch the unanimous agreement rate — a low rate means the verdicts are noisy.
+- **Council consensus is not ground truth.** Two judges agreeing does not guarantee correctness. Watch the unanimous agreement rate — a low rate means the verdicts are noisy.
 - **The inspector is a model too.** It reads a clipped thread (long tool outputs are truncated) and cannot detect what a model already memorized during training.
 - **Training data contamination.** Public repositories may appear in a model's pretraining corpus after a pull request merges. Prefer pull requests newer than the newest contestant's training cutoff.
 - **Scores measure the model and CLI together.** Each CLI supplies different tools, system prompts, and sandboxes; the score applies to the pair.
@@ -151,10 +130,11 @@ src/server/       modules (dataset, reviews, judging, results, bench) with servi
 src/client/       React web app: screens, Zustand services, repositories
 src/app/          Next.js routes: one screen or one controller each
 src/cli/main.ts   CLI over the same server
+docker/           Docker sandbox Dockerfile for claude, codex, and opencode
 skills/           the two pinned benchmark skills every run uses
 .agents/skills/   workspace agent skills (e.g. update-readme-results)
 dataset/prs.json  pinned pull requests
-results/          per-change runs, clusters.json, votes.json; site.json, history.json, report.md
+results/          per-change runs, clusters.json, votes.json, judging.json; site.json, telemetry.json, history.json, report.md
 public/brand/     wordmark, mark, favicon tiles, and provider logos
 docs/screenshots/ high-resolution dark and light screenshots embedded in this README
 ```
