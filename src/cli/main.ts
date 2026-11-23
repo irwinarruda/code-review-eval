@@ -1,4 +1,4 @@
-import { type Task, TaskStatus } from '~/domain/bench/job';
+import { JobMode, type Task, TaskStatus } from '~/domain/bench/job';
 import { agentSlug, defaultContestants } from '~/domain/reviews/agent';
 import { reportMarkdown } from '~/server/modules/results/utils/report-markdown';
 import { getServer } from '~/server/production';
@@ -11,6 +11,9 @@ const Usage = `Usage: bun run eval <command>
         --contestant <slug>   Only this model and effort, as harness-model-effort (repeatable;
                               default: every model at its default effort)
         --trials <n>          Trials per contestant and change (default: from the configuration)
+        --mode <mode>         Pipeline mode: full, review, or judge (default: full)
+        --judge <slug>        Only this council judge when judging (repeatable)
+        --retry-failed        Delete and retry previously failed or rate-limited review runs
   score                       Rebuild results/site.json, results/history.json and results/report.md
   doctor                      Check what each harness can reach from inside a run
   job <id>                    Run a job the bench UI created`;
@@ -46,11 +49,26 @@ async function main() {
   } else if (command === 'run') {
     const prs = values(args, '--pr');
     const contestants = values(args, '--contestant');
+    const judges = values(args, '--judge');
+    const rawMode = values(args, '--mode')[0] ?? JobMode.Full;
+    const mode = Object.values(JobMode).find((value) => value === rawMode);
+    if (!mode) {
+      throw new Error(`Unknown mode "${rawMode}". Expected one of: ${Object.values(JobMode).join(', ')}`);
+    }
+    const retryFailed = args.includes('--retry-failed');
     const job = services.bench.create(
       {
         pullRequests: prs.length > 0 ? prs : services.dataset.list().map((pr) => pr.id),
-        contestants: contestants.length > 0 ? contestants : defaultContestants(config.benchmark.models).map(agentSlug),
+        contestants:
+          mode === JobMode.Judge
+            ? []
+            : contestants.length > 0
+              ? contestants
+              : defaultContestants(config.benchmark.models).map(agentSlug),
         trials: Number(values(args, '--trials')[0] ?? config.benchmark.trials),
+        mode,
+        judges: judges.length > 0 ? judges : undefined,
+        retryFailed,
       },
       process.pid
     );

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Run } from '~/domain/reviews/run';
 import type { Step } from '~/domain/reviews/thread';
@@ -25,6 +25,13 @@ export class RunRepository {
 
   save(run: Run) {
     writeJson(join(this.paths.run(run.pr, run.contestant, run.trial), 'run.json'), run);
+  }
+
+  remove(pr: string, contestant: string, trial: number) {
+    const dir = this.paths.run(pr, contestant, trial);
+    if (existsSync(dir)) {
+      rmSync(dir, { recursive: true, force: true });
+    }
   }
 
   transcriptPath(pr: string, contestant: string, trial: number) {

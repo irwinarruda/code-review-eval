@@ -68,6 +68,10 @@ export function applyAssignments(clusters: Cluster[], findings: Map<string, Find
     findings: [...cluster.findings],
     variants: [...clusterReports(cluster)],
   }));
+  let nextId = result.reduce((max, cluster) => {
+    const match = /^c(\d+)$/.exec(cluster.id);
+    return match ? Math.max(max, Number(match[1])) : max;
+  }, 0);
   const created = new Map<string, Cluster>();
   for (const assignment of assignments) {
     const finding = findings.get(assignment.finding);
@@ -80,7 +84,8 @@ export function applyAssignments(clusters: Cluster[], findings: Map<string, Find
       if (!assignment.cluster.startsWith('new-')) {
         throw new ValidationException(`assignments.json names an unknown cluster: ${assignment.cluster}`);
       }
-      cluster = { id: `c${result.length + 1}`, findings: [], representative: issue, variants: [] };
+      nextId += 1;
+      cluster = { id: `c${nextId}`, findings: [], representative: issue, variants: [] };
       created.set(assignment.cluster, cluster);
       result.push(cluster);
     }
@@ -88,4 +93,42 @@ export function applyAssignments(clusters: Cluster[], findings: Map<string, Find
     cluster.variants?.push(issue);
   }
   return result;
+}
+
+export function removeFindingsFromClusters(clusters: Cluster[], findingIds: Set<string>) {
+  if (findingIds.size === 0) {
+    return { clusters, removedClusterIds: [] as string[] };
+  }
+  const kept: Cluster[] = [];
+  const removedClusterIds: string[] = [];
+  for (const cluster of clusters) {
+    const hasAlignedVariants = cluster.variants !== undefined && cluster.variants.length === cluster.findings.length;
+    const nextFindings: string[] = [];
+    const nextVariants: Issue[] = [];
+    for (let index = 0; index < cluster.findings.length; index += 1) {
+      const id = cluster.findings[index];
+      if (!id || findingIds.has(id)) {
+        continue;
+      }
+      nextFindings.push(id);
+      if (hasAlignedVariants) {
+        const variant = cluster.variants?.[index];
+        if (variant) {
+          nextVariants.push(variant);
+        }
+      }
+    }
+    if (nextFindings.length === 0) {
+      removedClusterIds.push(cluster.id);
+      continue;
+    }
+    const representative = hasAlignedVariants && nextVariants[0] ? nextVariants[0] : cluster.representative;
+    kept.push({
+      ...cluster,
+      findings: nextFindings,
+      representative,
+      variants: hasAlignedVariants ? nextVariants : cluster.variants,
+    });
+  }
+  return { clusters: kept, removedClusterIds };
 }

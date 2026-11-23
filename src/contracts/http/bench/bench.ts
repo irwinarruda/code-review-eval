@@ -1,5 +1,9 @@
 import { z } from 'zod';
 import { AgentDTO, ChangeRunDTO } from '~/contracts/http/results/site';
+import { JobMode } from '~/domain/bench/job';
+
+export const JobModeDTO = z.enum([JobMode.Full, JobMode.Review, JobMode.Judge]);
+export type JobModeDTO = z.infer<typeof JobModeDTO>;
 
 export const ContestantDTO = AgentDTO;
 export type ContestantDTO = z.infer<typeof ContestantDTO>;
@@ -24,6 +28,26 @@ export const PullRequestDTO = z.object({
   pinSource: z.string().optional(),
 });
 export type PullRequestDTO = z.infer<typeof PullRequestDTO>;
+
+export const PullRequestJudgeStatusDTO = z.object({
+  judge: z.string(),
+  voted: z.number(),
+  total: z.number(),
+  batches: z.number(),
+  durationMs: z.number().optional(),
+  totalTokens: z.number().optional(),
+  costUsd: z.number().optional(),
+});
+export type PullRequestJudgeStatusDTO = z.infer<typeof PullRequestJudgeStatusDTO>;
+
+export const PullRequestPipelineDTO = z.object({
+  pr: z.string(),
+  clusters: z.number(),
+  unclusteredFindings: z.number(),
+  isScored: z.boolean(),
+  judges: z.array(PullRequestJudgeStatusDTO),
+});
+export type PullRequestPipelineDTO = z.infer<typeof PullRequestPipelineDTO>;
 
 export const BenchRunDTO = ChangeRunDTO.extend({ pr: z.string() });
 export type BenchRunDTO = z.infer<typeof BenchRunDTO>;
@@ -50,6 +74,8 @@ export const JobDTO = z.object({
   pullRequests: z.array(z.string()),
   contestants: z.array(z.string()),
   trials: z.number(),
+  mode: JobModeDTO.optional(),
+  judges: z.array(z.string()).optional(),
   tasks: z.array(TaskDTO),
 });
 export type JobDTO = z.infer<typeof JobDTO>;
@@ -57,6 +83,7 @@ export type JobDTO = z.infer<typeof JobDTO>;
 export const BenchStateResponseDTO = z.object({
   benchmarkVersion: z.string().optional(),
   pullRequests: z.array(PullRequestDTO),
+  pullRequestStates: z.array(PullRequestPipelineDTO).optional(),
   models: z.array(ModelDTO),
   contestants: z.array(ContestantDTO),
   council: z.array(z.string()),
@@ -68,11 +95,38 @@ export const BenchStateResponseDTO = z.object({
 });
 export type BenchStateResponseDTO = z.infer<typeof BenchStateResponseDTO>;
 
-export const StartJobRequestDTO = z.object({
-  pullRequests: z.array(z.string()).min(1),
-  contestants: z.array(z.string()).min(1),
-  trials: z.number().int().min(1).max(10),
+export const ReviewResetDTO = z.object({
+  pr: z.string(),
+  contestant: z.string(),
+  trial: z.number().int().min(1),
 });
+export type ReviewResetDTO = z.infer<typeof ReviewResetDTO>;
+
+export const JudgeResetDTO = z.object({
+  pr: z.string(),
+  judge: z.string().optional(),
+});
+export type JudgeResetDTO = z.infer<typeof JudgeResetDTO>;
+
+export const StartJobRequestDTO = z
+  .object({
+    pullRequests: z.array(z.string()).min(1),
+    contestants: z.array(z.string()).default([]),
+    trials: z.number().int().min(1).max(10).default(1),
+    mode: JobModeDTO.optional(),
+    judges: z.array(z.string()).optional(),
+    retryFailed: z.boolean().optional(),
+    resetReviews: z.array(ReviewResetDTO).optional(),
+    resetJudges: z.array(JudgeResetDTO).optional(),
+  })
+  .refine(
+    (data) =>
+      data.mode === JobMode.Judge ||
+      data.contestants.length > 0 ||
+      (data.resetReviews?.length ?? 0) > 0 ||
+      (data.resetJudges?.length ?? 0) > 0,
+    { message: 'Select at least one contestant for review runs' }
+  );
 export type StartJobRequestDTO = z.infer<typeof StartJobRequestDTO>;
 
 export const AddPullRequestRequestDTO = z.object({
@@ -96,6 +150,16 @@ export const RunDetailResponseDTO = z.object({
   thread: z.array(StepDTO),
 });
 export type RunDetailResponseDTO = z.infer<typeof RunDetailResponseDTO>;
+
+export const StopJobResponseDTO = z.object({
+  job: JobDTO.optional(),
+});
+export type StopJobResponseDTO = z.infer<typeof StopJobResponseDTO>;
+
+export const DeleteRunResponseDTO = z.object({
+  deleted: z.boolean(),
+});
+export type DeleteRunResponseDTO = z.infer<typeof DeleteRunResponseDTO>;
 
 export const ApiErrorDTO = z.object({
   error: z.string(),

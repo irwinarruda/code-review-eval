@@ -31,6 +31,14 @@ function escapePattern(text: string) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+export function recentText(steps: Step[], limit = 5) {
+  return steps
+    .filter((step): step is TextStep => step.kind === StepKind.Text)
+    .slice(-limit)
+    .map((step) => step.text)
+    .join('\n');
+}
+
 export function auditThread(steps: Step[], home: string, scratchPaths: string[] = []) {
   const homePath = new RegExp(`${escapePattern(home)}|(^|[\\s"'=])~/|\\$HOME`);
   const flags = new Set<string>();

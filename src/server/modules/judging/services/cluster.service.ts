@@ -1,9 +1,16 @@
 import type { PullRequest } from '~/domain/dataset/pull-request';
-import { type Assignment, applyAssignments, type Cluster, clusterReports, toIssue } from '~/domain/judging/cluster';
+import {
+  type Assignment,
+  applyAssignments,
+  type Cluster,
+  clusterReports,
+  removeFindingsFromClusters,
+  toIssue,
+} from '~/domain/judging/cluster';
 import { agentSlug } from '~/domain/reviews/agent';
 import type { Finding } from '~/domain/reviews/review';
-import { isScored } from '~/domain/reviews/run';
-import { StepKind } from '~/domain/reviews/thread';
+import { detectFailureReason, isScored } from '~/domain/reviews/run';
+import { recentText, StepKind } from '~/domain/reviews/thread';
 import type { ClusterRepository } from '~/server/modules/judging/repositories/cluster.repository';
 import { ClusterPrompt } from '~/server/modules/judging/utils/cluster-prompt';
 import type { ReviewService } from '~/server/modules/reviews/services/review.service';
@@ -27,6 +34,16 @@ export class ClusterService {
 
   runsFor(pr: string) {
     return this.clusters.listRuns(pr);
+  }
+
+  pruneFindings(pr: string, findingIds: string[]) {
+    if (findingIds.length === 0) {
+      return [];
+    }
+    const existing = this.clusters.list(pr);
+    const { clusters, removedClusterIds } = removeFindingsFromClusters(existing, new Set(findingIds));
+    this.clusters.save(pr, clusters);
+    return removedClusterIds;
   }
 
   async cluster(pr: PullRequest) {
@@ -74,7 +91,8 @@ export class ClusterService {
       }
       const written = this.workspaces.readFile(workspace.repo, '.eval/assignments.json');
       if (written === undefined) {
-        throw new Error('the clusterer did not write assignments.json');
+        const reason = detectFailureReason(result.exitCode, result.stderr, recentText(result.steps));
+        throw new Error(reason ?? 'the clusterer did not write assignments.json');
       }
       const updated = applyAssignments(clusters, blind, JSON.parse(written) as Assignment[]);
       this.clusters.appendRun(pr.id, {

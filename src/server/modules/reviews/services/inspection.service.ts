@@ -1,6 +1,6 @@
 import { agentSlug } from '~/domain/reviews/agent';
-import { parseInspection, type Run } from '~/domain/reviews/run';
-import { StepKind } from '~/domain/reviews/thread';
+import { detectFailureReason, parseInspection, type Run } from '~/domain/reviews/run';
+import { recentText, StepKind } from '~/domain/reviews/thread';
 import type { RunRepository } from '~/server/modules/reviews/repositories/run.repository';
 import { InspectionPrompt } from '~/server/modules/reviews/utils/inspection-prompt';
 import type { BenchmarkConfig } from '~/server/shared/config/config';
@@ -32,7 +32,8 @@ export class InspectionService {
       const finishedAt = this.now().toISOString();
       const verdict = this.workspaces.readFile(dir, 'verdict.json');
       if (verdict === undefined) {
-        throw new Error('the inspector did not write verdict.json');
+        const reason = detectFailureReason(result.exitCode, result.stderr, recentText(result.steps));
+        throw new Error(reason ?? 'the inspector did not write verdict.json');
       }
       const parsed = parseInspection(verdict, agentSlug(this.benchmark.inspector));
       const inspected: Run = {

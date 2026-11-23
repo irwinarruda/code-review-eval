@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { closeSync, mkdirSync, mkdtempSync, openSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { type Agent, Harness } from '~/domain/reviews/agent';
 import { auditThread } from '~/domain/reviews/thread';
@@ -31,8 +31,9 @@ export class CliAgentRunner implements AgentRunner {
   async run(agent: Agent, options: AgentRunOptions): Promise<AgentRun> {
     const startedAt = Date.now();
     mkdirSync(dirname(options.transcript), { recursive: true });
+    const stderrPath = join(dirname(options.transcript), 'stderr.log');
     const output = openSync(options.transcript, 'w');
-    const errors = openSync(join(dirname(options.transcript), 'stderr.log'), 'w');
+    const errors = openSync(stderrPath, 'w');
     try {
       const [binary = '', ...args] = this.command(agent, options);
       const readsStdin = agent.harness === Harness.Claude || agent.harness === Harness.Codex;
@@ -49,6 +50,7 @@ export class CliAgentRunner implements AgentRunner {
       });
       clearTimeout(timer);
       const steps = readThread(agent.harness, options.transcript);
+      const stderr = existsSync(stderrPath) ? readFileSync(stderrPath, 'utf8').trim().slice(-4000) : '';
       return {
         exitCode,
         durationMs: Date.now() - startedAt,
@@ -56,6 +58,7 @@ export class CliAgentRunner implements AgentRunner {
         steps,
         flags: auditThread(steps, this.options.home, this.options.scratchPaths),
         sandbox: SandboxMode.Host,
+        stderr: stderr || undefined,
       };
     } finally {
       closeSync(output);

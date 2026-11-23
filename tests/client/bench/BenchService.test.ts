@@ -9,6 +9,7 @@ import {
 } from '~/client/modules/bench/app/services/BenchService';
 import { container } from '~/client/shared/container';
 import type { BenchStateResponseDTO, JobDTO } from '~/contracts/http/bench/bench';
+import { JobMode } from '~/domain/bench/job';
 import { benchState, createDeferred, createFakeBenchRepository, job, pullRequest, run } from './FakeBenchRepository';
 
 function createStore(repository = createFakeBenchRepository()) {
@@ -295,5 +296,65 @@ describe('bench data for the run page', () => {
     await flush();
     expect(repository.getState).toHaveBeenCalledTimes(1);
     jest.useRealTimers();
+  });
+});
+
+describe('pipeline modes, recovery, stopping, and deleting runs', () => {
+  test('adversarial-only mode starts with pull requests alone and sends mode judge', async () => {
+    const { repository, store } = createStore();
+    await store.getState().bootstrapBench();
+    store.getState().chooseJobMode(JobMode.Judge);
+    expect(store.getState().canStartJob).toBe(false);
+    store.getState().togglePullRequest('first');
+    expect(store.getState().canStartJob).toBe(true);
+    await store.getState().startJob();
+    expect(repository.startJob).toHaveBeenCalledWith({
+      pullRequests: ['first'],
+      contestants: [],
+      trials: 1,
+      mode: JobMode.Judge,
+    });
+    store.getState().stopBenchPolling();
+  });
+
+  test('retryFailed counts failed runs as work to start and forwards retryFailed in review mode', async () => {
+    const failedRun = { ...run('first', 'opus', 1), exitCode: 1, failureReason: 'Rate limit reached', isScored: false };
+    const { repository, store } = createStore(createFakeBenchRepository(benchState({ runs: [failedRun] })));
+    await store.getState().bootstrapBench();
+    store.getState().chooseJobMode(JobMode.Review);
+    store.getState().chooseTrials(1);
+    store.getState().togglePullRequest('first');
+    store.getState().toggleContestant('opus');
+    expect(store.getState().runsFailed).toBe(1);
+    expect(store.getState().runsToStart).toBe(0);
+    store.getState().toggleRetryFailed();
+    expect(store.getState().runsToStart).toBe(1);
+    await store.getState().startJob();
+    expect(repository.startJob).toHaveBeenCalledWith({
+      pullRequests: ['first'],
+      contestants: ['opus'],
+      trials: 1,
+      mode: JobMode.Review,
+      retryFailed: true,
+    });
+    store.getState().stopBenchPolling();
+  });
+
+  test('stops a running job and deletes a run while refreshing bench state', async () => {
+    const { repository, store } = createStore(
+      createFakeBenchRepository(benchState({ jobs: [job('live', true)], runs: [run('first', 'opus', 1)] }))
+    );
+    await store.getState().bootstrapBench();
+    repository.stopJob.mockResolvedValueOnce({ ...job('live', false), error: 'Stopped by user' });
+    const stopped = await store.getState().stopJob();
+    expect(stopped?.error).toBe('Stopped by user');
+    expect(store.getState().hasRunningJob).toBe(false);
+    expect(store.getState().isBenchPolling).toBe(false);
+
+    repository.getState.mockResolvedValueOnce(benchState({ jobs: [], runs: [] }));
+    const deleted = await store.getState().deleteRun('first', 'opus', 1);
+    expect(deleted).toBe(true);
+    expect(repository.deleteRun).toHaveBeenCalledWith('first', 'opus', 1);
+    expect(store.getState().benchRuns).toHaveLength(0);
   });
 });

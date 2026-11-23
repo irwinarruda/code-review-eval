@@ -1,8 +1,8 @@
 import type { PullRequest } from '~/domain/dataset/pull-request';
 import { type Agent, agentSlug } from '~/domain/reviews/agent';
 import { parseReview, type Review } from '~/domain/reviews/review';
-import type { Run } from '~/domain/reviews/run';
-import { StepKind } from '~/domain/reviews/thread';
+import { detectFailureReason, type Run } from '~/domain/reviews/run';
+import { recentText, StepKind } from '~/domain/reviews/thread';
 import type { RunRepository } from '~/server/modules/reviews/repositories/run.repository';
 import type { SkillRepository } from '~/server/modules/reviews/repositories/skill.repository';
 import { ReviewDirectory, reviewPrompt } from '~/server/modules/reviews/utils/review-prompt';
@@ -41,6 +41,12 @@ export class ReviewService {
     return { run, review: this.runs.readReview(run), thread: this.runs.readThread(run) };
   }
 
+  remove(pr: string, contestant: string, trial: number) {
+    const existing = this.runs.find(pr, contestant, trial);
+    this.runs.remove(pr, contestant, trial);
+    return existing ? existing.findings.map((finding) => finding.id) : [];
+  }
+
   async review(pr: PullRequest, agent: Agent, trial: number) {
     const workspace = this.workspaces.createFor(pr);
     try {
@@ -57,6 +63,10 @@ export class ReviewService {
       const finishedAt = this.now().toISOString();
       const markdown = this.workspaces.readFile(workspace.repo, `${ReviewDirectory}/index.md`);
       const parsed = readReview(markdown);
+      const failureReason =
+        result.exitCode !== 0 || parsed.formatError !== undefined
+          ? detectFailureReason(result.exitCode, result.stderr, recentText(result.steps))
+          : undefined;
       const run: Run = {
         pr: pr.id,
         benchmarkVersion: this.benchmark.version,
@@ -75,6 +85,7 @@ export class ReviewService {
         toolCallCount: result.steps.filter((step) => step.kind === StepKind.Tool).length,
         flags: result.flags,
         formatError: parsed.formatError,
+        failureReason,
         rareCases: parsed.review.rareCases,
         recommendations: parsed.review.recommendations,
         findings: parsed.review.issues.map((issue, index) => ({ id: `${contestant}.${trial}.${index + 1}`, ...issue })),

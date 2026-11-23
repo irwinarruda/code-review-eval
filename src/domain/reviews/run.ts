@@ -58,6 +58,7 @@ export const RunSchema = z.object({
   toolCallCount: z.number().optional(),
   flags: z.array(z.string()),
   formatError: z.string().optional(),
+  failureReason: z.string().optional(),
   inspection: InspectionSchema.optional(),
   rareCases: z.number(),
   recommendations: z.number(),
@@ -65,8 +66,58 @@ export const RunSchema = z.object({
 });
 export type Run = z.infer<typeof RunSchema>;
 
+const RateLimitPattern =
+  /rate[\s_-]*limit|usage[\s_-]*limit|quota[\s_-]*(exceeded|reached|limit)|too many requests|\b429\b|overloaded|5-?hour|capacity|hit your limit|out of (usage|credits|tokens)|exhausted/i;
+const AuthFailurePattern =
+  /unauthorized|authentication|not logged in|login.*expired|invalid.*api.?key|\b401\b|\b403\b/i;
+
+function excerpt(text: string) {
+  const line = text
+    .split(/\r?\n/)
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0)
+    .at(-1);
+  if (!line) {
+    return undefined;
+  }
+  return line.length > 160 ? `${line.slice(0, 157)}...` : line;
+}
+
+export function isRateLimitText(text?: string) {
+  return Boolean(text && RateLimitPattern.test(text));
+}
+
+export function detectFailureReason(exitCode: number, stderr?: string, transcriptText?: string) {
+  const combined = [stderr, transcriptText].filter((part): part is string => Boolean(part)).join('\n');
+  if (RateLimitPattern.test(combined)) {
+    const matched = combined
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .find((line) => RateLimitPattern.test(line));
+    const detail = matched ? excerpt(matched) : undefined;
+    return detail ? `Rate limit or quota reached: ${detail}` : 'Rate limit or quota reached';
+  }
+  if (AuthFailurePattern.test(combined)) {
+    const matched = combined
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .find((line) => AuthFailurePattern.test(line));
+    const detail = matched ? excerpt(matched) : undefined;
+    return detail ? `Authentication required: ${detail}` : 'Authentication required';
+  }
+  if (exitCode !== 0) {
+    const detail = stderr ? excerpt(stderr) : undefined;
+    return detail ? `Exited with code ${exitCode}: ${detail}` : `Exited with code ${exitCode}`;
+  }
+  return undefined;
+}
+
+export function isFailedReview(run: { exitCode?: number; formatError?: string; failureReason?: string }) {
+  return (run.exitCode !== undefined && run.exitCode !== 0) || Boolean(run.formatError) || Boolean(run.failureReason);
+}
+
 export function isScored(run: Run) {
-  if (run.formatError) {
+  if (isFailedReview(run)) {
     return false;
   }
   return run.inspection ? run.inspection.verdict === Integrity.Clean : run.flags.length === 0;

@@ -1,1 +1,1 @@
-export { GET } from '~/server/modules/bench/controllers/run.controller';
+export { DELETE, GET } from '~/server/modules/bench/controllers/run.controller';

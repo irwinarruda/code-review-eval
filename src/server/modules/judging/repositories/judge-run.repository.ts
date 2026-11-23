@@ -13,6 +13,11 @@ export class JudgeRunRepository {
     writeJson(this.paths.judging(pr), [...this.list(pr), run]);
   }
 
+  clear(pr: string, judge?: string) {
+    const remaining = judge ? this.list(pr).filter((run) => run.judge !== judge) : [];
+    writeJson(this.paths.judging(pr), remaining);
+  }
+
   transcriptPath(pr: string, judge: string, batchId: string) {
     return this.paths.judgeTranscript(pr, judge, batchId);
   }

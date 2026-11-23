@@ -17,6 +17,24 @@ export const Stage = {
 } as const;
 export type Stage = ValueOf<typeof Stage>;
 
+export const JobMode = {
+  Full: 'full',
+  Review: 'review',
+  Judge: 'judge',
+} as const;
+export type JobMode = ValueOf<typeof JobMode>;
+
+export type ReviewReset = {
+  pr: string;
+  contestant: string;
+  trial: number;
+};
+
+export type JudgeReset = {
+  pr: string;
+  judge?: string;
+};
+
 export type Task = {
   key: string;
   stage: Stage;
@@ -33,6 +51,11 @@ export type JobRequest = {
   pullRequests: string[];
   contestants: string[];
   trials: number;
+  mode?: JobMode;
+  judges?: string[];
+  retryFailed?: boolean;
+  resetReviews?: ReviewReset[];
+  resetJudges?: JudgeReset[];
 };
 
 export type Job = JobRequest & {

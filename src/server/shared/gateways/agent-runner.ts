@@ -16,6 +16,7 @@ export type AgentRun = {
   steps: Step[];
   flags: string[];
   sandbox: SandboxMode;
+  stderr?: string;
 };
 
 export interface AgentRunner {

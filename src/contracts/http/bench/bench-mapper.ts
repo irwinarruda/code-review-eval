@@ -1,10 +1,19 @@
-import { BenchStateResponseDTO, JobDTO, PullRequestDTO, RunDetailResponseDTO } from '~/contracts/http/bench/bench';
+import {
+  BenchStateResponseDTO,
+  JobDTO,
+  PullRequestDTO,
+  type PullRequestPipelineDTO,
+  RunDetailResponseDTO,
+} from '~/contracts/http/bench/bench';
 import { type SiteChange, toChangeRun } from '~/contracts/http/results/site-mapper';
 import type { Job } from '~/domain/bench/job';
 import type { PullRequest } from '~/domain/dataset/pull-request';
+import { isJudged } from '~/domain/results/score';
 import { type Agent, agentSlug, contestantsOf, type ModelOption } from '~/domain/reviews/agent';
-import type { Run } from '~/domain/reviews/run';
+import { enrichUsageCost } from '~/domain/reviews/pricing';
+import { isScored, type Run } from '~/domain/reviews/run';
 import type { Step } from '~/domain/reviews/thread';
+import { sumUsage } from '~/domain/reviews/usage';
 
 type BenchState = {
   benchmark: {
@@ -40,6 +49,39 @@ export function toPullRequestResponse(pr: PullRequest): PullRequestDTO {
   });
 }
 
+function toPullRequestPipeline(change: SiteChange, council: string[]): PullRequestPipelineDTO {
+  const scoredRuns = change.runs.filter(isScored);
+  const clustered = new Set(change.clusters.flatMap((cluster) => cluster.findings));
+  const unclusteredFindings = scoredRuns
+    .flatMap((run) => run.findings)
+    .filter((finding) => !clustered.has(finding.id)).length;
+  const total = change.clusters.length;
+  const judgeRuns = change.judgeRuns ?? [];
+  const judges = council.map((judge) => {
+    const voted = change.clusters.filter((cluster) => change.votes[cluster.id]?.[judge] !== undefined).length;
+    const own = judgeRuns.filter((run) => run.judge === judge);
+    const usage = sumUsage(own.map((run) => enrichUsageCost(run.agent.model, run.usage)));
+    return {
+      judge,
+      voted,
+      total,
+      batches: own.length,
+      durationMs: own.length > 0 ? own.reduce((sum, run) => sum + run.durationMs, 0) : undefined,
+      totalTokens: usage.totalTokens,
+      costUsd: usage.costUsd,
+    };
+  });
+  return {
+    pr: change.pr.id,
+    clusters: total,
+    unclusteredFindings,
+    isScored:
+      scoredRuns.length > 0 &&
+      isJudged({ id: change.pr.id, runs: scoredRuns, clusters: change.clusters, votes: change.votes }, council),
+    judges,
+  };
+}
+
 export function toJobResponse(job: Job, isRunning: boolean): JobDTO {
   return JobDTO.parse({
     id: job.id,
@@ -50,6 +92,8 @@ export function toJobResponse(job: Job, isRunning: boolean): JobDTO {
     pullRequests: job.pullRequests,
     contestants: job.contestants,
     trials: job.trials,
+    mode: job.mode,
+    judges: job.judges,
     tasks: job.tasks,
   });
 }
@@ -59,6 +103,7 @@ export function toBenchStateResponse(state: BenchState): BenchStateResponseDTO {
   return BenchStateResponseDTO.parse({
     benchmarkVersion: state.benchmark.version,
     pullRequests: state.changes.map((change) => toPullRequestResponse(change.pr)),
+    pullRequestStates: state.changes.map((change) => toPullRequestPipeline(change, council)),
     models: state.benchmark.models,
     contestants: contestantsOf(state.benchmark.models).map((agent) => ({ slug: agentSlug(agent), ...agent })),
     council,

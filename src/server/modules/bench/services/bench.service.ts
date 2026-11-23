@@ -1,6 +1,8 @@
-import { type Job, type JobRequest, Stage, type Task, TaskStatus, taskKey } from '~/domain/bench/job';
+import { type Job, JobMode, type JobRequest, Stage, type Task, TaskStatus, taskKey } from '~/domain/bench/job';
 import type { PullRequest } from '~/domain/dataset/pull-request';
 import { type Agent, agentSlug, contestantsOf } from '~/domain/reviews/agent';
+import { isFailedReview } from '~/domain/reviews/run';
+import { ValidationException } from '~/domain/shared/domain-errors';
 import type { JobLauncher } from '~/server/modules/bench/gateways/job-launcher';
 import type { JobRepository } from '~/server/modules/bench/repositories/job.repository';
 import { runQueues } from '~/server/modules/bench/utils/queues';
@@ -20,6 +22,8 @@ type ReviewUnit = {
 };
 
 type TaskListener = (task: Task) => void;
+
+const StoppedByUser = 'Stopped by user';
 
 export class BenchService {
   constructor(
@@ -52,6 +56,45 @@ export class BenchService {
     return { ...detail, change: this.results.change(pullRequest), council: this.benchmark.council.map(agentSlug) };
   }
 
+  deleteRun(pr: string, contestant: string, trial: number) {
+    if (this.hasRunningJob()) {
+      throw new ConflictException('Cannot delete a run while a job is in progress');
+    }
+    const existing = this.reviews.find(pr, contestant, trial);
+    if (!existing) {
+      throw new NotFoundException(`No run for ${pr} ${contestant} trial ${trial}`);
+    }
+    this.removeRun(pr, contestant, trial);
+    this.results.publish();
+    return true;
+  }
+
+  stopRunningJob() {
+    const running = this.jobs.list().find((job) => this.isRunning(job));
+    if (!running) {
+      return undefined;
+    }
+    this.launcher.stop(running.pid);
+    const finishedAt = this.now().toISOString();
+    const stopped: Job = {
+      ...running,
+      finishedAt,
+      error: StoppedByUser,
+      tasks: running.tasks.map((task) =>
+        task.status === TaskStatus.Running || task.status === TaskStatus.Pending
+          ? {
+              ...task,
+              status: TaskStatus.Failed,
+              detail: task.status === TaskStatus.Running ? 'stopped by user' : 'not run',
+              finishedAt,
+            }
+          : task
+      ),
+    };
+    this.jobs.save(stopped);
+    return stopped;
+  }
+
   start(request: JobRequest) {
     const job = this.create(request, 0);
     const launched: Job = { ...job, pid: this.launcher.launch(job.id) };
@@ -60,18 +103,46 @@ export class BenchService {
   }
 
   create(request: JobRequest, pid: number) {
+    const mode = request.mode ?? JobMode.Full;
     const prs = this.dataset.get(request.pullRequests);
     const agents = this.contestants(request.contestants);
-    if (this.jobs.list().some((job) => this.isRunning(job))) {
+    const selectedJudges = this.councilJudges(request.judges);
+    if (
+      mode !== JobMode.Judge &&
+      agents.length === 0 &&
+      (request.resetReviews?.length ?? 0) === 0 &&
+      (request.resetJudges?.length ?? 0) === 0
+    ) {
+      throw new ValidationException('Select at least one contestant for review runs');
+    }
+    if (this.hasRunningJob()) {
       throw new ConflictException('A run is already in progress');
+    }
+    for (const reset of request.resetReviews ?? []) {
+      this.removeRun(reset.pr, reset.contestant, reset.trial);
+    }
+    const units = mode === JobMode.Judge ? [] : this.units(prs, agents, request.trials);
+    if (request.retryFailed) {
+      for (const unit of units) {
+        const contestant = agentSlug(unit.agent);
+        const existing = this.reviews.find(unit.pr.id, contestant, unit.trial);
+        if (existing && isFailedReview(existing)) {
+          this.removeRun(unit.pr.id, contestant, unit.trial);
+        }
+      }
+    }
+    for (const reset of request.resetJudges ?? []) {
+      this.judges.clear(reset.pr, reset.judge);
     }
     const startedAt = this.now().toISOString();
     const job: Job = {
       ...request,
+      mode,
+      judges: request.judges,
       id: `job-${startedAt.replace(/\D/g, '').slice(0, 17)}`,
       pid,
       startedAt,
-      tasks: this.plan(this.units(prs, agents, request.trials), prs),
+      tasks: this.plan(mode, units, prs, selectedJudges),
     };
     this.jobs.save(job);
     return job;
@@ -83,61 +154,94 @@ export class BenchService {
       throw new NotFoundException(`No job "${id}"`);
     }
     const job: Job = { ...stored, pid };
+    const mode = job.mode ?? JobMode.Full;
+    let stoppedJob: Job | undefined;
     try {
       this.jobs.save(job);
       const prs = this.dataset.get(job.pullRequests);
-      const units = this.units(prs, this.contestants(job.contestants), job.trials);
-      await runQueues(
-        units,
-        (unit) => unit.agent.harness,
-        (unit) => this.reviewAndInspect(job, unit, listener)
-      );
-      for (const pr of prs) {
-        await this.step(job, taskKey(Stage.Cluster, pr.id), listener, async () => {
-          const result = await this.clusters.cluster(pr);
-          return `${result.total} distinct problems, ${result.added} new`;
-        });
+      if (mode === JobMode.Full || mode === JobMode.Review) {
+        const units = this.units(prs, this.contestants(job.contestants), job.trials);
+        await runQueues(
+          units,
+          (unit) => unit.agent.harness,
+          (unit) => this.reviewAndInspect(job, unit, listener)
+        );
       }
-      const seats = prs.flatMap((pr) => this.benchmark.council.map((judge) => ({ pr, judge })));
-      await runQueues(
-        seats,
-        (seat) => seat.judge.harness,
-        async (seat) => {
-          await this.step(job, taskKey(Stage.Judge, seat.pr.id, agentSlug(seat.judge)), listener, async () => {
-            const judged = await this.judges.judge(seat.pr, seat.judge);
-            return `${judged} problems judged`;
+      if ((mode === JobMode.Full || mode === JobMode.Judge) && !this.isStopped(job.id)) {
+        for (const pr of prs) {
+          if (this.isStopped(job.id)) {
+            break;
+          }
+          await this.step(job, taskKey(Stage.Cluster, pr.id), listener, async () => {
+            const result = await this.clusters.cluster(pr);
+            return `${result.total} distinct problems, ${result.added} new`;
           });
         }
-      );
-      await this.step(job, taskKey(Stage.Score), listener, async () => {
-        const site = this.results.publish();
-        return `${site.scores.length} contestants scored`;
-      });
+        const selectedJudges = this.councilJudges(job.judges);
+        const seats = prs.flatMap((pr) => selectedJudges.map((judge) => ({ pr, judge })));
+        await runQueues(
+          seats,
+          (seat) => seat.judge.harness,
+          async (seat) => {
+            if (this.isStopped(job.id)) {
+              return;
+            }
+            await this.step(job, taskKey(Stage.Judge, seat.pr.id, agentSlug(seat.judge)), listener, async () => {
+              const judged = await this.judges.judge(seat.pr, seat.judge);
+              return `${judged} problems judged`;
+            });
+          }
+        );
+      }
+      if (!this.isStopped(job.id)) {
+        await this.step(job, taskKey(Stage.Score), listener, async () => {
+          const site = this.results.publish();
+          return `${site.scores.length} contestants scored`;
+        });
+      }
     } catch (error) {
       job.error = error instanceof Error ? error.message : String(error);
     } finally {
-      for (const task of job.tasks) {
-        if (task.status === TaskStatus.Pending) {
-          task.status = TaskStatus.Failed;
-          task.detail = 'not run';
+      const latest = this.jobs.find(job.id);
+      if (latest?.error === StoppedByUser) {
+        stoppedJob = latest;
+      } else {
+        for (const task of job.tasks) {
+          if (task.status === TaskStatus.Pending) {
+            task.status = TaskStatus.Failed;
+            task.detail = 'not run';
+          }
         }
+        job.finishedAt = this.now().toISOString();
+        this.jobs.save(job);
       }
-      job.finishedAt = this.now().toISOString();
-      this.jobs.save(job);
     }
-    return job;
+    return stoppedJob ?? job;
   }
 
   private async reviewAndInspect(job: Job, unit: ReviewUnit, listener?: TaskListener) {
+    if (this.isStopped(job.id)) {
+      return;
+    }
     const contestant = agentSlug(unit.agent);
     let run = this.reviews.find(unit.pr.id, contestant, unit.trial);
     if (!run) {
       await this.step(job, taskKey(Stage.Review, unit.pr.id, contestant, unit.trial), listener, async () => {
         run = await this.reviews.review(unit.pr, unit.agent, unit.trial);
+        if (run.exitCode !== 0 || run.failureReason) {
+          throw new Error(run.failureReason ?? `exited with code ${run.exitCode}`);
+        }
         return run.formatError ?? `${run.findings.length} issues`;
       });
     }
+    if (this.isStopped(job.id)) {
+      return;
+    }
     if (run && !run.inspection) {
+      if (run.exitCode !== 0 || run.failureReason) {
+        this.failTask(job, taskKey(Stage.Inspect, unit.pr.id, contestant, unit.trial), 'review failed', listener);
+        return;
+      }
       const reviewed = run;
       await this.step(job, taskKey(Stage.Inspect, unit.pr.id, contestant, unit.trial), listener, async () => {
         const inspected = await this.inspections.inspect(reviewed);
@@ -146,7 +250,25 @@ export class BenchService {
     }
   }
 
+  private failTask(job: Job, key: string, detail: string, listener?: TaskListener) {
+    const task = job.tasks.find((candidate) => candidate.key === key);
+    if (!task) {
+      return;
+    }
+    const now = this.now().toISOString();
+    task.status = TaskStatus.Failed;
+    task.detail = detail;
+    task.finishedAt = now;
+    if (!this.isStopped(job.id)) {
+      this.jobs.save(job);
+    }
+    listener?.(task);
+  }
+
   private async step(job: Job, key: string, listener: TaskListener | undefined, work: () => Promise<string>) {
+    if (this.isStopped(job.id)) {
+      return;
+    }
     const task = job.tasks.find((candidate) => candidate.key === key);
     if (!task) {
       return;
@@ -163,40 +285,57 @@ export class BenchService {
       task.detail = error instanceof Error ? error.message : String(error);
     } finally {
       task.finishedAt = this.now().toISOString();
-      this.jobs.save(job);
+      if (!this.isStopped(job.id)) {
+        this.jobs.save(job);
+      }
       listener?.(task);
     }
   }
 
-  private plan(units: ReviewUnit[], prs: PullRequest[]) {
+  private plan(mode: JobMode, units: ReviewUnit[], prs: PullRequest[], selectedJudges: Agent[]) {
     const tasks: Task[] = [];
-    for (const unit of units) {
-      const contestant = agentSlug(unit.agent);
-      const run = this.reviews.find(unit.pr.id, contestant, unit.trial);
-      const ids = { pr: unit.pr.id, agent: contestant, trial: unit.trial, status: TaskStatus.Pending };
-      if (!run) {
-        tasks.push({ key: taskKey(Stage.Review, unit.pr.id, contestant, unit.trial), stage: Stage.Review, ...ids });
-      }
-      if (!run?.inspection) {
-        tasks.push({ key: taskKey(Stage.Inspect, unit.pr.id, contestant, unit.trial), stage: Stage.Inspect, ...ids });
+    if (mode === JobMode.Full || mode === JobMode.Review) {
+      for (const unit of units) {
+        const contestant = agentSlug(unit.agent);
+        const run = this.reviews.find(unit.pr.id, contestant, unit.trial);
+        const ids = { pr: unit.pr.id, agent: contestant, trial: unit.trial, status: TaskStatus.Pending };
+        if (!run) {
+          tasks.push({ key: taskKey(Stage.Review, unit.pr.id, contestant, unit.trial), stage: Stage.Review, ...ids });
+        }
+        if (!run || (!run.inspection && run.exitCode === 0 && !run.failureReason)) {
+          tasks.push({ key: taskKey(Stage.Inspect, unit.pr.id, contestant, unit.trial), stage: Stage.Inspect, ...ids });
+        }
       }
     }
-    for (const pr of prs) {
-      tasks.push({ key: taskKey(Stage.Cluster, pr.id), stage: Stage.Cluster, pr: pr.id, status: TaskStatus.Pending });
-    }
-    for (const pr of prs) {
-      for (const judge of this.benchmark.council.map(agentSlug)) {
-        tasks.push({
-          key: taskKey(Stage.Judge, pr.id, judge),
-          stage: Stage.Judge,
-          pr: pr.id,
-          agent: judge,
-          status: TaskStatus.Pending,
-        });
+    if (mode === JobMode.Full || mode === JobMode.Judge) {
+      for (const pr of prs) {
+        tasks.push({ key: taskKey(Stage.Cluster, pr.id), stage: Stage.Cluster, pr: pr.id, status: TaskStatus.Pending });
+      }
+      for (const pr of prs) {
+        for (const judge of selectedJudges.map(agentSlug)) {
+          tasks.push({
+            key: taskKey(Stage.Judge, pr.id, judge),
+            stage: Stage.Judge,
+            pr: pr.id,
+            agent: judge,
+            status: TaskStatus.Pending,
+          });
+        }
       }
     }
     tasks.push({ key: taskKey(Stage.Score), stage: Stage.Score, status: TaskStatus.Pending });
     return tasks;
+  }
+
+  private removeRun(pr: string, contestant: string, trial: number) {
+    const removedFindings = this.reviews.remove(pr, contestant, trial);
+    if (removedFindings.length === 0) {
+      return;
+    }
+    const removedClusters = this.clusters.pruneFindings(pr, removedFindings);
+    if (removedClusters.length > 0) {
+      this.judges.pruneClusters(pr, removedClusters);
+    }
   }
 
   private units(prs: PullRequest[], agents: Agent[], trials: number) {
@@ -213,6 +352,27 @@ export class BenchService {
       }
       return agent;
     });
+  }
+
+  private councilJudges(slugs?: string[]) {
+    if (!slugs || slugs.length === 0) {
+      return this.benchmark.council;
+    }
+    return slugs.map((slug) => {
+      const judge = this.benchmark.council.find((candidate) => agentSlug(candidate) === slug);
+      if (!judge) {
+        throw new NotFoundException(`No judge "${slug}" in the benchmark council`);
+      }
+      return judge;
+    });
+  }
+
+  private hasRunningJob() {
+    return this.jobs.list().some((job) => this.isRunning(job));
+  }
+
+  private isStopped(jobId: string) {
+    return this.jobs.find(jobId)?.error === StoppedByUser;
   }
 
   private isRunning(job: Job) {

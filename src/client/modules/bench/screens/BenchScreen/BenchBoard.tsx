@@ -8,12 +8,15 @@ import { useApp } from '~/client/shared/stores/app';
 import { ContestantPicker } from './ContestantPicker';
 import { JobList } from './JobList';
 import { PullRequestPanel } from './PullRequestPanel';
+import { PullRequestQueuePanel } from './PullRequestQueuePanel';
 import { RunMatrixPanel } from './RunMatrixPanel';
 import { StartPanel } from './StartPanel';
 
 const BenchErrorMessages: Record<BenchErrorCode, string> = {
   [BenchErrorCode.Loading]: 'Could not load the bench. Is the local server still running?',
   [BenchErrorCode.Starting]: 'Could not start the run.',
+  [BenchErrorCode.Stopping]: 'Could not stop the running job.',
+  [BenchErrorCode.Deleting]: 'Could not delete the run.',
   [BenchErrorCode.Adding]: 'Could not add the pull request.',
 };
 const LoadingPanels = ['pull-requests', 'contestants'];
@@ -54,6 +57,7 @@ export function BenchBoard() {
             <ContestantPicker />
           </div>
           <StartPanel />
+          <PullRequestQueuePanel />
           <JobList />
           <RunMatrixPanel />
         </>

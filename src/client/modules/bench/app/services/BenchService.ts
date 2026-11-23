@@ -2,7 +2,7 @@ import type { StateCreator } from 'zustand';
 import { compute } from 'zustand-computed-state';
 import { sortJobsNewestFirst } from '~/client/modules/bench/parsers/JobProgress';
 import { buildModelRows, toggleModelRow } from '~/client/modules/bench/parsers/ModelRows';
-import { planRuns } from '~/client/modules/bench/parsers/RunPlan';
+import { planRuns, runKey } from '~/client/modules/bench/parsers/RunPlan';
 import { container } from '~/client/shared/container';
 import { type ApiError, clientError } from '~/client/shared/error/ApiError';
 import type {
@@ -13,12 +13,17 @@ import type {
   JobDTO,
   ModelDTO,
   PullRequestDTO,
+  PullRequestPipelineDTO,
+  StartJobRequestDTO,
 } from '~/contracts/http/bench/bench';
+import { JobMode } from '~/domain/bench/job';
 import type { ValueOf } from '~/domain/shared/value-of';
 
 export const BenchErrorCode = {
   Loading: 'loading',
   Starting: 'starting',
+  Stopping: 'stopping',
+  Deleting: 'deleting',
   Adding: 'adding',
 } as const;
 export type BenchErrorCode = ValueOf<typeof BenchErrorCode>;
@@ -29,6 +34,7 @@ export const MaxTrials = 10;
 
 export interface BenchService {
   benchPullRequests: PullRequestDTO[];
+  benchPullRequestStates: PullRequestPipelineDTO[];
   benchModels: ModelDTO[];
   benchContestants: ContestantDTO[];
   benchRuns: BenchRunDTO[];
@@ -38,12 +44,16 @@ export interface BenchService {
   benchInspector?: string;
   defaultTrials: number;
   chosenTrials?: number;
+  jobMode: JobMode;
+  retryFailed: boolean;
   selectedPullRequestIds: string[];
   selectedContestantSlugs: string[];
   isBenchLoaded: boolean;
   isBenchBootstrapping: boolean;
   isBenchPolling: boolean;
   isJobStarting: boolean;
+  isJobStopping: boolean;
+  deletingRunKey?: string;
   isPullRequestAdding: boolean;
   benchError?: BenchErrorCode | ApiError;
   jobError?: BenchErrorCode | ApiError;
@@ -52,6 +62,7 @@ export interface BenchService {
   runsRequested: number;
   runsToStart: number;
   runsToSkip: number;
+  runsFailed: number;
   canStartJob: boolean;
   hasRunningJob: boolean;
   bootstrapBench: () => Promise<void>;
@@ -64,7 +75,12 @@ export interface BenchService {
   selectContestants: (slugs: string[]) => void;
   deselectContestants: (slugs: string[]) => void;
   chooseTrials: (trials: number) => void;
+  chooseJobMode: (mode: JobMode) => void;
+  toggleRetryFailed: () => void;
   startJob: () => Promise<JobDTO | undefined>;
+  startCustomJob: (dto: StartJobRequestDTO) => Promise<JobDTO | undefined>;
+  stopJob: () => Promise<JobDTO | undefined>;
+  deleteRun: (pr: string, contestant: string, trial: number) => Promise<boolean>;
   addPullRequest: (dto: AddPullRequestRequestDTO) => Promise<PullRequestDTO | undefined>;
   clearJobError: () => void;
   clearPullRequestError: () => void;
@@ -98,8 +114,26 @@ export const createBenchService: StateCreator<BenchService> = (set, get) => {
       }
     }
   }
+  async function dispatchJob(dto: StartJobRequestDTO) {
+    set({ isJobStarting: true, jobError: undefined });
+    try {
+      const job = await container.get('BenchRepository').startJob(dto);
+      stateRequest += 1;
+      set((state) => ({
+        benchJobs: sortJobsNewestFirst([job, ...state.benchJobs.filter((item) => item.id !== job.id)]),
+      }));
+      schedulePoll();
+      return job;
+    } catch (error) {
+      set({ jobError: clientError(error, BenchErrorCode.Starting) });
+      return undefined;
+    } finally {
+      set({ isJobStarting: false });
+    }
+  }
   return {
     benchPullRequests: [],
+    benchPullRequestStates: [],
     benchModels: [],
     benchContestants: [],
     benchRuns: [],
@@ -109,25 +143,38 @@ export const createBenchService: StateCreator<BenchService> = (set, get) => {
     benchInspector: undefined,
     defaultTrials: MinTrials,
     chosenTrials: undefined,
+    jobMode: JobMode.Full,
+    retryFailed: false,
     selectedPullRequestIds: [],
     selectedContestantSlugs: [],
     isBenchLoaded: false,
     isBenchBootstrapping: false,
     isBenchPolling: false,
     isJobStarting: false,
+    isJobStopping: false,
+    deletingRunKey: undefined,
     isPullRequestAdding: false,
     benchError: undefined,
     jobError: undefined,
     pullRequestError: undefined,
     ...compute('bench', get, (state) => {
       const jobTrials = state.chosenTrials ?? state.defaultTrials;
-      const plan = planRuns(state.selectedPullRequestIds, state.selectedContestantSlugs, jobTrials, state.benchRuns);
+      const plan = planRuns(
+        state.selectedPullRequestIds,
+        state.selectedContestantSlugs,
+        jobTrials,
+        state.benchRuns,
+        state.retryFailed
+      );
+      const isValidSelection =
+        state.jobMode === JobMode.Judge ? state.selectedPullRequestIds.length > 0 : plan.requested > 0;
       return {
         jobTrials,
         runsRequested: plan.requested,
         runsToStart: plan.toStart,
         runsToSkip: plan.toSkip,
-        canStartJob: state.isBenchLoaded && !state.isJobStarting && plan.requested > 0,
+        runsFailed: plan.failed,
+        canStartJob: state.isBenchLoaded && !state.isJobStarting && isValidSelection,
         hasRunningJob: state.benchJobs.some((job) => job.isRunning),
       };
     }),
@@ -181,27 +228,76 @@ export const createBenchService: StateCreator<BenchService> = (set, get) => {
       if (!Number.isFinite(trials)) return;
       set({ chosenTrials: Math.min(MaxTrials, Math.max(MinTrials, Math.round(trials))) });
     },
+    chooseJobMode(mode) {
+      set({ jobMode: mode });
+    },
+    toggleRetryFailed() {
+      set((state) => ({ retryFailed: !state.retryFailed }));
+    },
     async startJob() {
-      const { canStartJob, selectedPullRequestIds, selectedContestantSlugs, jobTrials } = get();
+      const { canStartJob, selectedPullRequestIds, selectedContestantSlugs, jobTrials, jobMode, retryFailed } = get();
       if (!canStartJob) return undefined;
-      set({ isJobStarting: true, jobError: undefined });
-      try {
-        const job = await container.get('BenchRepository').startJob({
+      if (jobMode === JobMode.Judge) {
+        return dispatchJob({
           pullRequests: selectedPullRequestIds,
-          contestants: selectedContestantSlugs,
-          trials: jobTrials,
+          contestants: [],
+          trials: 1,
+          mode: JobMode.Judge,
         });
+      }
+      const payload: StartJobRequestDTO = {
+        pullRequests: selectedPullRequestIds,
+        contestants: selectedContestantSlugs,
+        trials: jobTrials,
+      };
+      if (jobMode !== JobMode.Full) {
+        payload.mode = jobMode;
+      }
+      if (retryFailed) {
+        payload.retryFailed = true;
+      }
+      return dispatchJob(payload);
+    },
+    async startCustomJob(dto) {
+      const { isBenchLoaded, isJobStarting } = get();
+      if (!isBenchLoaded || isJobStarting) return undefined;
+      return dispatchJob(dto);
+    },
+    async stopJob() {
+      const { isJobStopping } = get();
+      if (isJobStopping) return undefined;
+      set({ isJobStopping: true, jobError: undefined });
+      try {
+        const stopped = await container.get('BenchRepository').stopJob();
         stateRequest += 1;
-        set((state) => ({
-          benchJobs: sortJobsNewestFirst([job, ...state.benchJobs.filter((item) => item.id !== job.id)]),
-        }));
+        if (stopped) {
+          set((state) => ({
+            benchJobs: sortJobsNewestFirst([stopped, ...state.benchJobs.filter((item) => item.id !== stopped.id)]),
+          }));
+        }
         schedulePoll();
-        return job;
+        return stopped;
       } catch (error) {
-        set({ jobError: clientError(error, BenchErrorCode.Starting) });
+        set({ jobError: clientError(error, BenchErrorCode.Stopping) });
         return undefined;
       } finally {
-        set({ isJobStarting: false });
+        set({ isJobStopping: false });
+      }
+    },
+    async deleteRun(pr, contestant, trial) {
+      const { deletingRunKey } = get();
+      if (deletingRunKey !== undefined) return false;
+      const key = runKey(pr, contestant, trial);
+      set({ deletingRunKey: key, jobError: undefined });
+      try {
+        await container.get('BenchRepository').deleteRun(pr, contestant, trial);
+        await loadBenchState();
+        return true;
+      } catch (error) {
+        set({ jobError: clientError(error, BenchErrorCode.Deleting) });
+        return false;
+      } finally {
+        set({ deletingRunKey: undefined });
       }
     },
     async addPullRequest(dto) {
@@ -244,6 +340,7 @@ function toggle(items: string[], item: string) {
 function readBenchState(state: BenchStateResponseDTO, current: BenchService) {
   return {
     benchPullRequests: state.pullRequests,
+    benchPullRequestStates: state.pullRequestStates ?? [],
     benchModels: state.models,
     benchContestants: state.contestants,
     benchRuns: state.runs,

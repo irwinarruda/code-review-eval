@@ -1,17 +1,20 @@
-import { AlertCircle, ChevronRight } from 'lucide-react';
+import { AlertCircle, ChevronRight, LoaderCircle, RotateCcw, Square } from 'lucide-react';
 import { useState } from 'react';
 import { TaskStatusBadge } from '~/client/modules/bench/components/TaskStatusBadge';
 import { groupTasksByStage, jobProgress, taskElapsedMs } from '~/client/modules/bench/parsers/JobProgress';
+import { buildResumeJob, canResumeJob } from '~/client/modules/bench/parsers/PullRequestQueue';
 import { ContestantLabel } from '~/client/shared/components/ContestantLabel';
 import { Alert, AlertDescription } from '~/client/shared/components/ui/alert';
 import { Badge } from '~/client/shared/components/ui/badge';
+import { Button } from '~/client/shared/components/ui/button';
 import { cn } from '~/client/shared/components/ui/lib/utils';
 import { Progress } from '~/client/shared/components/ui/progress';
 import { useNow } from '~/client/shared/hooks/useNow';
+import { useApp } from '~/client/shared/stores/app';
 import type { ContestantIndex } from '~/client/shared/utils/Contestant';
 import { formatDuration, formatLocalMinute } from '~/client/shared/utils/Format';
 import type { JobDTO, TaskDTO } from '~/contracts/http/bench/bench';
-import { Stage } from '~/domain/bench/job';
+import { JobMode, Stage } from '~/domain/bench/job';
 
 const StageLabels: Record<string, string> = {
   [Stage.Review]: 'Review',
@@ -19,6 +22,11 @@ const StageLabels: Record<string, string> = {
   [Stage.Cluster]: 'Cluster',
   [Stage.Judge]: 'Judge',
   [Stage.Score]: 'Score',
+};
+
+const ModeLabels: Record<string, string> = {
+  [JobMode.Review]: 'Reviews only',
+  [JobMode.Judge]: 'Adversarial only',
 };
 
 function JobStatusBadge({ failed, job }: { failed: number; job: JobDTO }) {
@@ -38,37 +46,69 @@ function taskTarget(task: TaskDTO) {
 
 export function JobCard({ index, job }: { index: ContestantIndex; job: JobDTO }) {
   const [isOpen, setIsOpen] = useState(job.isRunning);
+  const hasRunningJob = useApp((state) => state.hasRunningJob);
+  const isJobStarting = useApp((state) => state.isJobStarting);
+  const isJobStopping = useApp((state) => state.isJobStopping);
+  const startCustomJob = useApp((state) => state.startCustomJob);
+  const stopJob = useApp((state) => state.stopJob);
   const now = useNow(job.isRunning);
   const progress = jobProgress(job);
   const groups = groupTasksByStage(job.tasks);
   const elapsed = (job.finishedAt ? Date.parse(job.finishedAt) : now) - Date.parse(job.startedAt);
   const bodyId = `job-${job.id}`;
+  const modeLabel = job.mode ? ModeLabels[job.mode] : undefined;
+  const resumable = canResumeJob(job);
 
   return (
     <article className="overflow-hidden rounded-xl border border-border bg-card">
-      <button
-        type="button"
-        aria-controls={bodyId}
-        aria-expanded={isOpen}
-        onClick={() => setIsOpen(!isOpen)}
-        className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-left outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-      >
-        <span className="min-w-0">
-          <span className="flex flex-wrap items-center gap-2">
-            <JobStatusBadge failed={progress.failed} job={job} />
-            <span className="font-medium text-foreground text-sm">Started {formatLocalMinute(job.startedAt)}</span>
-            <span className="text-muted-foreground text-xs tabular-nums">{formatDuration(Math.max(0, elapsed))}</span>
+      <div className="flex items-center gap-2 pr-3">
+        <button
+          type="button"
+          aria-controls={bodyId}
+          aria-expanded={isOpen}
+          onClick={() => setIsOpen(!isOpen)}
+          className="grid min-w-0 flex-1 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-left outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        >
+          <span className="min-w-0">
+            <span className="flex flex-wrap items-center gap-2">
+              <JobStatusBadge failed={progress.failed} job={job} />
+              {modeLabel && <Badge variant="outline">{modeLabel}</Badge>}
+              <span className="font-medium text-foreground text-sm">Started {formatLocalMinute(job.startedAt)}</span>
+              <span className="text-muted-foreground text-xs tabular-nums">{formatDuration(Math.max(0, elapsed))}</span>
+            </span>
+            <span className="mt-1 block text-muted-foreground text-xs">
+              {job.mode === JobMode.Judge
+                ? `${job.pullRequests.length} pull requests · adversarial council`
+                : `${job.pullRequests.length} pull requests × ${job.contestants.length} contestants × ${job.trials} trials`}
+              {' · '}
+              {progress.finished} of {progress.total} tasks finished
+            </span>
           </span>
-          <span className="mt-1 block text-muted-foreground text-xs">
-            {job.pullRequests.length} pull requests × {job.contestants.length} contestants × {job.trials} trials ·{' '}
-            {progress.finished} of {progress.total} tasks finished
-          </span>
-        </span>
-        <ChevronRight
-          aria-hidden="true"
-          className={cn('size-4 text-muted-foreground transition-transform', isOpen && 'rotate-90')}
-        />
-      </button>
+          <ChevronRight
+            aria-hidden="true"
+            className={cn('size-4 text-muted-foreground transition-transform', isOpen && 'rotate-90')}
+          />
+        </button>
+        {job.isRunning && (
+          <Button disabled={isJobStopping} onClick={() => void stopJob()} size="xs" type="button" variant="destructive">
+            {isJobStopping ? <LoaderCircle className="animate-spin" /> : <Square />}
+            Stop
+          </Button>
+        )}
+        {resumable && (
+          <Button
+            disabled={hasRunningJob || isJobStarting}
+            onClick={() => void startCustomJob(buildResumeJob(job))}
+            size="xs"
+            title="Resume from where this job stopped, retrying failed tasks and skipping completed work"
+            type="button"
+            variant="secondary"
+          >
+            <RotateCcw aria-hidden="true" />
+            Resume
+          </Button>
+        )}
+      </div>
       {job.isRunning && <Progress aria-label="Job progress" className="px-4 pb-3" value={progress.percent} />}
       {job.error && (
         <div className="px-4 pb-3">

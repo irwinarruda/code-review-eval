@@ -103,7 +103,12 @@ function toScore(row: Score, runs: Run[]): ScoreDTO {
 }
 
 function verdictsOf(change: SiteChange, council: string[]) {
-  const scored = { id: change.pr.id, runs: change.runs, clusters: change.clusters, votes: change.votes };
+  const scored = {
+    id: change.pr.id,
+    runs: change.runs.filter(isScored),
+    clusters: change.clusters,
+    votes: change.votes,
+  };
   if (!isJudged(scored, council)) {
     return undefined;
   }
@@ -143,7 +148,9 @@ function toRun(run: Run, change: SiteChange, verdicts?: Map<string, Verdict>): C
     integrity: run.inspection?.verdict,
     integrityEvidence: run.inspection?.evidence,
     flags: run.flags,
+    exitCode: run.exitCode,
     formatError: run.formatError,
+    failureReason: run.failureReason,
     startedAt: run.startedAt,
     finishedAt: run.finishedAt,
     durationMs: run.durationMs,

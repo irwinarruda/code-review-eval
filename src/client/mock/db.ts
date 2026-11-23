@@ -15,7 +15,7 @@ import type {
   ScoreDTO,
   SiteResponseDTO,
 } from '~/contracts/http/results/site';
-import { Stage, TaskStatus, taskKey } from '~/domain/bench/job';
+import { JobMode, Stage, TaskStatus, taskKey } from '~/domain/bench/job';
 import { Verdict } from '~/domain/judging/verdict';
 import { agentSlug, contestantsOf, Harness, type ModelOption } from '~/domain/reviews/agent';
 import { Integrity } from '~/domain/reviews/run';
@@ -589,23 +589,35 @@ function task(
   };
 }
 
-export function buildJobTasks(pullRequests: string[], contestants: string[], trials: number, runs: BenchRunDTO[]) {
+export function buildJobTasks(
+  pullRequests: string[],
+  contestants: string[],
+  trials: number,
+  runs: BenchRunDTO[],
+  mode: JobMode = JobMode.Full,
+  judges?: string[]
+) {
   const tasks: TaskDTO[] = [];
-  for (const pr of pullRequests) {
-    for (const agent of contestants) {
-      for (let trial = 1; trial <= trials; trial += 1) {
-        const hasRun = runs.some((item) => item.pr === pr && item.contestant === agent && item.trial === trial);
-        if (!hasRun) tasks.push(task(Stage.Review, TaskStatus.Pending, { pr, agent, trial }));
+  if (mode === JobMode.Full || mode === JobMode.Review) {
+    for (const pr of pullRequests) {
+      for (const agent of contestants) {
+        for (let trial = 1; trial <= trials; trial += 1) {
+          const hasRun = runs.some((item) => item.pr === pr && item.contestant === agent && item.trial === trial);
+          if (!hasRun) tasks.push(task(Stage.Review, TaskStatus.Pending, { pr, agent, trial }));
+        }
       }
     }
+    const reviews = [...tasks];
+    for (const review of reviews) {
+      tasks.push(task(Stage.Inspect, TaskStatus.Pending, { pr: review.pr, agent: review.agent, trial: review.trial }));
+    }
   }
-  const reviews = [...tasks];
-  for (const review of reviews) {
-    tasks.push(task(Stage.Inspect, TaskStatus.Pending, { pr: review.pr, agent: review.agent, trial: review.trial }));
-  }
-  for (const pr of pullRequests) tasks.push(task(Stage.Cluster, TaskStatus.Pending, { pr }));
-  for (const pr of pullRequests) {
-    for (const judge of demoCouncil) tasks.push(task(Stage.Judge, TaskStatus.Pending, { pr, agent: judge }));
+  if (mode === JobMode.Full || mode === JobMode.Judge) {
+    const activeJudges = judges && judges.length > 0 ? judges : demoCouncil;
+    for (const pr of pullRequests) tasks.push(task(Stage.Cluster, TaskStatus.Pending, { pr }));
+    for (const pr of pullRequests) {
+      for (const judge of activeJudges) tasks.push(task(Stage.Judge, TaskStatus.Pending, { pr, agent: judge }));
+    }
   }
   tasks.push(task(Stage.Score, TaskStatus.Pending, {}));
   return tasks;

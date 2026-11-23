@@ -34,4 +34,21 @@ export class ProcessJobLauncher implements JobLauncher {
       return false;
     }
   }
+
+  stop(pid: number) {
+    if (pid <= 0) {
+      return false;
+    }
+    try {
+      process.kill(-pid, 'SIGTERM');
+      return true;
+    } catch {
+      try {
+        process.kill(pid, 'SIGTERM');
+        return true;
+      } catch {
+        return false;
+      }
+    }
+  }
 }

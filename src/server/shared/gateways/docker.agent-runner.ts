@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { closeSync, existsSync, mkdirSync, openSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { type Agent, Harness } from '~/domain/reviews/agent';
 import { auditThread } from '~/domain/reviews/thread';
@@ -184,8 +184,9 @@ export class DockerAgentRunner implements AgentRunner {
     }
     const startedAt = Date.now();
     mkdirSync(dirname(options.transcript), { recursive: true });
+    const stderrPath = join(dirname(options.transcript), 'stderr.log');
     const output = openSync(options.transcript, 'w');
-    const errors = openSync(join(dirname(options.transcript), 'stderr.log'), 'w');
+    const errors = openSync(stderrPath, 'w');
     const proxy = await startEgressProxy(agent.harness);
     const containerName = `eval-${agent.harness}-${randomUUID().slice(0, 8)}`;
     const removeContainer = () => {
@@ -228,6 +229,7 @@ export class DockerAgentRunner implements AgentRunner {
       });
       clearTimeout(timer);
       const steps = readThread(agent.harness, options.transcript);
+      const stderr = existsSync(stderrPath) ? readFileSync(stderrPath, 'utf8').trim().slice(-4000) : '';
       return {
         exitCode,
         durationMs: Date.now() - startedAt,
@@ -235,6 +237,7 @@ export class DockerAgentRunner implements AgentRunner {
         steps,
         flags: [...new Set([...auditThread(steps, this.options.home), ...proxy.blocked])],
         sandbox: SandboxMode.Docker,
+        stderr: stderr || undefined,
       };
     } finally {
       process.off('SIGINT', onSignal);

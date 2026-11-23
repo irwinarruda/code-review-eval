@@ -2,7 +2,8 @@ import type { PullRequest } from '~/domain/dataset/pull-request';
 import { type Cluster, clusterReports } from '~/domain/judging/cluster';
 import { parseVerdicts } from '~/domain/judging/verdict';
 import { type Agent, agentSlug } from '~/domain/reviews/agent';
-import { StepKind } from '~/domain/reviews/thread';
+import { detectFailureReason } from '~/domain/reviews/run';
+import { recentText, StepKind } from '~/domain/reviews/thread';
 import type { ClusterRepository } from '~/server/modules/judging/repositories/cluster.repository';
 import type { JudgeRunRepository } from '~/server/modules/judging/repositories/judge-run.repository';
 import type { VoteRepository } from '~/server/modules/judging/repositories/vote.repository';
@@ -32,6 +33,15 @@ export class JudgeService {
 
   runsFor(pr: string) {
     return this.judgeRuns.list(pr);
+  }
+
+  pruneClusters(pr: string, clusterIds: string[]) {
+    this.votes.removeClusters(pr, clusterIds);
+  }
+
+  clear(pr: string, judge?: string) {
+    this.votes.clear(pr, judge);
+    this.judgeRuns.clear(pr, judge);
   }
 
   async judge(pr: PullRequest, judge: Agent) {
@@ -75,7 +85,8 @@ export class JudgeService {
       }
       const written = this.workspaces.readFile(workspace.repo, '.eval/verdicts.json');
       if (written === undefined) {
-        throw new Error('the judge did not write verdicts.json');
+        const reason = detectFailureReason(result.exitCode, result.stderr, recentText(result.steps));
+        throw new Error(reason ?? 'the judge did not write verdicts.json');
       }
       const verdicts = parseVerdicts(written, clusters);
       this.judgeRuns.append(pr.id, {

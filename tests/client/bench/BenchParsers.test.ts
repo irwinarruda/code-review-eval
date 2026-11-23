@@ -9,8 +9,19 @@ import {
   toggleModelRow,
 } from '~/client/modules/bench/parsers/ModelRows';
 import { parsePullRequestInput } from '~/client/modules/bench/parsers/PullRequestInput';
-import { Stage, TaskStatus } from '~/domain/bench/job';
-import { contestant, job } from './FakeBenchRepository';
+import {
+  buildAdversarialJob,
+  buildPullRequestQueues,
+  buildRestartSingleRunJob,
+  buildResumeJob,
+  buildResumePullRequestJob,
+  canResumeJob,
+  JudgeLaneStatus,
+  QueueItemStatus,
+} from '~/client/modules/bench/parsers/PullRequestQueue';
+import { JobMode, Stage, TaskStatus } from '~/domain/bench/job';
+import { Integrity } from '~/domain/reviews/run';
+import { contestant, job, pullRequest, run } from './FakeBenchRepository';
 
 const contestants = [contestant('opus'), contestant('haiku'), contestant('luna', 'codex')];
 
@@ -84,4 +95,84 @@ test('reads a pull request from owner/repo and a number, or from its URL', () =>
   });
   expect(parsePullRequestInput('favo-cli', '25')).toBeUndefined();
   expect(parsePullRequestInput('irwinarruda/favo-cli', '')).toBeUndefined();
+});
+
+test('builds per-PR run queues with review recovery and adversarial council states', () => {
+  const pr = pullRequest('favo-cli-41');
+  const cleanRun = { ...run('favo-cli-41', 'opus', 1), integrity: Integrity.Clean, exitCode: 0 };
+  const rateLimitedRun = {
+    ...run('favo-cli-41', 'luna', 1),
+    isScored: false,
+    exitCode: 1,
+    failureReason: 'Rate limit or quota reached: 5-hour limit',
+  };
+  const failedJob = {
+    ...job('failed-1', false),
+    pullRequests: ['favo-cli-41'],
+    contestants: ['opus', 'luna'],
+    trials: 1,
+    finishedAt: '2026-11-22T10:15:00.000Z',
+    tasks: [
+      {
+        key: 'judge:favo-cli-41:judge-b',
+        stage: Stage.Judge,
+        pr: 'favo-cli-41',
+        agent: 'judge-b',
+        status: TaskStatus.Failed,
+        detail: 'Rate limit or quota reached',
+      },
+    ],
+  };
+  const [queue] = buildPullRequestQueues(
+    [pr],
+    [
+      {
+        pr: 'favo-cli-41',
+        clusters: 4,
+        unclusteredFindings: 0,
+        isScored: false,
+        judges: [
+          { judge: 'judge-a', voted: 4, total: 4, batches: 1 },
+          { judge: 'judge-b', voted: 2, total: 4, batches: 1 },
+        ],
+      },
+    ],
+    [cleanRun, rateLimitedRun],
+    [failedJob],
+    ['judge-a', 'judge-b']
+  );
+
+  expect(queue?.reviews.map((item) => [item.contestant, item.status])).toEqual([
+    ['luna', QueueItemStatus.RateLimited],
+    ['opus', QueueItemStatus.Clean],
+  ]);
+  expect(queue?.judges.map((item) => [item.judge, item.status])).toEqual([
+    ['judge-a', JudgeLaneStatus.Done],
+    ['judge-b', JudgeLaneStatus.Failed],
+  ]);
+  expect(queue?.hasResumeWork).toBe(true);
+  expect(buildResumePullRequestJob(queue!)).toEqual({
+    pullRequests: ['favo-cli-41'],
+    contestants: ['luna'],
+    trials: 1,
+    mode: JobMode.Full,
+    retryFailed: true,
+  });
+  expect(buildRestartSingleRunJob('favo-cli-41', 'luna', 1)).toEqual({
+    pullRequests: ['favo-cli-41'],
+    contestants: ['luna'],
+    trials: 1,
+    mode: JobMode.Review,
+    resetReviews: [{ pr: 'favo-cli-41', contestant: 'luna', trial: 1 }],
+  });
+  expect(buildAdversarialJob('favo-cli-41', { judge: 'judge-b', restart: true })).toEqual({
+    pullRequests: ['favo-cli-41'],
+    contestants: [],
+    trials: 1,
+    mode: JobMode.Judge,
+    judges: ['judge-b'],
+    resetJudges: [{ pr: 'favo-cli-41', judge: 'judge-b' }],
+  });
+  expect(canResumeJob(failedJob)).toBe(true);
+  expect(buildResumeJob(failedJob)).toMatchObject({ mode: JobMode.Full, retryFailed: true });
 });

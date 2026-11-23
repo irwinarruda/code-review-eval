@@ -12,6 +12,8 @@ import { useApp } from '~/client/shared/stores/app';
 const PullRequestErrorMessages: Record<BenchErrorCode, string> = {
   [BenchErrorCode.Loading]: 'Could not load the bench.',
   [BenchErrorCode.Starting]: 'Could not start the run.',
+  [BenchErrorCode.Stopping]: 'Could not stop the running job.',
+  [BenchErrorCode.Deleting]: 'Could not delete the run.',
   [BenchErrorCode.Adding]: 'Could not add the pull request. Check the repository, the number and your GitHub login.',
 };
 

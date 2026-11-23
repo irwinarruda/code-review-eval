@@ -35,8 +35,16 @@ export type Score = Tally & {
 
 const BootstrapSamples = 2000;
 
+export function isClustered(pr: ScoredPullRequest) {
+  const clustered = new Set(pr.clusters.flatMap((cluster) => cluster.findings));
+  return pr.runs.every((run) => run.findings.every((finding) => clustered.has(finding.id)));
+}
+
 export function isJudged(pr: ScoredPullRequest, council: string[]) {
-  return pr.clusters.every((cluster) => council.every((judge) => pr.votes[cluster.id]?.[judge] !== undefined));
+  return (
+    isClustered(pr) &&
+    pr.clusters.every((cluster) => council.every((judge) => pr.votes[cluster.id]?.[judge] !== undefined))
+  );
 }
 
 export function clusterVerdicts(pr: ScoredPullRequest, council: string[]) {

@@ -76,10 +76,12 @@ export function createFakeBenchRepository(state: BenchStateResponseDTO = benchSt
   return {
     getState: mock<BenchRepository['getState']>(async () => state),
     startJob: mock<BenchRepository['startJob']>(async () => job('started', true)),
+    stopJob: mock<BenchRepository['stopJob']>(async () => job('stopped', false)),
     addPullRequest: mock<BenchRepository['addPullRequest']>(async () => pullRequest('added')),
     getRun: mock<BenchRepository['getRun']>(async (pr, contestantSlug, trial) => ({
       run: run(pr, contestantSlug, trial),
       thread: [],
     })),
+    deleteRun: mock<BenchRepository['deleteRun']>(async () => undefined),
   };
 }

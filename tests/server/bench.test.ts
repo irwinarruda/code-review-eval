@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { reviewMarkdown } from '@tests/support/review-markdown';
 import { createTestServer } from '@tests/support/test-server';
-import { TaskStatus } from '~/domain/bench/job';
+import { JobMode, TaskStatus } from '~/domain/bench/job';
 import { Integrity } from '~/domain/reviews/run';
 import { StepKind } from '~/domain/reviews/thread';
 import type { TestAgentRunner } from '~/server/shared/gateways/test.agent-runner';
@@ -196,4 +196,115 @@ test('adding a pull request pins the last commit before the first feedback', () 
   expect(added.commitsKept).toBe(2);
   expect(pullRequestSource.pinned).toEqual(['c2']);
   expect(() => services.dataset.add('owner/demo', 7)).toThrow('already in the dataset');
+});
+
+test('review-only and judge-only modes split code reviews and adversarial judging cleanly', async () => {
+  const { services, runner } = createTestServer();
+  services.dataset.add('owner/demo', 7);
+  scriptAgents(runner);
+
+  const reviewJob = services.bench.create({ ...request(), mode: JobMode.Review }, 42);
+  expect(reviewJob.tasks.map((task) => task.stage)).toEqual(['review', 'inspect', 'review', 'inspect', 'score']);
+  const finishedReviews = await services.bench.execute(reviewJob.id, 42);
+  expect(finishedReviews.error).toBeUndefined();
+  expect(finishedReviews.tasks.every((task) => task.status === TaskStatus.Done)).toBe(true);
+  expect(services.clusters.list('demo-7')).toHaveLength(0);
+  expect(services.results.site().scores).toHaveLength(0);
+
+  const judgeJob = services.bench.create(
+    { pullRequests: ['demo-7'], contestants: [], trials: 1, mode: JobMode.Judge },
+    42
+  );
+  expect(judgeJob.tasks.map((task) => task.stage)).toEqual(['cluster', 'judge', 'judge', 'judge', 'score']);
+  const finishedJudge = await services.bench.execute(judgeJob.id, 42);
+  expect(finishedJudge.error).toBeUndefined();
+  expect(services.results.site().scores.map((row) => row.contestant)).toEqual([
+    'claude-strong-high',
+    'codex-weak-high',
+  ]);
+});
+
+test('recovers from rate-limited review and judge failures without re-running completed work', async () => {
+  const { services, runner } = createTestServer();
+  services.dataset.add('owner/demo', 7);
+  scriptAgents(runner);
+  const scripted = runner.script;
+  let blockWeakReview = true;
+  let blockJudgeB = true;
+  runner.script = (agent, options) => {
+    if (blockWeakReview && options.prompt.startsWith('You are running a code review') && agent.model === 'weak') {
+      return { exitCode: 1, stderr: 'Error 429: 5-hour usage limit reached' };
+    }
+    if (blockJudgeB && options.prompt.startsWith('Follow the adversarial-check skill') && agent.model === 'judge-b') {
+      return { exitCode: 1, stderr: 'quota exceeded for gemini' };
+    }
+    return scripted(agent, options);
+  };
+
+  const first = await services.bench.execute(services.bench.create(request(), 42).id, 42);
+  expect(first.tasks.find((task) => task.key === 'review:demo-7:codex-weak-high:1')).toMatchObject({
+    status: TaskStatus.Failed,
+    detail: 'Rate limit or quota reached: Error 429: 5-hour usage limit reached',
+  });
+  expect(first.tasks.find((task) => task.key === 'inspect:demo-7:codex-weak-high:1')).toMatchObject({
+    status: TaskStatus.Failed,
+    detail: 'review failed',
+  });
+  expect(first.tasks.find((task) => task.key === 'judge:demo-7:agy-judge-b-high')).toMatchObject({
+    status: TaskStatus.Failed,
+    detail: 'Rate limit or quota reached: quota exceeded for gemini',
+  });
+  expect(services.reviews.find('demo-7', 'codex-weak-high', 1)?.failureReason).toContain('Rate limit');
+
+  blockWeakReview = false;
+  blockJudgeB = false;
+  const callsBeforeResume = runner.calls.length;
+  const resumed = await services.bench.execute(services.bench.create({ ...request(), retryFailed: true }, 42).id, 42);
+  expect(resumed.tasks.every((task) => task.status === TaskStatus.Done)).toBe(true);
+  const resumedCalls = runner.calls.slice(callsBeforeResume);
+  expect(resumedCalls.some((call) => call.agent.model === 'strong')).toBe(false);
+  expect(resumedCalls.some((call) => call.agent.model === 'weak')).toBe(true);
+  expect(services.results.site().scores.map((row) => row.contestant)).toEqual([
+    'claude-strong-high',
+    'codex-weak-high',
+  ]);
+});
+
+test('resetReviews, resetJudges, deleteRun, and stopRunningJob manage pipeline state cleanly', async () => {
+  const { services, runner, launcher } = createTestServer();
+  services.dataset.add('owner/demo', 7);
+  scriptAgents(runner);
+
+  await services.bench.execute(services.bench.create(request(), 42).id, 42);
+  expect(services.clusters.list('demo-7')).toHaveLength(3);
+
+  services.bench.deleteRun('demo-7', 'codex-weak-high', 1);
+  expect(services.reviews.find('demo-7', 'codex-weak-high', 1)).toBeUndefined();
+  expect(services.clusters.list('demo-7')).toHaveLength(2);
+  expect(Object.keys(services.judges.votesFor('demo-7'))).toHaveLength(2);
+  expect(services.results.site().scores.map((row) => row.contestant)).toEqual(['claude-strong-high']);
+
+  const resetJudgeJob = services.bench.create(
+    {
+      pullRequests: ['demo-7'],
+      contestants: [],
+      trials: 1,
+      mode: JobMode.Judge,
+      judges: ['agy-judge-b-high'],
+      resetJudges: [{ pr: 'demo-7', judge: 'agy-judge-b-high' }],
+    },
+    42
+  );
+  expect(services.judges.votesFor('demo-7').c1?.['agy-judge-b-high']).toBeUndefined();
+  expect(services.judges.votesFor('demo-7').c1?.['claude-judge-a-high']).toBeDefined();
+  await services.bench.execute(resetJudgeJob.id, 42);
+  expect(services.judges.votesFor('demo-7').c1?.['agy-judge-b-high']).toBeDefined();
+
+  const running = services.bench.start(request());
+  expect(services.bench.state().jobs[0]?.isRunning).toBe(true);
+  const stopped = services.bench.stopRunningJob();
+  expect(stopped?.id).toBe(running.id);
+  expect(stopped?.error).toBe('Stopped by user');
+  expect(launcher.stopped).toEqual([running.pid]);
+  expect(services.bench.state().jobs[0]?.isRunning).toBe(false);
 });
