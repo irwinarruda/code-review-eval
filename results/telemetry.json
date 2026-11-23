@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "benchmarkVersion": "v1",
+  "generatedAt": "2026-11-23T01:06:45.570Z",
+  "council": [
+    "claude-claude-opus-5-5-xhigh",
+    "agy-gemini-4-neon-xhigh"
+  ],
+  "totals": {
+    "reviews": {
+      "runs": 0,
+      "durationMs": 0,
+      "usage": {}
+    },
+    "inspections": {
+      "runs": 0,
+      "durationMs": 0,
+      "usage": {}
+    },
+    "clustering": {
+      "runs": 0,
+      "durationMs": 0,
+      "usage": {}
+    },
+    "judging": {
+      "runs": 0,
+      "durationMs": 0,
+      "usage": {}
+    },
+    "durationMs": 0
+  },
+  "reviews": [],
+  "clusters": [],
+  "judges": []
+}

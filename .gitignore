@@ -1,0 +1,16 @@
+node_modules
+.cache
+.next
+next-env.d.ts
+*.tsbuildinfo
+*.log
+.DS_Store
+.env
+.env.*
+.vercel
+results/**/transcript.jsonl
+results/**/inspection.jsonl
+results/**/thread.json
+results/**/stderr.log
+results/*/judges/
+results/*/cluster/

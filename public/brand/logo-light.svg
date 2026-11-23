@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -166 1834.02 187" role="img" aria-label="Code review eval">
+<title>Code review eval</title>
+<path d="M13 -104L44.18 -50L13 4" fill="none" stroke="#21272D" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+<g fill="none" stroke="#21272D" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
+  <path transform="translate(113.18 0)" d="M93.53 -100H28.87L0 -50L28.87 0H93.53"/>
+  <path transform="translate(351.9 0)" d="M93.53 -100H28.87L0 -50L28.87 0H93.53M93.53 -152V0"/>
+  <path transform="translate(479.43 0)" d="M0 -50H93.53L64.67 -100H28.87L0 -50L28.87 0H80"/>
+  <path transform="translate(652.96 0)" d="M0 0V-65.36L20 -100H50"/>
+  <path transform="translate(720.96 0)" d="M0 -50H93.53L64.67 -100H28.87L0 -50L28.87 0H80"/>
+  <path transform="translate(846.49 0)" d="M0 -100L57.73 0L115.47 -100"/>
+  <path transform="translate(997.96 0)" d="M0 0V-100"/>
+  <path transform="translate(1031.96 0)" d="M0 -50H93.53L64.67 -100H28.87L0 -50L28.87 0H80"/>
+  <path transform="translate(1157.49 0)" d="M0 -100L34 0L68 -100L102 0L136 -100"/>
+  <path transform="translate(1367.49 0)" d="M0 -50H93.53L64.67 -100H28.87L0 -50L28.87 0H80"/>
+  <path transform="translate(1493.02 0)" d="M0 -100L57.73 0L115.47 -100"/>
+  <path transform="translate(1636.49 0)" d="M93.53 -100H28.87L0 -50L28.87 0H93.53M93.53 -100V0"/>
+  <path transform="translate(1776.02 0)" d="M0 -152V-34.64L20 0H40"/>
+</g>
+<path transform="translate(228.71 0)" d="M57.31 -17.14L68.94 3A14 14 0 0 0 93.19 -11L81.56 -31.14A47 47 0 1 0 57.31 -17.14ZM23 -63A24 24 0 1 1 71 -63A24 24 0 1 1 23 -63Z" fill="#B64D3F"/>
+<rect x="982.96" y="-153" width="30" height="30" rx="7" fill="#21272D"/>
+</svg>

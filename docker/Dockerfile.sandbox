@@ -1,0 +1,19 @@
+FROM oven/bun:1-debian
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    git \
+    nodejs \
+    npm \
+    ripgrep \
+  && rm -rf /var/lib/apt/lists/*
+
+RUN npm install -g @anthropic-ai/claude-code @openai/codex opencode-ai
+
+RUN useradd -m -u 1001 -s /bin/bash eval \
+  && mkdir -p /workspace /home/eval/.codex /home/eval/.local/share/opencode \
+  && chown -R eval:eval /workspace /home/eval
+
+USER eval
+WORKDIR /workspace

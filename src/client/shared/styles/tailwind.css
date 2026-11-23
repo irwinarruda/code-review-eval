@@ -1,0 +1,694 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ==========================================================
+  Tailwind v4, CSS-first config (no tailwind.config.{js,ts})
+
+  Three palettes, each with a dark and a light variant, copied from
+  the-chatbot-v2's tailwind.css.
+  Barro (https://github.com/irwinarruda/barro-theme), the owner's brand theme,
+  is the default: cool slate surfaces with a brick accent, Slate (dark) and
+  Kaolin (light).
+  Favo (https://github.com/irwinarruda/favo-theme) is chosen with
+  [data-palette="favo"]: its calm gray pair, Smoke (dark) and Veil (light).
+  Lila (https://github.com/irwinarruda/lila-theme) is chosen with
+  [data-palette="lila"]: lilac on quiet grays, Dusk (dark) and Petal (light).
+  [data-theme="light"] picks the light variant of any palette.
+
+  Each palette writes every color once as a `--palette-*` variable named after
+  a theme role, and the shadcn and signal tokens point at those roles, so
+  components use only the semantic tokens. The default Tailwind palette is
+  disabled. The font variables come from next/font in src/app/layout.tsx.
+  ========================================================== */
+
+@theme {
+  --color-*: initial;
+
+  --font-sans: var(--font-plex-sans), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, monospace;
+  --font-display: var(--font-chakra-petch), var(--font-plex-sans), system-ui, sans-serif;
+
+  /* Titles in Chakra Petch, 2px above the sans size they replaced (irwin-ui TYPE.md) */
+  --text-title: 1.625rem;
+  --text-title--line-height: 2rem;
+  --text-title-sm: 1.375rem;
+  --text-title-sm--line-height: 1.75rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-desk: var(--desk);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-line: var(--destructive-line);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-7: var(--chart-7);
+
+  /* Signals: a badge or banner is bg-success-soft, text-success and border-success-line, never an opacity tint (irwin-ui COLOR.md "App screens") */
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-line: var(--success-line);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-line: var(--warning-line);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-line: var(--info-line);
+  --color-hint: var(--hint);
+  --color-faint: var(--faint);
+  --color-brand: var(--brand);
+  --color-brand-text: var(--brand-text);
+  --color-brand-soft: var(--brand-soft);
+  --color-scrim: var(--scrim);
+  --color-code: var(--code-background);
+
+  /* Each palette's fill, for the palette picker's dots; they never follow the active palette */
+  --color-swatch-barro: #b64d3f;
+  --color-swatch-favo: #f5a623;
+  --color-swatch-lila: #7a58ce;
+
+  /* Code colors, for prose and code */
+  --color-syntax-keyword: var(--palette-keyword);
+  --color-syntax-function: var(--palette-function);
+  --color-syntax-type: var(--palette-type);
+  --color-syntax-string: var(--palette-string);
+  --color-syntax-constant: var(--palette-constant);
+  --color-syntax-param: var(--palette-param);
+  --color-syntax-regex: var(--palette-regex);
+
+  --radius-sm: calc(var(--radius) - 0.25rem);
+  --radius-md: calc(var(--radius) - 0.125rem);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 0.25rem);
+  --radius-2xl: calc(var(--radius) + 0.5rem);
+}
+
+@utility text-2xs {
+  font-size: 0.625rem;
+  line-height: 0.875rem;
+}
+
+/* --- Palettes and token mapping --- */
+
+@layer base {
+  :root {
+    color-scheme: dark;
+
+    --radius: 0.625rem;
+
+    /* shadcn */
+    --background: var(--palette-background);
+    --desk: var(--palette-raised);
+    --foreground: var(--palette-foreground);
+    --card: var(--palette-panel);
+    --card-foreground: var(--palette-foreground);
+    --popover: var(--palette-float);
+    --popover-foreground: var(--palette-foreground);
+    --primary: var(--palette-fill);
+    --primary-foreground: var(--palette-on-fill);
+    --primary-hover: var(--palette-fill-hover);
+    --secondary: var(--palette-raised);
+    --secondary-foreground: var(--palette-foreground);
+    --muted: var(--palette-raised);
+    --muted-foreground: var(--palette-comment);
+    --accent: color-mix(in srgb, var(--palette-accent) 12%, var(--palette-raised));
+    --accent-foreground: var(--palette-foreground);
+    --destructive: var(--palette-danger);
+    --destructive-foreground: var(--palette-foreground);
+    --destructive-soft: var(--palette-danger-soft);
+    --destructive-line: var(--palette-danger-line);
+    --border: var(--palette-border);
+    --input: var(--palette-border);
+    --ring: var(--palette-accent);
+
+    /* Chart series, in the order the dataviz validator cleared for both variants: neighbours stay apart for colour-blind readers. This is Barro's order; Favo and Lila set their own below */
+    --chart-1: var(--palette-function);
+    --chart-2: var(--palette-keyword);
+    --chart-3: var(--palette-type);
+    --chart-4: var(--palette-constant);
+    --chart-5: var(--palette-string);
+    --chart-6: var(--palette-regex);
+    --chart-7: var(--palette-param);
+
+    /* Signals and helpers */
+    --success: var(--palette-success);
+    --success-soft: var(--palette-success-soft);
+    --success-line: var(--palette-success-line);
+    --warning: var(--palette-warning);
+    --warning-soft: var(--palette-warning-soft);
+    --warning-line: var(--palette-warning-line);
+    --info: var(--palette-info);
+    --info-soft: var(--palette-info-soft);
+    --info-line: var(--palette-info-line);
+    --hint: var(--palette-type);
+    --faint: var(--palette-faint);
+    --brand: var(--palette-accent);
+    --brand-text: var(--palette-accent-text);
+    --brand-soft: var(--palette-accent-soft);
+    --fg-reading: var(--palette-fg-reading);
+    /* Overlays and shadows sit on float; light variants change it */
+    --scrim: var(--palette-float);
+    /* Code sits on the editor's own background, the one its colors are tuned to */
+    --code-background: var(--palette-background);
+  }
+
+  [data-theme="light"] {
+    color-scheme: light;
+
+    /* Light variants of any palette shadow with foreground */
+    --scrim: var(--palette-foreground);
+  }
+
+  /* Favo's and Lila's code colors sit at other hues, so Barro's series order puts look-alikes side by side; each gets the order the validator cleared for its own two variants */
+  [data-palette="favo"] {
+    --chart-4: var(--palette-regex);
+    --chart-5: var(--palette-constant);
+    --chart-6: var(--palette-string);
+  }
+
+  [data-palette="lila"] {
+    --chart-2: var(--palette-constant);
+    --chart-4: var(--palette-keyword);
+    --chart-5: var(--palette-param);
+    --chart-7: var(--palette-string);
+  }
+
+  :root {
+    /* Barro Slate, the default palette (barro-theme: palette.json, slate; fg-reading to info-line from app/tokens.json, dark) */
+    --palette-background: #0b0e11;
+    --palette-panel: #111418;
+    --palette-raised: #181c20;
+    --palette-float: #06080b;
+    --palette-border: #2c3136;
+    --palette-selection: #44241f;
+    --palette-faint: #5d646b;
+    --palette-comment: #979fa8;
+    --palette-foreground: #e6eaef;
+    --palette-accent: #ec7d6b;
+    --palette-fill: #b64d3f;
+    --palette-fill-hover: #aa4235;
+    --palette-on-fill: #ffffff;
+    --palette-fg-reading: #bac0c7;
+    --palette-accent-text: #ec7d6b;
+    --palette-accent-soft: #271714;
+    --palette-success: #7ec259;
+    --palette-success-soft: #141f0f;
+    --palette-success-line: #203814;
+    --palette-warning: #f0bf54;
+    --palette-warning-soft: #221a0a;
+    --palette-warning-line: #3f2d02;
+    --palette-danger: #e95c5d;
+    --palette-danger-soft: #2c1313;
+    --palette-danger-line: #521c1c;
+    --palette-info: #5db0f5;
+    --palette-info-soft: #101d28;
+    --palette-info-line: #15334b;
+    --palette-keyword: #ec7d6b;
+    --palette-function: #5db0f5;
+    --palette-type: #46d4c9;
+    --palette-string: #7ec259;
+    --palette-constant: #c1a4ff;
+    --palette-param: #f0bf54;
+    --palette-regex: #ff8dc2;
+  }
+
+  [data-theme="light"] {
+    /* Barro Kaolin (barro-theme: palette.json, kaolin; fg-reading to info-line from app/tokens.json, light) */
+    --palette-background: #f9fafc;
+    --palette-panel: #eff2f5;
+    --palette-raised: #e7eaed;
+    --palette-float: #fcfdff;
+    --palette-border: #d2d6db;
+    --palette-selection: #f6d8d2;
+    --palette-faint: #878d93;
+    --palette-comment: #626a72;
+    --palette-foreground: #21272d;
+    --palette-accent: #b64d3f;
+    --palette-fill: #b64d3f;
+    --palette-fill-hover: #aa4235;
+    --palette-on-fill: #ffffff;
+    --palette-fg-reading: #434a51;
+    --palette-accent-text: #b74133;
+    --palette-accent-soft: #fee3de;
+    --palette-success: #397800;
+    --palette-success-soft: #dff0d8;
+    --palette-success-line: #c2e1b4;
+    --palette-warning: #876300;
+    --palette-warning-soft: #f5e8d1;
+    --palette-warning-line: #ead3a5;
+    --palette-danger: #c72835;
+    --palette-danger-soft: #ffe2e0;
+    --palette-danger-line: #ffc5c2;
+    --palette-info: #006eb0;
+    --palette-info-soft: #d9ecfe;
+    --palette-info-line: #b6dafb;
+    --palette-keyword: #c14a3b;
+    --palette-function: #0076bd;
+    --palette-type: #007973;
+    --palette-string: #3e8200;
+    --palette-constant: #845cc8;
+    --palette-param: #8b6600;
+    --palette-regex: #b23578;
+  }
+
+  [data-palette="favo"] {
+    /* Favo Smoke (favo-theme: src/palette.ts, smoke; fg-reading to info-line from app/tokens.json, dark, on its gray neutral) */
+    --palette-background: #121110;
+    --palette-panel: #181716;
+    --palette-raised: #1e1e1c;
+    --palette-float: #0d0d0c;
+    --palette-border: #333230;
+    --palette-selection: #3b270b;
+    --palette-faint: #767471;
+    --palette-comment: #979591;
+    --palette-foreground: #eae8e4;
+    --palette-accent: #f5a623;
+    --palette-fill: #f5a623;
+    --palette-fill-hover: #ffc857;
+    --palette-on-fill: #14110b;
+    --palette-fg-reading: #bcbab5;
+    --palette-accent-text: #fcaf41;
+    --palette-accent-soft: #271b0c;
+    --palette-success: #b8ec6d;
+    --palette-success-soft: #19210e;
+    --palette-success-line: #27390a;
+    --palette-warning: #fcaf41;
+    --palette-warning-soft: #271b0c;
+    --palette-warning-line: #462d05;
+    --palette-danger: #f9786a;
+    --palette-danger-soft: #2c1714;
+    --palette-danger-line: #51221d;
+    --palette-info: #74c7ff;
+    --palette-info-soft: #131f28;
+    --palette-info-line: #183649;
+    --palette-keyword: #fcaf41;
+    --palette-function: #74c7ff;
+    --palette-type: #77edd1;
+    --palette-string: #b8ec6d;
+    --palette-constant: #bc9dfb;
+    --palette-param: #f898c3;
+    --palette-regex: #f9786a;
+  }
+
+  [data-palette="favo"][data-theme="light"] {
+    /* Favo Veil (favo-theme: src/palette.ts, veil; fg-reading to info-line from app/tokens.json, light, on its gray neutral) */
+    --palette-background: #f6f5f3;
+    --palette-panel: #edebe8;
+    --palette-raised: #e4e2de;
+    --palette-float: #fbfaf9;
+    --palette-border: #d0cec9;
+    --palette-selection: #f9d5a8;
+    --palette-faint: #888682;
+    --palette-comment: #656360;
+    --palette-foreground: #2c2a28;
+    --palette-accent: #b8720a;
+    --palette-fill: #f5a623;
+    --palette-fill-hover: #e39600;
+    --palette-on-fill: #14110b;
+    --palette-fg-reading: #4a4846;
+    --palette-accent-text: #915100;
+    --palette-accent-soft: #fadeba;
+    --palette-success: #3d7104;
+    --palette-success-soft: #dbe8cc;
+    --palette-success-line: #c0d8a3;
+    --palette-warning: #915100;
+    --palette-warning-soft: #fadeba;
+    --palette-warning-line: #f9c47e;
+    --palette-danger: #b9331c;
+    --palette-danger-soft: #fcdad4;
+    --palette-danger-line: #fbbcb3;
+    --palette-info: #1f62a4;
+    --palette-info-soft: #d3e6f4;
+    --palette-info-line: #b0d4ee;
+    --palette-keyword: #915100;
+    --palette-function: #1f62a4;
+    --palette-type: #007d70;
+    --palette-string: #477c18;
+    --palette-constant: #7145b5;
+    --palette-param: #aa3069;
+    --palette-regex: #c43e27;
+  }
+
+  [data-palette="lila"] {
+    /* Lila Dusk (lila-theme: palette.json, dusk; fg-reading to info-line from app/tokens.json, dark, on its mauve neutral) */
+    --palette-background: #0e0d11;
+    --palette-panel: #16151a;
+    --palette-raised: #1d1c21;
+    --palette-float: #08080c;
+    --palette-border: #313137;
+    --palette-selection: #322a4c;
+    --palette-faint: #6b6b74;
+    --palette-comment: #a7a4af;
+    --palette-foreground: #edecf2;
+    --palette-accent: #af97ff;
+    --palette-fill: #7a58ce;
+    --palette-fill-hover: #6e4dbe;
+    --palette-on-fill: #ffffff;
+    --palette-fg-reading: #c6c4cd;
+    --palette-accent-text: #af97ff;
+    --palette-accent-soft: #1d1a2c;
+    --palette-success: #7ec259;
+    --palette-success-soft: #162011;
+    --palette-success-line: #223915;
+    --palette-warning: #f9a275;
+    --palette-warning-soft: #281911;
+    --palette-warning-line: #482918;
+    --palette-danger: #f45959;
+    --palette-danger-soft: #2e1413;
+    --palette-danger-line: #561b1b;
+    --palette-info: #5db0f5;
+    --palette-info-soft: #111e29;
+    --palette-info-line: #16344d;
+    --palette-keyword: #af97ff;
+    --palette-function: #5db0f5;
+    --palette-type: #46d4c9;
+    --palette-string: #7ec259;
+    --palette-constant: #f9a275;
+    --palette-param: #f1ce5f;
+    --palette-regex: #f48aba;
+  }
+
+  [data-palette="lila"][data-theme="light"] {
+    /* Lila Petal (lila-theme: palette.json, petal; fg-reading to info-line from app/tokens.json, light, on its mauve neutral) */
+    --palette-background: #f9f9fb;
+    --palette-panel: #f2f1f5;
+    --palette-raised: #ebebef;
+    --palette-float: #fdfdff;
+    --palette-border: #d5d5db;
+    --palette-selection: #e3deff;
+    --palette-faint: #8a8890;
+    --palette-comment: #615f69;
+    --palette-foreground: #212128;
+    --palette-accent: #7a58ce;
+    --palette-fill: #7a58ce;
+    --palette-fill-hover: #6e4dbe;
+    --palette-on-fill: #ffffff;
+    --palette-fg-reading: #43424b;
+    --palette-accent-text: #6b45be;
+    --palette-accent-soft: #ece8ff;
+    --palette-success: #397900;
+    --palette-success-soft: #e1f2da;
+    --palette-success-line: #c2e1b4;
+    --palette-warning: #b04b00;
+    --palette-warning-soft: #fee6db;
+    --palette-warning-line: #f7cbb5;
+    --palette-danger: #c51d28;
+    --palette-danger-soft: #ffe5e2;
+    --palette-danger-line: #ffc5c1;
+    --palette-info: #006fb3;
+    --palette-info-soft: #dceeff;
+    --palette-info-line: #b6dbfb;
+    --palette-keyword: #6b45be;
+    --palette-function: #0076bd;
+    --palette-type: #007973;
+    --palette-string: #3e8200;
+    --palette-constant: #ba5000;
+    --palette-param: #8b6e00;
+    --palette-regex: #b62877;
+  }
+
+  html {
+    font-size: 16px;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--faint) transparent;
+  }
+
+  ::selection {
+    background: var(--palette-selection);
+    color: var(--foreground);
+  }
+
+  body {
+    position: relative;
+    margin: 0;
+    min-height: 100vh;
+    overflow-x: clip;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--foreground);
+    background: var(--background);
+    overscroll-behavior-y: none;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.min-viewport-height {
+  min-height: 100vh;
+}
+
+@supports (height: 100dvh) {
+  body,
+  .min-viewport-height {
+    min-height: 100dvh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="animate-"] {
+    /* biome-ignore lint/complexity/noImportantStyles: reduced-motion must override generated animation utilities */
+    animation: none !important;
+  }
+}
+
+/* --- Reading surfaces: the review and the agent's own words, per irwin-ui
+  COLOR.md "Reading surfaces". Color marks the kind of text: body in the
+  theme's `fg-reading`, a step below foreground so bold shows, italics in
+  param, links in function, headings in keyword and subheadings in type. --- */
+
+.reading-surface {
+  color: var(--fg-reading);
+}
+
+.reading-surface strong {
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+.reading-surface em {
+  color: var(--palette-param);
+  font-style: italic;
+}
+
+.reading-surface a {
+  color: var(--palette-function);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--palette-function) 40%, transparent);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.2s;
+}
+.reading-surface a:hover {
+  text-decoration-color: currentColor;
+}
+
+.reading-surface :is(h1, h2) {
+  color: var(--palette-keyword);
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.reading-surface :is(h3, h4, h5, h6) {
+  color: var(--palette-type);
+}
+
+/* --- Terminal prose (markdown content), per SPEC "Prose and markup" --- */
+
+.terminal-prose {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.9375rem;
+}
+
+.terminal-prose > :first-child {
+  margin-top: 0;
+}
+
+.terminal-prose > :last-child {
+  margin-bottom: 0;
+}
+
+.terminal-prose h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.375rem;
+  letter-spacing: -0.02em;
+}
+
+.terminal-prose h2 {
+  margin: 1.5rem 0 0.625rem;
+  padding-bottom: 0.375rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 1.125rem;
+  letter-spacing: -0.01em;
+}
+
+.terminal-prose h3,
+.terminal-prose h4 {
+  margin: 1.25rem 0 0.375rem;
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.terminal-prose p {
+  margin: 0 0 0.75rem;
+  line-height: 1.7;
+}
+
+.terminal-prose ul,
+.terminal-prose ol {
+  margin: 0 0 0.75rem;
+  padding-left: 1.25rem;
+  list-style: none;
+}
+.terminal-prose ol {
+  counter-reset: ol-counter;
+}
+
+.terminal-prose li {
+  position: relative;
+  margin-bottom: 0.375rem;
+  padding-left: 1.25rem;
+  line-height: 1.7;
+}
+
+.terminal-prose ul li::before {
+  content: "•";
+  position: absolute;
+  left: 0.25rem;
+  color: var(--muted-foreground);
+}
+
+.terminal-prose ol li {
+  counter-increment: ol-counter;
+}
+.terminal-prose ol li::before {
+  content: counter(ol-counter) ".";
+  position: absolute;
+  left: 0;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.terminal-prose blockquote {
+  margin: 1em 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--muted);
+  border-left: 2px solid var(--border);
+  font-style: italic;
+}
+.terminal-prose blockquote p {
+  margin: 0;
+}
+
+.terminal-prose code {
+  color: var(--foreground);
+  background: var(--muted);
+  padding: 0.15em 0.4em;
+  border-radius: 0.25rem;
+  font-size: 0.85em;
+  font-family: var(--font-mono);
+}
+
+.terminal-prose hr {
+  border: none;
+  height: 1px;
+  background: var(--border);
+  margin: 1.5em 0;
+}
+
+.terminal-prose pre {
+  max-width: 100%;
+  margin: 0.75rem 0;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--code-background);
+  padding: 0.75rem 1rem;
+}
+
+.terminal-prose pre code {
+  background: transparent;
+  padding: 0;
+  color: var(--foreground);
+  overflow-wrap: normal;
+}
+
+.terminal-prose table {
+  display: block;
+  max-width: 100%;
+  margin: 0.75rem 0;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  overflow-wrap: normal;
+}
+
+.terminal-prose th,
+.terminal-prose td {
+  border: 1px solid var(--border);
+  padding: 0.375rem 0.625rem;
+  text-align: left;
+}
+
+.terminal-prose th {
+  background: var(--muted);
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.terminal-prose del {
+  color: var(--muted-foreground);
+  text-decoration-color: var(--destructive);
+}
