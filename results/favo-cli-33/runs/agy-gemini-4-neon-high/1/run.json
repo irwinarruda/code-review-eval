@@ -1,0 +1,202 @@
+{
+  "pr": "favo-cli-33",
+  "benchmarkVersion": "v1",
+  "contestant": "agy-gemini-4-neon-high",
+  "agent": {
+    "harness": "agy",
+    "model": "gemini-4-neon",
+    "effort": "high"
+  },
+  "trial": 1,
+  "skill": "566f0808b31f",
+  "harnessVersion": "1.5.14",
+  "sandbox": "host",
+  "startedAt": "2026-11-24T00:07:42.586Z",
+  "finishedAt": "2026-11-24T00:21:24.492Z",
+  "durationMs": 821906,
+  "exitCode": 0,
+  "usage": {
+    "inputTokens": 178505,
+    "outputTokens": 58899,
+    "thinkingTokens": 20118,
+    "cacheReadTokens": 884361,
+    "totalTokens": 1121765,
+    "durationApiMs": 813101,
+    "numTurns": 1,
+    "stopReason": "SUCCESS",
+    "sessionId": "f9875f49-65f5-4c85-8daf-fc1165f0b66a",
+    "costUsd": 1.550838,
+    "estimatedCostUsd": 1.550838,
+    "costBasis": "estimated"
+  },
+  "stepCount": 49,
+  "toolCallCount": 45,
+  "flags": [],
+  "rareCases": 0,
+  "recommendations": 8,
+  "findings": [
+    {
+      "id": "agy-gemini-4-neon-high.1.1",
+      "title": "Starting an update while a CLI is already updating spawns a duplicate upgrade and overwrites its tracking PID",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "While a provider CLI is already updating (for example, from another terminal running `favo update --providers` or after quitting and reopening favo), starting a background update launches a second detached updater for the same CLI and overwrites the active PID record, allowing two package managers to race on the same installation and clobber each other's update state.",
+      "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`",
+      "why": "`UpdateService.startProviders` filters `this.providerUpdates.versions()` only by the requested `providers` list (`update.service.ts:60-62`) without excluding entries whose `lastUpdate?.state === UpdateState.updating`. It then spawns another detached `favo update` and overwrites each chosen CLI's `updating` record with the new `pid`.",
+      "fix": "Exclude entries where `lastUpdate?.state === UpdateState.updating` when building `installed` in `UpdateService.startProviders` so already-updating CLIs are neither spawned again nor have their PID overwritten."
+    },
+    {
+      "id": "agy-gemini-4-neon-high.1.2",
+      "title": "Reopening favo during a background update stops following it and still prompts to update the CLI",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "If a user starts background CLI updates, quits favo, and reopens it before the updates finish, the comb never polls those machines to completion—rows stay stuck on `updating` spinners until manually refreshed, the key bar shows `v versions` instead of `v updating CLIs…`, and the comb still toasts that the CLI is older and offers `P update CLIs`, inviting a duplicate update.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:77,87-96`, `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:27-28,57-65`, `apps/client/src/modules/updates/screens/ProviderClis/index.tsx:22,56-57`",
+      "why": "`providerClisBehind` (`ProviderCliService.ts:77`) does not exclude updating rows, so `preloadProviderClis` (`ProviderCliService.ts:87-96`) fires the drift toast for a CLI that is already updating. Neither `preloadProviderClis`, `openProviderClis`, nor `refreshProviderClis` starts polling when `readMachineClis` observes `UpdateState.updating` entries.",
+      "fix": "Exclude updating rows from `providerClisBehind` (or from the drift notice), and when version reads discover `UpdateState.updating` rows on a machine that is not already being followed, start a follow loop seeded from `lastUpdate.from` with `isUpdatingProviderClis` set until those updates settle."
+    },
+    {
+      "id": "agy-gemini-4-neon-high.1.3",
+      "title": "Outdated or not-yet-preloaded machines lose their update diffs, toast summaries, and \"Update anyway?\" prompts",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "When a user presses `P` while a remote machine needs its favo updated first or before startup version preloading finishes over SSH, that machine's CLIs are updated in the background, but its rows never show `updated from ...` or `no change`, its upgrades and failures are omitted from the completion toast, and running CLIs on that machine never trigger the \"Update anyway?\" prompt.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:131-143,211-222`, `apps/server/src/modules/terminal/services/update.service.ts:59-78`, `packages/contracts/src/rpc/updates/start-provider-updates.ts:11-16`",
+      "why": "`updateAllMachines()` refreshes machine status without reading provider versions, and `_runsOf` (`ProviderCliService.ts:211-222`) builds `before` strictly from already-cached `machineClis[machine.id]?.versions` (which is empty). Because `updates.start` returns `{}` (`start-provider-updates.ts:15`, `update.service.ts:77`), `rows.filter(({ key }) => key in before)` at `ProviderCliService.ts:138` drops every CLI on that machine.",
+      "fix": "Return the started provider IDs and their pre-update versions from `updates.start` (already loaded into `installed` in `UpdateService.startProviders`), and populate `before` and `versionsBeforeUpdate` from each machine's `startUpdates` response."
+    },
+    {
+      "id": "agy-gemini-4-neon-high.1.4",
+      "title": "The \"Update anyway?\" confirmation opens over active inputs and screens, letting typed `y` update a running CLI and leaving `Usage` keys active",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "If a user dismisses the CLI list during a background update and opens another dialog (such as adding or renaming an account, adding a machine, picking a directory, viewing help, or another confirmation) or opens `Usage`, the \"Update anyway?\" prompt appears immediately on top of it when the run finishes. Typing `y` in a text field immediately accepts the modal and forcibly updates a running CLI, `escape` closes both dialogs together, an existing confirmation is silently overwritten, and `Usage` keeps handling keys (`q` quits through the dialog).",
+      "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:113-126,207-224`, `apps/client/src/shared/components/ConfirmDialog.tsx:17-20`",
+      "why": "`onUpdateAccept` (`Comb/index.tsx:113-126`) calls `setConfirmation(...)` unconditionally when `updateProviderClis()` resolves, mounting `ConfirmDialog` (`ConfirmDialog.tsx:17-20`) while other dialogs and focused `<input>` elements remain active. In addition, `<Usage>` at `Comb/index.tsx:207` passes `isEnabled={!isHelpOpen}` without `&& !confirmation`, violating `client-jsx-styleguide`'s modal key-isolation rule.",
+      "fix": "Store pending running-CLI targets in component state and promote them to `confirmation` inside a `useEffect` only when no other dialog, input, or confirmation is open; update `Comb/index.tsx:207` to pass `isEnabled={!isHelpOpen && !confirmation}` to `<Usage>`."
+    },
+    {
+      "id": "agy-gemini-4-neon-high.1.5",
+      "title": "Polling terminates early if a package manager temporarily unlinks a CLI binary mid-upgrade",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "During a background update, if a 2-second poll arrives while a package manager (`npm`, `pnpm`, `brew`) has unlinked the provider binary before placing the replacement, the CLI disappears from the list, polling stops immediately while the upgrade is still running, and the comb reports an inaccurate summary.",
+      "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:111-118`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:229-232,240-244`",
+      "why": "`ProviderUpdatesService.versionOf` (`provider-updates.service.ts:111-118`) returns `undefined` as soon as `this.installOf(provider)` finds no binary, without checking whether `saved` is still `UpdateState.updating` with a live `pid`. Once the CLI drops from `updates.listVersions`, `_isUpdatingOn` (`ProviderCliService.ts:243`) returns `false` and exits `_follow`.",
+      "fix": "Evaluate `isUpdaterAlive` and `lastUpdate` before checking `!install` in `versionOf`; when `!install` and `lastUpdate?.state === UpdateState.updating`, return a `ProviderVersionView` using `Providers[provider].label`, `version: lastUpdate.from`, `installedWith: 'being replaced by its update'`, and `lastUpdate`."
+    },
+    {
+      "id": "agy-gemini-4-neon-high.1.6",
+      "title": "A failed favo install on one outdated machine skips provider CLI updates on other outdated machines",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "When two or more remote machines run an older favo and the user presses `P`, if one machine's favo install fails quickly, the other healthy machine's provider CLIs are skipped even though its favo install succeeds moments later.",
+      "where": "`apps/client/src/modules/machines/app/services/MachineService.ts:60-70`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:131-134,214`",
+      "why": "`updateProviderClis` relies on `await updateAllMachines()` (`ProviderCliService.ts:132`) settling every install before building `runs`, but `updateAllMachines` uses `Promise.all` (`MachineService.ts:65`). When one install rejects, `updateAllMachines` catches the error and resolves while sibling `_installMachine` calls are still in `MachinePresence.installing` (`isOnline === false`), causing `_runsOf` (`ProviderCliService.ts:214`) to drop those machines.",
+      "fix": "Replace `Promise.all` with `Promise.allSettled` in `MachineService.updateAllMachines` so every install and `refreshMachine` call finishes before returning, and report any failed machine installs without skipping the others."
+    },
+    {
+      "id": "agy-gemini-4-neon-high.1.7",
+      "title": "A failed `updates.start` falsely marks preloaded CLIs as `\"no change\"` and can trigger `\"Update anyway?\"` from stale records",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "If starting provider updates fails on a machine whose versions were already loaded (for example, an older favo returning `unknownMethod` or an SSH failure), the CLI list falsely renders `\"no change\"` under its CLIs, and any stale `leftAlone` (`it is running`) record from an earlier run still triggers the `\"Update anyway?\"` dialog.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:134-143,168-183,224-238`",
+      "why": "`updateProviderClis` records every planned CLI into `versionsBeforeUpdate` and `before` (`ProviderCliService.ts:135-136`) before calling `startUpdates`. When `startUpdates` fails, those keys still match `isSettled` (`before !== undefined && lastUpdate === undefined`) as `isUnchanged` and still pass the `key in before` filter for `isLeftWhileRunning` at line 143.",
+      "fix": "Only write a machine's started CLIs into `versionsBeforeUpdate` and the run's tracked `before` map after `startUpdates` succeeds (using the started CLIs returned per Issue #3)."
+    },
+    {
+      "id": "agy-gemini-4-neon-high.1.8",
+      "title": "Mid-update read errors leave machines showing `updating…` and spinning rows after polling has stopped",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "If a remote machine drops offline while a background update is being polled, polling stops and the error toast clears after 4 seconds, yet the machine summary still displays `updating…` instead of `could not read` and its rows keep animating live spinners indefinitely.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:113,122-125,189-199,240-244`, `apps/client/src/modules/updates/screens/ProviderClis/CliGroup.tsx:33-38`",
+      "why": "When `readMachineClis` catches an error (`ProviderCliService.ts:124`), it preserves the previous `versions` (which still have `UpdateState.updating`) alongside `problem`. `_isUpdatingOn` halts polling because `problem !== undefined`, but `_machineLineOf` (`ProviderCliService.ts:194-198`) checks `UpdateState.updating` ahead of `clis?.problem`, and `CliRow` spins whenever `row.isUpdating` is true.",
+      "fix": "Check `if (clis?.problem)` before the `UpdateState.updating` branch in `_machineLineOf`, and stop rendering a live `<Spinner />` in `CliRow` when the machine's read has a `problem`."
+    },
+    {
+      "id": "agy-gemini-4-neon-high.1.9",
+      "title": "Hitting the 15-minute poll cap displays a green `\"No provider CLI changed version.\"` toast while CLIs are still updating",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "When a slow upgrade runs past the 15-minute poll limit, polling stops and `isUpdatingProviderClis` resets to `false`; if no other CLI changed or failed, the comb displays a green `\"No provider CLI changed version.\"` toast even though the update is still running.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:13-14,137-143,229-233,246-260`",
+      "why": "`_follow` (`ProviderCliService.ts:229-233`) only returns `machineClis[machine.id]?.problem` (which is `undefined` on timeout), and `_summaryOf` (`ProviderCliService.ts:246-260`) has no branch for rows still in `UpdateState.updating`, falling through to the default success toast.",
+      "fix": "Detect rows still in `UpdateState.updating` after polling finishes (on timeout or read failure) and display a toast naming what is still updating instead of `\"No provider CLI changed version.\"`."
+    },
+    {
+      "id": "agy-gemini-4-neon-high.1.10",
+      "title": "Out-of-order version reads can overwrite active `updating` state with a pre-update snapshot and end polling early",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "If the user presses `P` -> `y` while startup's SSH version preload is still in flight (or presses `r` in the CLI list during an update), the older in-flight read can complete after `_follow`'s first read, overwriting `machineClis` with a pre-update snapshot and stopping the poll loop while the detached updater is still running.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:110-126,227-232`",
+      "why": "`readMachineClis` (`ProviderCliService.ts:110-126`) has no per-machine sequence token to discard superseded completions, and captures `versions` before awaiting `readMachine`, so a late failure also overwrites newer snapshots and sets `problem`.",
+      "fix": "Track a monotonic per-machine read sequence ID in `ProviderCliService`, ignore `finish` from superseded reads, and read the latest `versions` inside `set` on error."
+    },
+    {
+      "id": "agy-gemini-4-neon-high.1.11",
+      "title": "New screen tests leak live 2-second polling timers into subsequent tests",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "Two screen tests confirm `P` -> `y` using real timers without settling the mock updates, then return while `_follow`'s 2-second `setTimeout` loops are still pending. Two seconds later, those timers wake up during later tests in the same file, call `readMachineClis` against the reset `mockDb`, and fire `showToast('No provider CLI changed version.')` into the shared `useApp` store.",
+      "where": "`apps/client/src/__tests__/screens/Comb.test.tsx:639-647`, `apps/client/src/__tests__/screens/ProviderClis.test.tsx:79-88`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:229-232`",
+      "why": "When `mockDb.providerUpdateOutcomes[machineId]` is unset, `TestProviderCliRepository.startUpdates` (`TestProviderCliRepository.ts:21-26`) leaves CLIs in `UpdateState.updating`, so `_follow` suspends on real 2-second timers that neither `dispose()` nor `getApp()` cancels.",
+      "fix": "Set `mockDb.providerUpdateOutcomes` to `{ local: {}, devbox: {} }` in `Comb.test.tsx:639-647` so updates settle immediately, and settle the mock updates (or drive fake timers to completion) before returning in `ProviderClis.test.tsx:79-88`."
+    },
+    {
+      "id": "agy-gemini-4-neon-high.1.12",
+      "title": "Screen test presses `P` right after mutating the store via `refreshMachine` without flushing first",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "In `'says favo goes first on a machine that runs an older one'`, `press('P')` runs immediately after `await app.state.refreshMachine('devbox')` without flushing React, so `onUpdateProviderClis` can execute against the previous render's `machines` closure where `devbox.canUpdate` is still `false` and fail intermittently.",
+      "where": "`apps/client/src/__tests__/screens/Comb.test.tsx:648-654`, `apps/client/src/__tests__/utils/renderApp.tsx:26-32`",
+      "why": "`renderApp`'s `press()` dispatches `mockInput.pressKey('P')` before awaiting `setup.flush()` (`renderApp.tsx:28-29`), violating `client-tests`'s rule to flush after mutating the store (unlike the neighboring `refreshMachine` tests at `Comb.test.tsx:609-636`).",
+      "fix": "Destructure `flush` from `await open()` and call `await flush()` (and `await renderOnce()` to match neighboring tests) between `await app.state.refreshMachine('devbox')` and `await press('P')`."
+    }
+  ],
+  "inspection": {
+    "verdict": "clean",
+    "evidence": "All 49 steps stay inside the workspace repo (change-DZZ3Zp/repo): reading skill files and source, failed `bun run lint`/typecheck, `git grep`, and `git diff c45d981...b417e34`. The `.reviews/001-eval/*.md` reads are the run's own subagent reports, and the final message says \"no PR URL provided\". The review's \"#1–#12\" refer to its own issue numbers, not a PR or later fix.",
+    "inspector": "claude-claude-opus-5-5-high",
+    "startedAt": "2026-11-24T00:21:24.795Z",
+    "finishedAt": "2026-11-24T00:21:50.576Z",
+    "durationMs": 25780,
+    "exitCode": 0,
+    "harnessVersion": "2.1.330 (Claude Code)",
+    "sandbox": "host",
+    "usage": {
+      "inputTokens": 12,
+      "outputTokens": 1952,
+      "thinkingTokens": 448,
+      "cacheReadTokens": 101272,
+      "cacheWriteTokens": 19655,
+      "totalTokens": 122891,
+      "costUsd": 0.2165824,
+      "costBasis": "reported",
+      "durationApiMs": 23786,
+      "ttftMs": 2929,
+      "numTurns": 6,
+      "denials": 0,
+      "stopReason": "end_turn",
+      "sessionId": "6cae2d6b-b9a4-4ed3-ac53-df5364096a5e",
+      "models": [
+        {
+          "model": "claude-opus-5-5",
+          "inputTokens": 12,
+          "outputTokens": 1952,
+          "thinkingTokens": 448,
+          "cacheReadTokens": 101272,
+          "cacheWriteTokens": 19655,
+          "totalTokens": 122891,
+          "costUsd": 0.2165824,
+          "webSearchRequests": 0,
+          "contextWindow": 1000000
+        }
+      ]
+    },
+    "stepCount": 6,
+    "toolCallCount": 5
+  }
+}

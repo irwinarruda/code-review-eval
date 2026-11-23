@@ -71,23 +71,23 @@ If a different pull request showcases the benchmark better, re-run with `--chang
 
 ### 4. Update `README.md`
 
-Edit only the block between `<!-- results:start -->` and `<!-- results:end -->` in `README.md`:
+Edit only the blocks between `<!-- results:hero:start -->` / `<!-- results:hero:end -->` and `<!-- results:start -->` / `<!-- results:end -->` in `README.md`:
 
-1. Update the summary line with exact numbers from the JSON manifest (`changes`, `runs`, `problems`, `unanimous`, and formatted date of `generatedAt`) and keep the link to `results/report.md`.
-2. Keep or remove the small-sample note honestly based on the real dataset size:
+1. Keep the hero leaderboard inside `<!-- results:hero:start -->` … `<!-- results:hero:end -->` centered at `width="900"` using GitHub's `#gh-dark-mode-only` and `#gh-light-mode-only` suffixes (never `<picture media="(prefers-color-scheme: ...)">`, which ignores GitHub's manual theme toggle when the OS theme differs):
+   ```html
+   <p align="center">
+     <img src="docs/screenshots/leaderboard-dark.png#gh-dark-mode-only" alt="Code review eval leaderboard and score history in Barro Slate, the dark theme" width="900">
+     <img src="docs/screenshots/leaderboard-light.png#gh-light-mode-only" alt="Code review eval leaderboard and score history in Barro Kaolin, the light theme" width="900">
+   </p>
+   ```
+2. Inside `<!-- results:start -->` … `<!-- results:end -->`, update the summary line with exact numbers from the JSON manifest (`changes`, `runs`, `problems`, `unanimous`, and formatted date of `generatedAt`) and keep the link to `results/report.md`.
+3. Keep or remove the `> [!NOTE]` small-sample callout honestly based on the real dataset size:
    - Keep a short caveat while there are fewer than 5 pull requests or mostly single-trial runs.
    - Remove the early-preview caveat once the benchmark spans a meaningful multi-PR sample.
-3. Keep the adaptive `<picture>` blocks pointing at `docs/screenshots/`:
-   ```html
-   <picture>
-     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/leaderboard-dark.png">
-     <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/leaderboard-light.png">
-     <img alt="Code review eval leaderboard and score history" src="docs/screenshots/leaderboard-dark.png" width="100%">
-   </picture>
-   ```
-4. Update the featured pull request caption, link, and `alt` text to match `featuredChange` from the manifest (repo, PR number, problem count, confirmed/rejected breakdown). If `featuredChange` has zero problems, omit the change screenshot block and delete any stale `docs/screenshots/change-*.png`.
-5. If `effort-dark.png` and `effort-light.png` were captured (and are not already inside `leaderboard-*.png`), add a `### Score by effort` `<picture>` block. Otherwise leave it out and delete any stale `docs/screenshots/effort-*.png`.
-6. If `council` is empty, omit the council screenshot block and delete any stale `docs/screenshots/council-*.png`.
+4. Keep every secondary screenshot (`effort`, `council`, `change`) centered at `width="760"` using `#gh-dark-mode-only` and `#gh-light-mode-only` suffixes with accurate, descriptive `alt` text.
+5. Update the featured pull request caption, link, and `alt` text to match `featuredChange` from the manifest (repo, PR number, problem count, confirmed/rejected breakdown). If `featuredChange` has zero problems, omit the change screenshot block and delete any stale `docs/screenshots/change-*.png`.
+6. If `effort-dark.png` and `effort-light.png` were captured (and are not already inside `leaderboard-*.png`), add a `### Score by effort` centered image block at `width="760"`. Otherwise leave it out and delete any stale `docs/screenshots/effort-*.png`.
+7. If `council` is empty, omit the council screenshot block and delete any stale `docs/screenshots/council-*.png`.
 
 ### 5. Validate
 

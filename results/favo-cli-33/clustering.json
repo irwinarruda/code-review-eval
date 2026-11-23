@@ -1,0 +1,161 @@
+[
+  {
+    "id": "cluster-20261124002859210",
+    "pr": "favo-cli-33",
+    "benchmarkVersion": "v1",
+    "clusterer": "claude-claude-sonnet-5-5-medium",
+    "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "medium"
+    },
+    "harnessVersion": "2.1.330 (Claude Code)",
+    "sandbox": "host",
+    "startedAt": "2026-11-24T00:28:59.210Z",
+    "finishedAt": "2026-11-24T00:29:11.166Z",
+    "durationMs": 11955,
+    "exitCode": 0,
+    "usage": {
+      "inputTokens": 8,
+      "outputTokens": 1219,
+      "thinkingTokens": 262,
+      "cacheReadTokens": 39635,
+      "cacheWriteTokens": 15952,
+      "totalTokens": 56814,
+      "costUsd": 0.0799775,
+      "costBasis": "reported",
+      "durationApiMs": 9821,
+      "ttftMs": 1435,
+      "numTurns": 4,
+      "denials": 0,
+      "stopReason": "end_turn",
+      "sessionId": "4e7327bf-3f00-48ac-9bb0-28b99ebcabfc",
+      "models": [
+        {
+          "model": "claude-sonnet-5-5",
+          "inputTokens": 8,
+          "outputTokens": 1219,
+          "thinkingTokens": 262,
+          "cacheReadTokens": 39635,
+          "cacheWriteTokens": 15952,
+          "totalTokens": 56814,
+          "costUsd": 0.0799775,
+          "webSearchRequests": 0,
+          "contextWindow": 1000000
+        }
+      ]
+    },
+    "stepCount": 5,
+    "toolCallCount": 3,
+    "flags": [],
+    "findingsAssigned": 23,
+    "clustersBefore": 0,
+    "clustersAfter": 13
+  },
+  {
+    "id": "cluster-20261124131620657",
+    "pr": "favo-cli-33",
+    "benchmarkVersion": "v1",
+    "clusterer": "claude-claude-sonnet-5-5-medium",
+    "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "medium"
+    },
+    "harnessVersion": "2.1.330 (Claude Code)",
+    "sandbox": "host",
+    "startedAt": "2026-11-24T13:16:20.657Z",
+    "finishedAt": "2026-11-24T13:16:35.415Z",
+    "durationMs": 14756,
+    "exitCode": 0,
+    "usage": {
+      "inputTokens": 8,
+      "outputTokens": 1577,
+      "thinkingTokens": 569,
+      "cacheReadTokens": 43441,
+      "cacheWriteTokens": 20093,
+      "totalTokens": 65119,
+      "costUsd": 0.10050210000000001,
+      "costBasis": "reported",
+      "durationApiMs": 13062,
+      "ttftMs": 1256,
+      "numTurns": 4,
+      "denials": 0,
+      "stopReason": "end_turn",
+      "sessionId": "d7afd78a-1a3d-48f0-8e9e-01ae29f01aa1",
+      "models": [
+        {
+          "model": "claude-sonnet-5-5",
+          "inputTokens": 8,
+          "outputTokens": 1577,
+          "thinkingTokens": 569,
+          "cacheReadTokens": 43441,
+          "cacheWriteTokens": 20093,
+          "totalTokens": 65119,
+          "costUsd": 0.10050210000000001,
+          "webSearchRequests": 0,
+          "contextWindow": 1000000
+        }
+      ]
+    },
+    "stepCount": 4,
+    "toolCallCount": 3,
+    "flags": [],
+    "findingsAssigned": 50,
+    "clustersBefore": 13,
+    "clustersAfter": 14
+  },
+  {
+    "id": "cluster-20261124191147533",
+    "pr": "favo-cli-33",
+    "benchmarkVersion": "v1",
+    "clusterer": "claude-claude-sonnet-5-5-medium",
+    "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "medium"
+    },
+    "harnessVersion": "2.1.330 (Claude Code)",
+    "sandbox": "host",
+    "startedAt": "2026-11-24T19:11:47.533Z",
+    "finishedAt": "2026-11-24T19:12:12.421Z",
+    "durationMs": 24887,
+    "exitCode": 0,
+    "usage": {
+      "inputTokens": 8,
+      "outputTokens": 1843,
+      "thinkingTokens": 592,
+      "cacheReadTokens": 49465,
+      "cacheWriteTokens": 12945,
+      "totalTokens": 64261,
+      "costUsd": 0.0751725,
+      "costBasis": "reported",
+      "durationApiMs": 23340,
+      "ttftMs": 1213,
+      "numTurns": 4,
+      "denials": 0,
+      "stopReason": "end_turn",
+      "sessionId": "bdac2ee1-9524-4b45-822d-aab59b78496f",
+      "models": [
+        {
+          "model": "claude-sonnet-5-5",
+          "inputTokens": 8,
+          "outputTokens": 1843,
+          "thinkingTokens": 592,
+          "cacheReadTokens": 49465,
+          "cacheWriteTokens": 12945,
+          "totalTokens": 64261,
+          "costUsd": 0.0751725,
+          "webSearchRequests": 0,
+          "contextWindow": 1000000
+        }
+      ]
+    },
+    "stepCount": 4,
+    "toolCallCount": 3,
+    "flags": [],
+    "findingsAssigned": 52,
+    "clustersBefore": 13,
+    "clustersAfter": 17
+  }
+]

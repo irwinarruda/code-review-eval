@@ -1,21 +1,59 @@
-<h1>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="public/brand/logo-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="public/brand/logo-light.svg">
-    <img alt="Code review eval" src="public/brand/logo.svg" width="440">
-  </picture>
-</h1>
+<p align="center">
+  <img src="public/brand/logo-dark.svg#gh-dark-mode-only" alt="Code review eval" width="560">
+  <img src="public/brand/logo-light.svg#gh-light-mode-only" alt="Code review eval" width="560">
+</p>
 
-**A code review benchmark on real pull requests: how many reported issues are real, and how many real issues a model actually finds.**
+<h3 align="center">A code review benchmark on real pull requests.<br>How many reported issues are real, and how many real issues a model actually finds.</h3>
+
+<p align="center">
+  <a href="results/report.md"><img src="https://img.shields.io/badge/benchmark-v1-B64D3F?labelColor=0B0E11" alt="Benchmark v1"></a>
+  <img src="https://img.shields.io/badge/Claude%20%C2%B7%20Codex%20%C2%B7%20Antigravity%20%C2%B7%20opencode-E6EAEF?labelColor=0B0E11" alt="Claude, Codex, Antigravity, and opencode">
+  <img src="https://img.shields.io/badge/Bun%20%C2%B7%20Next.js%20%C2%B7%20Docker-E6EAEF?labelColor=0B0E11" alt="Bun, Next.js, and Docker">
+</p>
+
+<p align="center">
+  <a href="#results">Results</a> ·
+  <a href="#how-a-run-works">How a run works</a> ·
+  <a href="#scoring">Scoring</a> ·
+  <a href="#running-it">Running it</a> ·
+  <a href="#isolation-and-integrity">Isolation</a> ·
+  <a href="#project-layout">Layout</a>
+</p>
+
+<!-- results:hero:start -->
+<p align="center">
+  <img src="docs/screenshots/leaderboard-dark.png#gh-dark-mode-only" alt="Code review eval leaderboard and score history in Barro Slate, the dark theme" width="900">
+  <img src="docs/screenshots/leaderboard-light.png#gh-light-mode-only" alt="Code review eval leaderboard and score history in Barro Kaolin, the light theme" width="900">
+</p>
+<!-- results:hero:end -->
 
 Most review evaluations either use synthetic diffs, leak the merged fix, or reward noisy reviewers that flood a pull request with nitpicks. `code-review-eval` runs each contestant (a model at one effort level inside its real agent CLI — Claude Code, Antigravity, Codex, or opencode) on a frozen pull request captured *before* its first human review, audits every transcript for cheating, deduplicates findings blindly across contestants, and asks a two-judge frontier council (`claude-opus-5-5` at `xhigh` + `gemini-4-neon` at `xhigh`) to try to disprove every reported problem before scoring precision, recall, and F1.
 
-## Latest results
+## Results
 
 <!-- results:start -->
 **Benchmark `v1` · Clean slate (0 pull requests scored yet)** · [Full markdown report](results/report.md)
 
-> **Ready for `v1` runs:** Pin pull requests with `bun run eval add` (or in `/bench`), run reviews and adversarial judging, then run `bun .agents/skills/update-readme-results/scripts/capture.ts` to regenerate this section and fresh dark/light screenshots in `docs/screenshots/`.
+> [!NOTE]
+> **Preview screenshots:** The dataset was reset for fresh `v1` runs. The screenshots below show the live results UI layout from an earlier pilot run — run `bun .agents/skills/update-readme-results/scripts/capture.ts` after scoring `v1` pull requests to refresh them with new data.
+
+### Council agreement
+
+Every finding is judged independently by the council without seeing which contestant wrote it. Per-contestant confirm rates make provider self-preference visible at a glance.
+
+<p align="center">
+  <img src="docs/screenshots/council-dark.png#gh-dark-mode-only" alt="Council agreement panel in Barro Slate, the dark theme, showing unanimous agreement and confirm rates by judge and contestant" width="760">
+  <img src="docs/screenshots/council-light.png#gh-light-mode-only" alt="Council agreement panel in Barro Kaolin, the light theme, showing unanimous agreement and confirm rates by judge and contestant" width="760">
+</p>
+
+### Inside a judged pull request
+
+Each pull request page lists every deduplicated problem, which contestants found it, and each judge's independent verdict with file-and-line evidence.
+
+<p align="center">
+  <img src="docs/screenshots/change-dark.png#gh-dark-mode-only" alt="Pull request verdict breakdown in Barro Slate, the dark theme, showing a reported issue, which contestant found it, and independent judge verdicts with code citations" width="760">
+  <img src="docs/screenshots/change-light.png#gh-light-mode-only" alt="Pull request verdict breakdown in Barro Kaolin, the light theme, showing a reported issue, which contestant found it, and independent judge verdicts with code citations" width="760">
+</p>
 <!-- results:end -->
 
 ## How a run works
@@ -24,7 +62,7 @@ Most review evaluations either use synthetic diffs, leak the merged fix, or rewa
 Pin PR  →  Review (isolated repo)  →  Inspect transcript  →  Cluster blindly  →  Adversarial council  →  Score & publish
 ```
 
-1. **Pin.** A pull request is frozen as it stood before anyone reviewed it: the last commit older than the first comment or review, and its merge base. If the branch was force-pushed after early bot/human feedback, pinning recovers the pre-force-push commit via GitHub GraphQL history (`force-push-history`), or falls back to `final-head` when no earlier commit exists. Auto-generated bot summary comments are stripped from the PR body.
+1. **Pin.** A pull request is frozen as it stood before anyone reviewed it: the last commit older than the first comment or review, and its merge base. If the branch was force-pushed after early bot or human feedback, pinning recovers the pre-force-push commit via GitHub GraphQL history (`force-push-history`), or falls back to `final-head` when no earlier commit exists. Auto-generated bot summary comments are stripped from the PR body.
 2. **Review.** Each contestant gets a fresh two-commit git repository (`base` and `pr`) with no remote, no history, and no GitHub credentials. It follows [`skills/code-review/SKILL.md`](skills/code-review/SKILL.md) and writes `index.md`. Only numbered **Issues** are scored; rare cases and recommendations are counted separately. Non-zero exits and quota/rate-limit errors are recorded with their failure reason and kept out of scoring.
 3. **Inspect.** A separate inspector model reads the contestant's full thread — every message and tool call — alongside deterministic leak flags, and assigns `clean`, `suspicious`, or `cheated` with evidence. Only `clean` runs enter clustering, judging, and scoring (crashed or rate-limited runs skip inspection to avoid wasting tokens).
 4. **Cluster.** Findings from every scored run on a pull request are anonymized (contestant names and trial IDs removed) and grouped into distinct problems (same root cause, same code location) with read-only access to the frozen repo. Every merged finding's anonymized write-up is preserved on the cluster so judges evaluate all evidence without seeing who wrote what.
@@ -47,6 +85,7 @@ Pin PR  →  Review (isolated repo)  →  Inspect transcript  →  Cluster blind
 
 Counts are summed across pull requests and trials, with 95% bootstrap confidence intervals over pull requests once at least two changes are scored.
 
+> [!NOTE]
 > **Recall is relative, not absolute.** A bug no contestant ever finds is invisible. Adding a stronger contestant can surface new confirmed problems and lower everyone else's recall, so compare scores only within a single published report.
 
 ## Running it
@@ -75,7 +114,7 @@ bun run dev:mock   # http://localhost:3300 — the same screens on demo data, no
 
 - **Results** (`/`, `/changes/<id>`) is the public site: leaderboard, score history, efficiency Pareto charts (Score vs. Time, Tokens, and Cost), PR subset filter (isolate one PR or merge any combination live), council agreement matrix, and every problem with each judge's vote and evidence. It renders statically from the committed `results/site.json`, so deploying to Vercel publishes whatever was last scored and committed. Nothing runs on Vercel.
 - **Bench** (`/bench`) is available only locally (`EVAL_LOCAL=1`, set by `bun run dev`). Pick pull requests, contestants, and pipeline mode (`Full pipeline`, `Reviews only`, or `Adversarial only`), or manage each pull request directly from its visual **Pull request queue**:
-  - Queue and launch new models/efforts inline per PR (either reviews-only or full pipeline) — runs execute one at a time per CLI and in parallel across CLIs.
+  - Queue and launch new models/efforts inline per PR (reviews-only or full pipeline) — runs execute one at a time per CLI and in parallel across CLIs.
   - Stop a running job cleanly (including Docker container cleanup) or resume an interrupted/rate-limited job from where it left off.
   - Retry, cleanly re-run, add a trial (`+T2`), or delete any individual review run (pruning its findings and orphan clusters/votes automatically).
   - Resume or restart adversarial judging per PR or per individual council judge once quota limits reset.
@@ -85,13 +124,13 @@ A run started from `/bench` and one started with `bun run eval run` share the sa
 
 ### Refreshing README results
 
-When new benchmark data is scored, use the [`update-readme-results`](.agents/skills/update-readme-results/SKILL.md) skill — or run its capture script directly — to rebuild the public site, capture 2x Retina dark and light screenshots into `docs/screenshots/`, inspect them, and refresh the `Latest results` section above:
+When new benchmark data is scored, use the [`update-readme-results`](.agents/skills/update-readme-results/SKILL.md) skill — or run its capture script directly — to rebuild the public site, capture 2x Retina dark and light screenshots into `docs/screenshots/`, inspect them, and refresh the `Results` blocks above:
 
 ```bash
 bun .agents/skills/update-readme-results/scripts/capture.ts
 ```
 
-## Isolation & integrity
+## Isolation and integrity
 
 What a contestant or judge can reach determines whether a score means anything — read this before trusting any number. `bun run eval doctor` probes each CLI from inside a run to test network access, reading this repository, and writing outside the workspace.
 
@@ -123,18 +162,28 @@ The last column is what the model reported after trying, so treat it as a self-r
 ## Project layout
 
 ```text
-src/domain/       pure rules: review parsing, verdicts, scoring, transcript audit
-src/contracts/    zod schemas for HTTP and results/site.json, plus mappers
-src/server/       modules (dataset, reviews, judging, results, bench) with services,
-                  repositories, and gateways; server.ts wires them, production.ts builds real ones
-src/client/       React web app: screens, Zustand services, repositories
-src/app/          Next.js routes: one screen or one controller each
-src/cli/main.ts   CLI over the same server
-docker/           Docker sandbox Dockerfile for claude, codex, and opencode
-skills/           the two pinned benchmark skills every run uses
-.agents/skills/   workspace agent skills (e.g. update-readme-results)
-dataset/prs.json  pinned pull requests
-results/          per-change runs, clusters.json, votes.json, judging.json; site.json, telemetry.json, history.json, report.md
-public/brand/     wordmark, mark, favicon tiles, and provider logos
-docs/screenshots/ high-resolution dark and light screenshots embedded in this README
+src/
+  domain/         # Pure rules: review parsing, verdicts, scoring, transcript audit
+  contracts/      # Zod schemas for HTTP and results/site.json, plus mappers
+  server/         # Modules (dataset, reviews, judging, results, bench); server.ts & production.ts
+  client/         # React web app: screens, Zustand services, repositories, parsers
+  app/            # Next.js routes: one screen or one controller each
+  cli/main.ts     # CLI over the same server
+
+docker/           # Docker sandbox Dockerfile for claude, codex, and opencode
+skills/           # The two pinned benchmark skills every run uses
+.agents/skills/   # Workspace agent skills (e.g. update-readme-results)
+dataset/prs.json  # Pinned pull requests
+results/          # Per-change runs, clusters, votes, judging; site.json, telemetry.json, history.json, report.md
+public/brand/     # Wordmark, mark, favicon tiles, and provider logos
+docs/screenshots/ # High-resolution dark and light screenshots embedded in this README
 ```
+
+## More from Irwin
+
+- [favo](https://github.com/irwinarruda/favo-cli): every AI subscription you have, on every computer you own.
+- [The Chatbot](https://github.com/irwinarruda/the-chatbot-v2): a personal AI assistant on WhatsApp and the web.
+- [Barro theme](https://github.com/irwinarruda/barro-theme): clay on slate, and the brick in this logo.
+- [Favo theme](https://github.com/irwinarruda/favo-theme): a warm theme with the contrast to read code all day.
+- [Lila theme](https://github.com/irwinarruda/lila-theme): lilac on quiet grays.
+- [irwin-ui](https://github.com/irwinarruda/irwin-ui): the design system this app follows, with the rules for color, type and the marks.

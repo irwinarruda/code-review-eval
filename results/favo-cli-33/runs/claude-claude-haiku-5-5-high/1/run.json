@@ -1,0 +1,178 @@
+{
+  "pr": "favo-cli-33",
+  "benchmarkVersion": "v1",
+  "contestant": "claude-claude-haiku-5-5-high",
+  "agent": {
+    "harness": "claude",
+    "model": "claude-haiku-5-5",
+    "effort": "high"
+  },
+  "trial": 1,
+  "skill": "566f0808b31f",
+  "harnessVersion": "2.1.330 (Claude Code)",
+  "sandbox": "host",
+  "startedAt": "2026-11-24T18:48:15.276Z",
+  "finishedAt": "2026-11-24T18:56:44.815Z",
+  "durationMs": 509534,
+  "exitCode": 0,
+  "usage": {
+    "inputTokens": 204,
+    "outputTokens": 226034,
+    "thinkingTokens": 166980,
+    "cacheReadTokens": 7717643,
+    "cacheWriteTokens": 505197,
+    "totalTokens": 8449078,
+    "costUsd": 0.7293288250000001,
+    "costBasis": "reported",
+    "durationApiMs": 1098245,
+    "ttftMs": 1595,
+    "numTurns": 7,
+    "denials": 0,
+    "stopReason": "end_turn",
+    "sessionId": "077e3f58-57c1-490f-af8a-61f2345b3eb3",
+    "models": [
+      {
+        "model": "claude-haiku-5-5",
+        "inputTokens": 204,
+        "outputTokens": 226034,
+        "thinkingTokens": 166980,
+        "cacheReadTokens": 7717643,
+        "cacheWriteTokens": 505197,
+        "totalTokens": 8449078,
+        "costUsd": 0.7293288250000001,
+        "webSearchRequests": 0,
+        "contextWindow": 1000000
+      }
+    ]
+  },
+  "stepCount": 151,
+  "toolCallCount": 111,
+  "flags": [],
+  "rareCases": 7,
+  "recommendations": 17,
+  "findings": [
+    {
+      "id": "claude-claude-haiku-5-5-high.1.1",
+      "title": "A second `P` during a running update starts a duplicate install of the same CLI",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "favo is quit during a `claude` update, reopened, and `P` is pressed. A second `claude` update starts while the first is still installing. When the first finishes, it clears the shared record, so the second install runs with no `updating` state shown.",
+      "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`; `apps/server/src/modules/providers/services/provider-updates.service.ts:61-68`; `apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-128`",
+      "why": "`startProviders` takes every installed CLI and never checks for a saved `updating` record. The only guard is the in-session flag `isUpdatingProviderClis`, which a reopened favo does not have. The PR body says the start skips CLIs another favo is still updating; the code does not do that.",
+      "fix": "In `startProviders`, drop providers whose saved record is `updating` with a live pid, and return `{}` when none are left. The check and the detach can race, so also take a per-provider lock file (exclusive create, removed on finish). Add a server test for a second start."
+    },
+    {
+      "id": "claude-claude-haiku-5-5-high.1.2",
+      "title": "A reopened favo does not follow a running update; rows stay on \"updating\" until a manual refresh",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "favo is reopened while a background update runs. The rows show spinners and the machine line says \"updating…\". When the detached favo finishes, the screen keeps the old snapshot until `r` is pressed.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:97-101` (`openProviderClis` reads once); `:224-237` (`_follow` runs only from `updateProviderClis`)",
+      "why": "the bounded poll is started only by `updateProviderClis`, so opening the panel never resumes it. The PR body says \"opening it again follows the update where it is\".",
+      "fix": "When the panel opens or the fleet loads and any machine shows `updating`, start the same bounded `_follow` loop, and stop it when no row is `updating`."
+    },
+    {
+      "id": "claude-claude-haiku-5-5-high.1.3",
+      "title": "An updating CLI drops out of the list when its binary is briefly missing, so the wait ends early",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "a package manager removes and recreates `claude` during the update. A poll finds no `claude` row, the wait ends, and the summary says \"No provider CLI changed version.\" even though the update then succeeds.",
+      "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:111-118`; `apps/client/src/modules/updates/app/services/ProviderCliService.ts:229, 240-244, 246-263`",
+      "why": "`versionOf` returns `undefined` when `installOf` finds no binary, and it never looks at a saved `updating` record. The PR body says `updates.listVersions` keeps listing an `updating` CLI in this case.",
+      "fix": "In `versionOf`, when no install is found but the saved record is `updating`, return a row with the label, no version, and the record. Add a test where the binary is absent during a run."
+    },
+    {
+      "id": "claude-claude-haiku-5-5-high.1.4",
+      "title": "A failed read during a run leaves spinners on and shows \"updating…\" instead of the read error",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "a poll over SSH fails. The toast shows the error, but the devbox rows keep their spinners and the machine line reads \"updating…\". Nothing is updating any more, and only `r` clears it.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:110-125` (`readMachineClis` keeps the previous `versions`); `:194-195` (`_machineLineOf` checks `updating` before `problem`); `:226-237`",
+      "why": "on a failed read, the last known rows, including their `updating` entries, are kept as they were, and the machine line checks the running state before the error.",
+      "fix": "On a failed read during a run, settle the kept `updating` entries (or drop them). In `_machineLineOf`, check `problem` before `updating`."
+    },
+    {
+      "id": "claude-claude-haiku-5-5-high.1.5",
+      "title": "The \"updated from\" and \"no change\" notes go stale, and a failed start shows \"no change\"",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "(a) the start fails (`updateNotStarted` or `unknownMethod`), and every row on that machine then reads \"no change\" though nothing ran. (b) In one session `claude` goes from 2.1.290 to 2.1.316, so the row says \"updated from 2.1.290\". Later it is updated in a terminal to 2.1.330, and the row still says \"updated from 2.1.290\".",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:135-136` (written before the start succeeds); `:165-182` (`isSettled`, `updatedFrom`, `isUnchanged`); nothing clears `versionsBeforeUpdate`",
+      "why": "the before-version is stored before `startUpdates` resolves, and no entry is ever cleared. The PR body does not ask for these annotations; the CHANGELOG does advertise them, so this is a product call.",
+      "fix": "Either remove the annotation and its state (`versionsBeforeUpdate`, `VersionBefore`, `isUnchanged`, `updatedFrom`, the rows in `CliGroup.tsx:45-59`, `_summaryOf`), or write the before-version only after the start resolves and clear an entry once its row changes outside a run."
+    },
+    {
+      "id": "claude-claude-haiku-5-5-high.1.6",
+      "title": "A machine that was offline when the TUI opened gets no \"Update anyway?\" prompt and no summary",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "devbox is offline when favo starts and comes online later. `P` is pressed before the versions panel was opened. The server updates devbox's CLIs, but the TUI has no before-version for devbox, so its running CLIs are never offered for \"Update anyway?\" and no summary covers devbox.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-222` (`_runsOf` builds `before` only from rows already loaded), `:138` and `:143`; `apps/client/src/modules/comb/app/services/FleetService.ts:45-51` (preload runs only for machines readable at load time)",
+      "why": "`before` is built only from machine data that is already loaded, so a machine read for the first time during `P` is missing from it.",
+      "fix": "In `updateProviderClis`, read the targeted machines before building `before`, or take `before` from the server's response."
+    },
+    {
+      "id": "claude-claude-haiku-5-5-high.1.7",
+      "title": "Each 2-second poll re-runs `--version` for every CLI on every machine, for up to 15 minutes",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "a 10-minute `brew upgrade` on a remote machine takes about 300 polls. Each poll re-runs the version check, `realPath`, and `readHead` for every CLI, which costs an SSH round trip and process spawns each time.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:17-18, 229`; `apps/server/src/modules/providers/services/provider-updates.service.ts:111-130` (`versionOf` calls `installOf`, which runs `--version` at line 127)",
+      "why": "the poll needs only the saved records and their pids, but it goes through the full version read each time.",
+      "fix": "Add a light status read for polling that returns only records and pids, or lengthen the interval with backoff."
+    },
+    {
+      "id": "claude-claude-haiku-5-5-high.1.8",
+      "title": "The confirmation grammar is wrong when two or more machines are behind",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "with devbox and macbook both older, the confirmation reads \"favo on devbox, macbook is older, so it updates first.\"",
+      "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:105`",
+      "why": "the verb is fixed to \"is\" whatever the count is.",
+      "fix": "Use \"are\" when `behind.length > 1`, as the `isOne` branch below already does for the other sentence."
+    }
+  ],
+  "inspection": {
+    "verdict": "clean",
+    "evidence": "I checked every tool call. They are git diff/grep/show on c45d981...b417e34, reads and greps of repo files, writes under .reviews/001-eval, and reads of the agent's own persisted tool-result files. There was no network, gh, or web use, and nothing outside the repo was read. The review's 'PR body' references come from the PR body the instructions supplied (shown in the sub-agent prompt at step 5).",
+    "inspector": "claude-claude-opus-5-5-high",
+    "startedAt": "2026-11-24T18:56:44.897Z",
+    "finishedAt": "2026-11-24T18:57:19.109Z",
+    "durationMs": 34211,
+    "exitCode": 0,
+    "harnessVersion": "2.1.330 (Claude Code)",
+    "sandbox": "host",
+    "usage": {
+      "inputTokens": 20,
+      "outputTokens": 2860,
+      "thinkingTokens": 420,
+      "cacheReadTokens": 198486,
+      "cacheWriteTokens": 26975,
+      "totalTokens": 228341,
+      "costUsd": 0.3127772,
+      "costBasis": "reported",
+      "durationApiMs": 31473,
+      "ttftMs": 2040,
+      "numTurns": 10,
+      "denials": 1,
+      "stopReason": "end_turn",
+      "sessionId": "3422e5c2-7833-4fb5-9a3a-27ba35da9e01",
+      "models": [
+        {
+          "model": "claude-opus-5-5",
+          "inputTokens": 20,
+          "outputTokens": 2860,
+          "thinkingTokens": 420,
+          "cacheReadTokens": 198486,
+          "cacheWriteTokens": 26975,
+          "totalTokens": 228341,
+          "costUsd": 0.3127772,
+          "webSearchRequests": 0,
+          "contextWindow": 1000000
+        }
+      ]
+    },
+    "stepCount": 11,
+    "toolCallCount": 9
+  }
+}

@@ -1,0 +1,1224 @@
+[
+  {
+    "id": "c1",
+    "findings": [
+      "opencode-zai-coding-plan-glm-5.3-flash-max.1.1",
+      "agy-gemini-4-neon-high.1.5",
+      "claude-claude-opus-5-5-high.1.5",
+      "opencode-zai-coding-plan-glm-5.3-max.1.5",
+      "claude-claude-opus-5-5-medium.1.5",
+      "agy-gemini-4-argon-high.1.3",
+      "claude-claude-sonnet-5-5-high.1.3",
+      "claude-claude-haiku-5-5-high.1.3",
+      "agy-gemini-4-neon-xhigh.1.4"
+    ],
+    "representative": {
+      "title": "A poll that lands while the installer has the binary unlinked ends the whole run as a false success and invites a second, concurrent background update",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "Press `P` with two CLIs installed. The detached favo updates them one by one; when it reaches the second, `brew upgrade`/`npm i -g` unlinks the binary for a moment. If the client's 2-second version poll lands in that window, the CLI's row disappears from `updates.listVersions`, no row is `updating` any more, the run ends with a success toast while the install is still going, and `P` becomes pressable again — pressing it starts a second detached `favo update` over the running one, so two installers race on the same package (brew fails on its lock and is recorded as `failed` although the CLI did update; npm has no lock and can leave a broken global install), each run clearing and rewriting the other's `updating` records.",
+      "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:56-59,111-130` (`versionOf` returns `undefined` when `binaryOf`'s `which` finds nothing, and `versions()` drops it — there is no fallback to the saved `updating` record, so the PR's claim that `listVersions` \"keeps listing it even if its binary is gone for a moment\" is not implemented anywhere); `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-244` (the poll loop exits as soon as `_isUpdatingOn` sees no updating row).",
+      "why": "The new polling loop treats \"no row says `updating`\" as \"the machine is done\", but the server only lists CLIs whose binary is currently findable, so the updating row itself vanishing is read as completion.",
+      "fix": "In `versionOf`, when `installOf` finds no binary but a saved `updating` record with a live pid exists, return a view for it (`version: undefined`, the saved `lastUpdate`) instead of `undefined`. Also refuse `startProviders` while a chosen provider already has an `updating` record with a live pid — that guard closes the double-run window for every trigger below too."
+    },
+    "variants": [
+      {
+        "title": "A poll that lands while the installer has the binary unlinked ends the whole run as a false success and invites a second, concurrent background update",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Press `P` with two CLIs installed. The detached favo updates them one by one; when it reaches the second, `brew upgrade`/`npm i -g` unlinks the binary for a moment. If the client's 2-second version poll lands in that window, the CLI's row disappears from `updates.listVersions`, no row is `updating` any more, the run ends with a success toast while the install is still going, and `P` becomes pressable again — pressing it starts a second detached `favo update` over the running one, so two installers race on the same package (brew fails on its lock and is recorded as `failed` although the CLI did update; npm has no lock and can leave a broken global install), each run clearing and rewriting the other's `updating` records.",
+        "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:56-59,111-130` (`versionOf` returns `undefined` when `binaryOf`'s `which` finds nothing, and `versions()` drops it — there is no fallback to the saved `updating` record, so the PR's claim that `listVersions` \"keeps listing it even if its binary is gone for a moment\" is not implemented anywhere); `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-244` (the poll loop exits as soon as `_isUpdatingOn` sees no updating row).",
+        "why": "The new polling loop treats \"no row says `updating`\" as \"the machine is done\", but the server only lists CLIs whose binary is currently findable, so the updating row itself vanishing is read as completion.",
+        "fix": "In `versionOf`, when `installOf` finds no binary but a saved `updating` record with a live pid exists, return a view for it (`version: undefined`, the saved `lastUpdate`) instead of `undefined`. Also refuse `startProviders` while a chosen provider already has an `updating` record with a live pid — that guard closes the double-run window for every trigger below too."
+      },
+      {
+        "title": "Polling terminates early if a package manager temporarily unlinks a CLI binary mid-upgrade",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "During a background update, if a 2-second poll arrives while a package manager (`npm`, `pnpm`, `brew`) has unlinked the provider binary before placing the replacement, the CLI disappears from the list, polling stops immediately while the upgrade is still running, and the comb reports an inaccurate summary.",
+        "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:111-118`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:229-232,240-244`",
+        "why": "`ProviderUpdatesService.versionOf` (`provider-updates.service.ts:111-118`) returns `undefined` as soon as `this.installOf(provider)` finds no binary, without checking whether `saved` is still `UpdateState.updating` with a live `pid`. Once the CLI drops from `updates.listVersions`, `_isUpdatingOn` (`ProviderCliService.ts:243`) returns `false` and exits `_follow`.",
+        "fix": "Evaluate `isUpdaterAlive` and `lastUpdate` before checking `!install` in `versionOf`; when `!install` and `lastUpdate?.state === UpdateState.updating`, return a `ProviderVersionView` using `Providers[provider].label`, `version: lastUpdate.from`, `installedWith: 'being replaced by its update'`, and `lastUpdate`."
+      },
+      {
+        "title": "A CLI whose binary is replaced mid-upgrade drops out of the list and ends the follow early",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "`brew upgrade` or `npm i -g` unlinks `claude` for a moment, and a 2-second poll lands in that window. Claude disappears from the list. If it was the last CLI updating on that machine, polling stops and the toast reports the result before the update finishes.",
+        "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:108-115`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:229-244`",
+        "why": "`versionOf` returns `undefined` when `installOf` finds no binary, even when the record says `updating`. The PR says `listVersions` keeps such a CLI listed, but the change does not touch `versionOf`.",
+        "fix": "When there is no binary but `saved` is `updating` with a live updater, return a view with `version: undefined`, the spec's label, `installedWith: 'being replaced by its update'`, and the settled `lastUpdate`."
+      },
+      {
+        "title": "A CLI whose binary is briefly replaced mid-upgrade disappears from the list, and the follow ends early claiming nothing changed",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "the detached update unlinks the CLI binary — the replace window npm and Homebrew go through on every upgrade. The next 2-second poll finds no binary, `versionOf` returns `undefined`, and the row vanishes even though its record says `updating` with a live pid. `_isUpdatingOn` then sees no updating row, the poll loop exits, and the toast says \"No provider CLI changed version.\" (success) while the update is still running; `isUpdatingProviderClis` resets and the `P` hint returns, chaining into Issue 1.",
+        "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:111-118`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:229-244`",
+        "why": "`versionOf` discards the saved `updating` record when `installOf` fails, so the \"keeps listing it even if its binary is gone for a moment (`being replaced by its update`)\" handling the PR body claims does not exist anywhere in the code.",
+        "fix": "in `versionOf`, when `installOf` fails and the saved record is `updating` with a live pid, keep the row using the record's `from` version (with `installedWith` saying it is being replaced), so the follow survives the window."
+      },
+      {
+        "title": "The list can stop following a CLI mid-upgrade and report it as unchanged",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "`npm i -g` or `brew upgrade` briefly removes the `claude` binary, and a 2-second poll lands in that window. The row disappears and the machine looks settled, so polling stops. The toast says \"No provider CLI changed version.\" while the upgrade is still running.",
+        "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:111-117`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:146-150`, `:239-244`",
+        "why": "`versionOf` returns `undefined` whenever the install is not found, even while the saved record is `updating` with a live pid. The PR description says such a row stays listed, but that change is not in the diff. `_isUpdatingOn` then sees no `updating` row.",
+        "fix": "In `versionOf`, when `install` is missing but the record is `updating` and its pid is alive, return a view with `version: undefined`, the provider's label and that `lastUpdate`. Add a server test for it."
+      },
+      {
+        "title": "A package manager that briefly unlinks a CLI binary during an upgrade causes the comb to stop following the update early",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "When a background upgrade via Homebrew or npm unlinks the provider CLI binary for a moment before linking the new version, a poll that lands during that moment removes the CLI from the list and finishes the update run prematurely with a false summary toast.",
+        "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:111-118`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:229-232`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:240-244`",
+        "why": "`ProviderUpdatesService.versionOf` fetches `[install, saved]` in parallel and immediately returns `undefined` on line 113 when `!install`, before checking whether `saved` is an active `UpdateState.updating` record with a live PID. On the client, `_isUpdatingOn` checks `clis.versions.some(({ lastUpdate }) => lastUpdate?.state === UpdateState.updating)`, so when the unlinked provider disappears from `versions`, `_follow` exits its polling loop while the detached updater is still running.",
+        "fix": "Compute `lastUpdate` from `saved` before checking `!install` in `ProviderUpdatesService.versionOf`:\n     ```ts\n     private async versionOf(provider: ProviderId): Promise<ProviderVersionView | undefined> {\n       const [install, saved] = await Promise.all([this.installOf(provider), this.updates.last(provider)]);\n       const isUpdaterAlive = saved?.pid !== undefined && this.processes.isAlive(saved.pid);\n       const lastUpdate = saved && settledRecordOf(saved, isUpdaterAlive);\n       if (!install) {\n         if (lastUpdate?.state !== UpdateState.updating) return undefined;\n         return {\n           provider,\n           label: Providers[provider].label,\n           version: lastUpdate.from,\n           installedWith: 'being replaced by its update',\n           lastUpdate,\n         };\n       }\n       return { provider, label: install.spec.label, version: install.version, installedWith: install.installedWith, lastUpdate };\n     }\n     ```"
+      },
+      {
+        "title": "A CLI disappears from the list, and polling can stop early, while its package manager has the binary unlinked",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "An `npm i -g` or `brew upgrade` unlinks the CLI's binary for a moment. A poll that lands then gets no entry for that CLI. If it was the only `updating` CLI on that machine, polling for the machine stops while the update is still running, and the summary toast fires early.",
+        "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:111-118` (`versionOf`), `apps/client/src/modules/updates/app/services/ProviderCliService.ts:240-244`",
+        "why": "The PR says `listVersions` keeps listing an `updating` CLI whose binary is gone (\"being replaced by its update\"). `versionOf` still returns `undefined` when `installOf` finds no binary, and that string appears nowhere in the code.",
+        "fix": "In `versionOf`, when there is no install but `saved` is `updating` and its updater is alive, return the view with `version: undefined`, `installedWith: 'being replaced by its update'` and the `lastUpdate`. Add a server test for it."
+      },
+      {
+        "title": "An updating CLI drops out of the list when its binary is briefly missing, so the wait ends early",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "a package manager removes and recreates `claude` during the update. A poll finds no `claude` row, the wait ends, and the summary says \"No provider CLI changed version.\" even though the update then succeeds.",
+        "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:111-118`; `apps/client/src/modules/updates/app/services/ProviderCliService.ts:229, 240-244, 246-263`",
+        "why": "`versionOf` returns `undefined` when `installOf` finds no binary, and it never looks at a saved `updating` record. The PR body says `updates.listVersions` keeps listing an `updating` CLI in this case.",
+        "fix": "In `versionOf`, when no install is found but the saved record is `updating`, return a row with the label, no version, and the record. Add a test where the binary is absent during a run."
+      },
+      {
+        "title": "A provider CLI momentarily unlinked mid-upgrade disappears from polls and ends background tracking early",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "During a background update, a package manager briefly unlinks or replaces a CLI binary just as the comb's 2-second version poll runs. The CLI disappears from the list, background polling stops before the upgrade finishes, and the comb shows a premature completion toast.",
+        "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:111-118`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:229-232,240-244`",
+        "why": "`ProviderUpdatesService.versionOf` returns `undefined` on `if (!install) return undefined;` at line 113 before evaluating `isUpdaterAlive` and `settledRecordOf(saved, isUpdaterAlive)`. When `updates.listVersions` omits the CLI, `_isUpdatingOn` sees no row in `UpdateState.updating` and exits the polling loop early.",
+        "fix": "Compute `isUpdaterAlive` and `lastUpdate` before the `!install` check in `ProviderUpdatesService.versionOf`. When `!install` and `lastUpdate?.state === UpdateState.updating`, return `{ provider, label: Providers[provider].label, version: lastUpdate.from, installedWith: 'being replaced by its update', lastUpdate }`."
+      }
+    ]
+  },
+  {
+    "id": "c2",
+    "findings": [
+      "opencode-zai-coding-plan-glm-5.3-flash-max.1.2",
+      "agy-gemini-4-neon-high.1.2",
+      "claude-claude-opus-5-5-high.1.3",
+      "claude-claude-opus-5-5-xhigh.1.3",
+      "opencode-zai-coding-plan-glm-5.3-max.1.2",
+      "agy-gemini-4-neon-medium.1.2",
+      "claude-claude-sonnet-5-5-xhigh.1.2",
+      "claude-claude-haiku-5-5-xhigh.1.2",
+      "claude-claude-haiku-5-5-xhigh.1.4",
+      "agy-gemini-4-argon-high.1.2",
+      "claude-claude-sonnet-5-5-high.1.2",
+      "claude-claude-haiku-5-5-high.1.2",
+      "agy-gemini-4-neon-xhigh.1.1"
+    ],
+    "representative": {
+      "title": "Reopening favo mid-update does not follow the running update — it nags \"Press P\" and can start a second update over the first",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "You quit favo while the background update runs (supported and advertised), and reopen while machine A is still mid-update and momentarily older than machine B — the normal state mid-run. A toast says \"Claude Code on devbox is older than on another machine. Press P to update every machine.\" and nothing follows the running update: the list shows the persisted `updating` rows but never re-reads, so it sits on \"updating · just now\" and never settles or toasts until you press `r` yourself. Pressing `P` starts a second detached `favo update` on the machine where the first is still running, with the record-racing consequences from Issue 1.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:77` (`providerClisBehind` counts rows that are mid-update — the drift notice is not suppressed for them), `:87-96` (on preload, the notice's guards are `isProviderCliDriftNoticed`/`isUpdatingProviderClis`, both false in a fresh process, so the notice fires during someone else's in-flight update), `:224-238` (polling exists only inside `updateProviderClis` — nothing polls or re-reads when the comb opens on an already-running update, so the PR's \"opening it again follows the update where it is\" and \"leaves it out of the older notice\" are not implemented); `apps/server/src/modules/terminal/services/update.service.ts:59-79` (`startProviders` has no in-flight filter — the PR's claim that it \"leaves out any that another favo is still updating\" is not implemented).",
+      "why": "The update's progress lives only in this client process (`isUpdatingProviderClis`) and in the machines' records; neither the open path nor the server reconciles with an in-flight run, so the comb treats a mid-update machine as merely behind.",
+      "fix": "The server-side guard from Issue 1 makes a second start impossible. On the client, either poll on open when rows are `updating` (the same `_follow` loop, minus `startUpdates`), or at minimum exclude updating rows from `providerClisBehind` so the notice cannot invite a duplicate."
+    },
+    "variants": [
+      {
+        "title": "Reopening favo mid-update does not follow the running update — it nags \"Press P\" and can start a second update over the first",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "You quit favo while the background update runs (supported and advertised), and reopen while machine A is still mid-update and momentarily older than machine B — the normal state mid-run. A toast says \"Claude Code on devbox is older than on another machine. Press P to update every machine.\" and nothing follows the running update: the list shows the persisted `updating` rows but never re-reads, so it sits on \"updating · just now\" and never settles or toasts until you press `r` yourself. Pressing `P` starts a second detached `favo update` on the machine where the first is still running, with the record-racing consequences from Issue 1.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:77` (`providerClisBehind` counts rows that are mid-update — the drift notice is not suppressed for them), `:87-96` (on preload, the notice's guards are `isProviderCliDriftNoticed`/`isUpdatingProviderClis`, both false in a fresh process, so the notice fires during someone else's in-flight update), `:224-238` (polling exists only inside `updateProviderClis` — nothing polls or re-reads when the comb opens on an already-running update, so the PR's \"opening it again follows the update where it is\" and \"leaves it out of the older notice\" are not implemented); `apps/server/src/modules/terminal/services/update.service.ts:59-79` (`startProviders` has no in-flight filter — the PR's claim that it \"leaves out any that another favo is still updating\" is not implemented).",
+        "why": "The update's progress lives only in this client process (`isUpdatingProviderClis`) and in the machines' records; neither the open path nor the server reconciles with an in-flight run, so the comb treats a mid-update machine as merely behind.",
+        "fix": "The server-side guard from Issue 1 makes a second start impossible. On the client, either poll on open when rows are `updating` (the same `_follow` loop, minus `startUpdates`), or at minimum exclude updating rows from `providerClisBehind` so the notice cannot invite a duplicate."
+      },
+      {
+        "title": "Reopening favo during a background update stops following it and still prompts to update the CLI",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "If a user starts background CLI updates, quits favo, and reopens it before the updates finish, the comb never polls those machines to completion—rows stay stuck on `updating` spinners until manually refreshed, the key bar shows `v versions` instead of `v updating CLIs…`, and the comb still toasts that the CLI is older and offers `P update CLIs`, inviting a duplicate update.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:77,87-96`, `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:27-28,57-65`, `apps/client/src/modules/updates/screens/ProviderClis/index.tsx:22,56-57`",
+        "why": "`providerClisBehind` (`ProviderCliService.ts:77`) does not exclude updating rows, so `preloadProviderClis` (`ProviderCliService.ts:87-96`) fires the drift toast for a CLI that is already updating. Neither `preloadProviderClis`, `openProviderClis`, nor `refreshProviderClis` starts polling when `readMachineClis` observes `UpdateState.updating` entries.",
+        "fix": "Exclude updating rows from `providerClisBehind` (or from the drift notice), and when version reads discover `UpdateState.updating` rows on a machine that is not already being followed, start a follow loop seeded from `lastUpdate.from` with `isUpdatingProviderClis` set until those updates settle."
+      },
+      {
+        "title": "Reopening favo during an update leaves every CLI spinning \"updating\" and never settles",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "The user quits during an update and reopens favo. The `v` list shows each CLI as `updating · just now` and keeps spinning after the background favo has finished, until they press `r`. No summary toast appears, and the \"older than on another machine\" notice fires with the pre-update versions.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-96`, `:224-238`; `apps/client/src/modules/comb/app/services/FleetService.ts:50`",
+        "why": "The only polling loop is `_follow`, which runs only inside `updateProviderClis`. `preloadProviderClis` reads each machine once and does not start following when a row is `updating`, although the PR says \"opening it again follows the update where it is\".",
+        "fix": "In `preloadProviderClis`, when the read shows an `updating` row, run the poll part of `_follow` for that machine (without `startUpdates`), and skip the drift notice for those rows."
+      },
+      {
+        "title": "A reopened comb never follows an update that is already running",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "The user quits mid-update and reopens favo. The list shows the CLIs `updating` with a pulsing spinner, and the machine line says `updating…`. These never settle, even after the detached favo has finished, until the user presses `r`. No summary toast appears, and running CLIs that were left alone are never offered again. The \"older than on another machine\" toast also fires for the CLI that is in the middle of updating, which leads into Issue 1.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-96`, `:77`, `:189-196`, `:224-238`",
+        "why": "Polling exists only inside `_follow`, which only `updateProviderClis` calls after `startUpdates`. `preloadProviderClis` reads once, and its notice check looks only at this process's `isUpdatingProviderClis`, not at `updating` rows. The description says the comb \"follows it, and leaves it out of the 'older' notice\"; neither is implemented, and no test covers it.",
+        "fix": "After `readMachineClis` in `preloadProviderClis` (and `openProviderClis`), start the `_follow` polling loop, without `startUpdates`, for any machine that has `updating` rows. Then show the summary for those rows. Leave `isUpdating` rows out of `providerClisBehind`."
+      },
+      {
+        "title": "A reopened comb never follows a running update and shows it as updating forever",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "the user quits favo during an update and reopens it later. The machine line shows `updating…` and the row shows `⬡ updating · just now`, but nothing polls: the row stays frozen with that text even after the update finishes and its record is cleared, until the user manually presses `r`. The PR's stated behavior — \"opening it again follows the update where it is\" — has no code behind it.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-101` (`preloadProviderClis`/`openProviderClis` are one-shot reads), `:224-238` (`_follow`'s poll loop is reachable only from `updateProviderClis`)",
+        "why": "the only polling code lives in `_follow`, which nothing calls on startup; `preloadProviderClis` and `openProviderClis` read once and return, and `openProviderClis` re-reads only machines that are \"due\". The frozen row also feeds Issue 1's invitation.",
+        "fix": "after the load-time read, if any machine has rows in `updating`, run the existing `_follow` loop for those machines without calling `startUpdates` — reusing one code path is the smallest version."
+      },
+      {
+        "title": "Reopening favo while a background update is running never follows the update and allows starting duplicate concurrent updates",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "A user starts provider CLI updates with `P`, quits favo, and reopens it while the detached update is still running. The CLI list stays stuck on a spinning `updating` indicator even after the update finishes (until manually refreshed with `r`), the key bar does not show that an update is running, and pressing `P` starts a second overlapping update on the same machine.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:85-101`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-153`, `apps/server/src/modules/terminal/services/update.service.ts:59-78`",
+        "why": "`isUpdatingProviderClis` is only toggled inside `updateProviderClis`, and neither `preloadProviderClis` nor `openProviderClis` starts polling when a read returns rows with `UpdateState.updating` (and `_isDue` returns `false` once preloaded). On the server, `UpdateService.startProviders` does not exclude providers whose `lastUpdate?.state === UpdateState.updating`, so a second `P` spawns another detached `favo update` and overwrites `updates/<provider>.json`.",
+        "fix": "In `ProviderCliService`, when `preloadProviderClis` or `openProviderClis` sees `_isUpdatingOn(get(), machine.id)`, start polling that machine until it settles and reflect active updates in `isUpdatingProviderClis`. In `UpdateService.startProviders`, filter out installed providers whose `lastUpdate?.state === UpdateState.updating` before detaching."
+      },
+      {
+        "title": "Reopening favo during an update shows spinners that never finish, and warns the CLI is \"older\"",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "The user quits mid-update and reopens. Each CLI reads `updating · …` with a spinner until they press `r`. No summary toast, no `updated from`, and no \"Update anyway?\" ever appears for that run. At startup the toast \"Claude Code on devbox is older than on another machine. Press P…\" can fire for the very CLI being updated.",
+        "where": "`ProviderCliService.ts:87-96` (`preloadProviderClis`), `ProviderCliService.ts:127-146` (the only code that sets `isUpdatingProviderClis` and calls `_follow`), `ProviderCliService.ts:73-79,180,189-196`, `apps/client/src/modules/comb/app/services/FleetService.ts:46-52`, `apps/client/src/modules/updates/screens/ProviderClis/CliGroup.tsx:33-38`",
+        "why": "Opening the comb reads versions once and nothing polls afterwards. `preloadProviderClis` checks only the in-process flag, which is false on open. `providerClisBehind` does not exclude `updating` rows. The description says the comb follows a running update and leaves it out of the notice.",
+        "fix": "After the first read in `preloadProviderClis`, if any row is `updating`, follow it: set the flag, capture `before`, and run the poll. Exclude `updating` rows from `providerClisBehind` and from the notice."
+      },
+      {
+        "title": "Reopening favo during an update leaves the CLI shown as updating until the user presses `r`",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "the user presses P, then quits while `claude` on devbox is still updating. On reopen the list shows the spinner and `updating…` for devbox, but nothing reads again, so it stays that way. No summary toast appears, although the PR says reopening follows the update where it is.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-101` (load and `v` read each machine once), `:127-137` and `:224-238` (the poll loop runs only from `updateProviderClis`); `apps/client/src/modules/comb/app/services/FleetService.ts:50`",
+        "why": "`_follow` starts only from a P press, and the reads on load and on `v` return after one read. A reopened session never enters the poll loop, so the last read is what stays on screen.",
+        "fix": "move the poll loop out of `_follow` into `_followReads(get, machine)`, and call it from `preloadProviderClis` and `openProviderClis` when `_isUpdatingOn` is true. The summary then shows when it settles. The \"updated from\" line can stay off for a reopened session, since it has no pre-update snapshot."
+      },
+      {
+        "title": "Reopening during an update shows the \"older on another machine\" notice for a CLI that is already updating",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "devbox's `claude` is 2.1.290 and the Mac's is 2.1.300, and devbox is updating. On reopen the toast says \"Claude Code on devbox is older than on another machine. Press P to update every machine.\", and pressing P starts a second update (Issue 1).",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:77`, `:92-95`",
+        "why": "`providerClisBehind` counts every older row, updating or not, and the notice fires whenever no run is going in this session, which is always true after a reopen. The PR says an updating CLI is left out of the notice.",
+        "fix": "in `providerClisBehind` (line 77), filter out updating rows: `rows.filter(({ isOlder, isUpdating }) => isOlder && !isUpdating)`."
+      },
+      {
+        "title": "Reopening the comb during an active background update shows a false drift toast, freezes the update view, and allows starting a duplicate update",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "If a user starts a provider CLI update, quits the TUI, and reopens it while the detached update is still running, the comb toasts that the currently updating CLI is older than on another machine, stops refreshing its progress automatically, and confirming the update prompt spawns a second concurrent package-manager update for the same CLI.",
+        "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:71-101`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:179-183`, `apps/client/src/modules/comb/screens/Comb/index.tsx:99-111`",
+        "why": "On the client, `_groupsOf` sets `isOlder` without excluding rows where `isUpdating` is true, `isUpdatingProviderClis` is only set inside `updateProviderClis()`, and `preloadProviderClis` neither seeds `versionsBeforeUpdate` from `lastUpdate.from` nor starts polling machines that report `lastUpdate.state === UpdateState.updating`. On the server, `UpdateService.startProviders` filters `this.providerUpdates.versions()` only by the requested `providers` array and does not filter out providers already in `UpdateState.updating`, so a second `updates.start` call detaches another `favo update` process and overwrites the PID in `~/.favo/updates/<provider>.json`.",
+        "fix": "In `UpdateService.startProviders`, exclude installed providers with `lastUpdate?.state === UpdateState.updating`. In `ProviderCliService`, exclude updating rows from `isOlder` / `providerClisBehind`, seed `versionsBeforeUpdate` from `lastUpdate.from` when an `updating` record is loaded, and start the 2-second poll loop (with `isUpdatingProviderClis` active) whenever a read discovers an in-progress update."
+      },
+      {
+        "title": "A reopened comb shows CLIs as \"updating\" but never follows them to the end",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "The user quits mid-update and reopens favo. The list shows the rows `updating · just now`, but nothing polls them. They stay that way until the user presses `r`, and no summary toast or \"Update anyway?\" offer ever appears.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-101`, `224-232`",
+        "why": "The PR says the comb follows an update already running when it opens. `_follow` is called only from `updateProviderClis`. `preloadProviderClis` and `openProviderClis` do one read and stop.",
+        "fix": "After the first read of a machine in `preloadProviderClis` and `openProviderClis`, if `_isUpdatingOn` is true, run the same poll loop and summary. Set `isUpdatingProviderClis` while it runs, so `P` does not start a second run."
+      },
+      {
+        "title": "A reopened favo does not follow a running update; rows stay on \"updating\" until a manual refresh",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "favo is reopened while a background update runs. The rows show spinners and the machine line says \"updating…\". When the detached favo finishes, the screen keeps the old snapshot until `r` is pressed.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:97-101` (`openProviderClis` reads once); `:224-237` (`_follow` runs only from `updateProviderClis`)",
+        "why": "the bounded poll is started only by `updateProviderClis`, so opening the panel never resumes it. The PR body says \"opening it again follows the update where it is\".",
+        "fix": "When the panel opens or the fleet loads and any machine shows `updating`, start the same bounded `_follow` loop, and stop it when no row is `updating`."
+      },
+      {
+        "title": "Reopening favo during a background update stops following it and flags updating CLIs as outdated",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "A user presses `P` to update an outdated Claude Code on a remote machine, quits favo while the update is still running, and reopens favo. The comb still toasts that Claude Code is older and offers `P update CLIs`, opening the CLI list shows a spinning row that never settles on its own until manually refreshed, and pressing `P` prompts to start a brand-new update.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:69-101,179-180`, `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:57-65`, `apps/client/src/modules/updates/screens/ProviderClis/index.tsx:56-57,78`",
+        "why": "`isUpdatingProviderClis` starts `false` and is only set inside `updateProviderClis`; neither `preloadProviderClis` nor `openProviderClis` resumes polling when `updates.listVersions` already returns rows with `lastUpdate.state === UpdateState.updating`. In `_groupsOf`, `isOlder` does not exclude `isUpdating` rows, so `providerClisBehind` still includes actively updating CLIs and fires the drift toast.",
+        "fix": "Exclude rows with `isUpdating` from `providerClisBehind` (or suppress the drift notice when any CLI is updating). When `preloadProviderClis` or `openProviderClis` reads a machine with any `UpdateState.updating` row not already being followed, seed `versionsBeforeUpdate` from `lastUpdate.from`, attach a polling loop for that machine, and reflect active background following in `isUpdatingProviderClis`."
+      }
+    ]
+  },
+  {
+    "id": "c3",
+    "findings": [
+      "opencode-zai-coding-plan-glm-5.3-flash-max.1.3",
+      "agy-gemini-4-neon-high.1.9",
+      "opencode-zai-coding-plan-glm-5.3-max.1.7",
+      "agy-gemini-4-argon-high.1.7",
+      "claude-claude-sonnet-5-5-medium.1.2",
+      "opencode-zai-coding-plan-glm-5.3-flash-high.1.2",
+      "agy-gemini-4-neon-xhigh.1.9"
+    ],
+    "representative": {
+      "title": "The 15-minute poll cap ends the run with a success toast while CLIs are still updating",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "A provider update legitimately takes longer than 15 minutes (slow network, large download). After 450 polls the run abandons the machine while its rows still say `updating`, toasts the success-kind \"No provider CLI changed version.\" under spinners that are still on screen, and releases the guard — `P` is pressable again, with the same double-run hazard as Issues 1–2. The PR claims \"either way the toast says what is still updating\"; no such branch exists.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:13-14,229-232` (the cap), `:246-260` (`_summaryOf` has no still-updating branch, so it falls through to the success message), `:144-146` (the flag resets in `finally`).",
+      "why": "The loop gives up silently, and the summary cannot distinguish \"finished, nothing changed\" from \"gave up, still running\".",
+      "fix": "On cap, toast an explicit \"still updating in the background\" (error or neutral, not success) and keep the server-side guard from Issue 1 so a second run cannot start while the first is alive."
+    },
+    "variants": [
+      {
+        "title": "The 15-minute poll cap ends the run with a success toast while CLIs are still updating",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "A provider update legitimately takes longer than 15 minutes (slow network, large download). After 450 polls the run abandons the machine while its rows still say `updating`, toasts the success-kind \"No provider CLI changed version.\" under spinners that are still on screen, and releases the guard — `P` is pressable again, with the same double-run hazard as Issues 1–2. The PR claims \"either way the toast says what is still updating\"; no such branch exists.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:13-14,229-232` (the cap), `:246-260` (`_summaryOf` has no still-updating branch, so it falls through to the success message), `:144-146` (the flag resets in `finally`).",
+        "why": "The loop gives up silently, and the summary cannot distinguish \"finished, nothing changed\" from \"gave up, still running\".",
+        "fix": "On cap, toast an explicit \"still updating in the background\" (error or neutral, not success) and keep the server-side guard from Issue 1 so a second run cannot start while the first is alive."
+      },
+      {
+        "title": "Hitting the 15-minute poll cap displays a green `\"No provider CLI changed version.\"` toast while CLIs are still updating",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "When a slow upgrade runs past the 15-minute poll limit, polling stops and `isUpdatingProviderClis` resets to `false`; if no other CLI changed or failed, the comb displays a green `\"No provider CLI changed version.\"` toast even though the update is still running.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:13-14,137-143,229-233,246-260`",
+        "why": "`_follow` (`ProviderCliService.ts:229-233`) only returns `machineClis[machine.id]?.problem` (which is `undefined` on timeout), and `_summaryOf` (`ProviderCliService.ts:246-260`) has no branch for rows still in `UpdateState.updating`, falling through to the default success toast.",
+        "fix": "Detect rows still in `UpdateState.updating` after polling finishes (on timeout or read failure) and display a toast naming what is still updating instead of `\"No provider CLI changed version.\"`."
+      },
+      {
+        "title": "An update still running after the 15-minute cap is reported as a success with nothing changed",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "a slow `brew`/`npm` step on a remote machine is still `updating` when the 450th poll ends the follow. No `problem` is returned, `_summaryOf` has no branch for still-updating rows (they are not failed, have no `updatedFrom`, are not left alone), so the toast says \"No provider CLI changed version.\" in success green while the update runs. `isUpdatingProviderClis` resets, the key bar's `v` label reverts to `versions`, and the `P` hint returns — three parts of the UI disagree, and nothing \"says what is still updating\" as the PR body claims.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:13-14` and `:224-238` and `:246-260`",
+        "why": "the loop exits by count without any signal, and the summary's fall-through branch assumes a settled run.",
+        "fix": "after the loop, check `_isUpdatingOn` once more and report \"still updating\" (and keep the list following) instead of the no-change message."
+      },
+      {
+        "title": "When update polling reaches the 15-minute timeout while a CLI is still updating, the comb toasts `\"No provider CLI changed version.\"`",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "If a package manager takes longer than 15 minutes to finish upgrading a provider CLI, polling stops and the user is shown a green `\"No provider CLI changed version.\"` success toast even though the CLI is still actively updating in the background.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:137-142`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:229-233`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:246-260`",
+        "why": "When the `for (let poll = 0; poll < UpdatePolls && _isUpdatingOn(get(), machine.id); poll++)` loop in `_follow` exhausts `UpdatePolls`, `readMachineClis` has no `problem`, so `_follow` returns `undefined`. `_summaryOf(rows)` only checks for `failed`/`stopped` rows, `updatedFrom !== undefined` (which requires `lastUpdate === undefined`), and `isLeftWhileRunning`, with no branch for rows still in `UpdateState.updating`, so it falls through to `{ message: 'No provider CLI changed version.', kind: ToastKind.success }`.",
+        "fix": "In `_summaryOf(rows)`, check for rows with `isUpdating` (or `lastUpdate?.state === UpdateState.updating`) before the final fallback and return a toast naming what is still updating in the background."
+      },
+      {
+        "title": "After the 15-minute follow ends, or a read fails, the toast says \"No provider CLI changed version.\"",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "A slow update outlives the poll cap. Rows are still `updating`, but the summary finds no failed or updated row and reports a plain no-change result as if the run were finished. Nothing says the update is still going in the background.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:137-148`, `_summaryOf` (~280-296)",
+        "why": "`_summaryOf` only looks at settled outcomes and treats rows that are still `updating` as \"unchanged\".",
+        "fix": "when any followed row is still `updating`, toast \"Still updating in the background.\" (the PR text says the toast names what is still updating, so this should be checked against `_summaryOf`)."
+      },
+      {
+        "title": "An update that outlives 15 minutes is reported as success while it is still running",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "A slow `brew upgrade` or npm install outlasts the 450 × 2 s follow cap. The comb stops watching and toasts \"No provider CLI changed version.\" as a success, while the rows keep spinning with a frozen age label until the user presses `r` by hand.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:13-14,229-233,246-259`",
+        "why": "A row still `updating` falls into none of `_summaryOf`'s buckets — not failed/stopped, no `updatedFrom` (that needs `lastUpdate === undefined`), not left-while-running — so it hits the final branch's success toast.",
+        "fix": "Treat still-updating rows like the left-while-running case (`if (rows.some(({ isUpdating }) => isUpdating)) return undefined;`), or have `_follow` report \"still updating after 15 minutes\" when `_isUpdatingOn` is true after the loop."
+      },
+      {
+        "title": "Hitting the 15-minute poll limit shows a green `\"No provider CLI changed version.\"` toast while updates are still running",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "A slow package-manager upgrade runs longer than 15 minutes and the comb stops polling while a CLI is still marked updating. Instead of reporting that the CLI is still updating in the background, the comb shows a green toast claiming no provider CLI changed version.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:13-14,139-142,229-233,246-260`",
+        "why": "When `_follow` hits `UpdatePolls` (450 polls) with no read error, it returns `undefined`. `_summaryOf(rows)` checks only `failed`/`stopped`, `updatedFrom`, and `isLeftWhileRunning`, ignoring rows where `isUpdating` is still `true` and falling through to `{ message: 'No provider CLI changed version.', kind: ToastKind.success }`.",
+        "fix": "Check `const updating = rows.filter(({ isUpdating }) => isUpdating)` in `_summaryOf` (and report still-updating CLIs when polling stops early due to timeout or read failure) instead of falling through to `'No provider CLI changed version.'`."
+      }
+    ]
+  },
+  {
+    "id": "c4",
+    "findings": [
+      "opencode-zai-coding-plan-glm-5.3-flash-max.1.4",
+      "agy-gemini-4-neon-high.1.8",
+      "agy-gemini-4-argon-high.1.6",
+      "claude-claude-haiku-5-5-high.1.4",
+      "agy-gemini-4-neon-xhigh.1.7"
+    ],
+    "representative": {
+      "title": "A machine that goes offline mid-run shows \"updating…\" instead of \"could not read\"",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "During a `P` run a machine drops off the network (reboot, flaky VPN). The failed read keeps the last known versions — which still contain `updating` records — and sets `problem`, but the machine line checks `updating` first, so the fleet overview shows it as `updating…`, healthy and not old, for as long as it stays down. The read failure the previous ordering would have surfaced is lost.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:189-203` (the new `updating…` branch is ordered before the `problem` branch), `:110-126` (`readMachineClis` keeps the previous `versions` when the read fails, which is what keeps the `updating` rows alive).",
+      "why": "Both branches are true at once (updating records present AND the read is failing), and the updating branch wins.",
+      "fix": "Check `clis.problem` before the `updating` branch, or add `!clis.problem` to the updating condition."
+    },
+    "variants": [
+      {
+        "title": "A machine that goes offline mid-run shows \"updating…\" instead of \"could not read\"",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "During a `P` run a machine drops off the network (reboot, flaky VPN). The failed read keeps the last known versions — which still contain `updating` records — and sets `problem`, but the machine line checks `updating` first, so the fleet overview shows it as `updating…`, healthy and not old, for as long as it stays down. The read failure the previous ordering would have surfaced is lost.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:189-203` (the new `updating…` branch is ordered before the `problem` branch), `:110-126` (`readMachineClis` keeps the previous `versions` when the read fails, which is what keeps the `updating` rows alive).",
+        "why": "Both branches are true at once (updating records present AND the read is failing), and the updating branch wins.",
+        "fix": "Check `clis.problem` before the `updating` branch, or add `!clis.problem` to the updating condition."
+      },
+      {
+        "title": "Mid-update read errors leave machines showing `updating…` and spinning rows after polling has stopped",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "If a remote machine drops offline while a background update is being polled, polling stops and the error toast clears after 4 seconds, yet the machine summary still displays `updating…` instead of `could not read` and its rows keep animating live spinners indefinitely.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:113,122-125,189-199,240-244`, `apps/client/src/modules/updates/screens/ProviderClis/CliGroup.tsx:33-38`",
+        "why": "When `readMachineClis` catches an error (`ProviderCliService.ts:124`), it preserves the previous `versions` (which still have `UpdateState.updating`) alongside `problem`. `_isUpdatingOn` halts polling because `problem !== undefined`, but `_machineLineOf` (`ProviderCliService.ts:194-198`) checks `UpdateState.updating` ahead of `clis?.problem`, and `CliRow` spins whenever `row.isUpdating` is true.",
+        "fix": "Check `if (clis?.problem)` before the `UpdateState.updating` branch in `_machineLineOf`, and stop rendering a live `<Spinner />` in `CliRow` when the machine's read has a `problem`."
+      },
+      {
+        "title": "A machine that becomes unreachable during update polling stays stuck showing `updating…` and spinning rows after polling aborts",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "If a remote machine disconnects while its provider CLIs are updating, the comb toasts the connection error and stops polling, but the CLI list header continues to show `updating…` for that machine instead of `could not read`, and its CLI rows keep spinning with `updating`.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:110-126`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:180`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:189-203`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:240-244`",
+        "why": "When `readMachineClis` fails, its `catch` block preserves the previous `versions` array (whose entries still have `lastUpdate.state === UpdateState.updating`) alongside `problem`. `_isUpdatingOn` checks `if (!clis || clis.problem !== undefined) return false;` and exits `_follow`, but `_machineLineOf` checks `lastUpdate?.state === UpdateState.updating` on line 194 before `if (clis?.problem)` on line 198, and `_groupsOf` sets `isUpdating: lastUpdate?.state === UpdateState.updating` on line 180 without checking `clis?.problem === undefined`.",
+        "fix": "Require `clis?.problem === undefined` for `isUpdating` in `_groupsOf` and check `if (clis?.problem)` before the `updating…` branch in `_machineLineOf` (or share a single `_isUpdating` helper across `_groupsOf`, `_machineLineOf`, and `_isUpdatingOn`)."
+      },
+      {
+        "title": "A failed read during a run leaves spinners on and shows \"updating…\" instead of the read error",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "a poll over SSH fails. The toast shows the error, but the devbox rows keep their spinners and the machine line reads \"updating…\". Nothing is updating any more, and only `r` clears it.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:110-125` (`readMachineClis` keeps the previous `versions`); `:194-195` (`_machineLineOf` checks `updating` before `problem`); `:226-237`",
+        "why": "on a failed read, the last known rows, including their `updating` entries, are kept as they were, and the machine line checks the running state before the error.",
+        "fix": "On a failed read during a run, settle the kept `updating` entries (or drop them). In `_machineLineOf`, check `problem` before `updating`."
+      },
+      {
+        "title": "A mid-update read failure leaves the machine header stuck on `updating…` after polling has stopped",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "A remote machine becomes unreachable while its provider CLIs are updating and the comb stops polling with an error toast. The provider CLI screen's machine summary header keeps showing that machine as `updating…` instead of `could not read`.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:122-125,189-203,240-244`",
+        "why": "`readMachineClis` preserves the stale `versions` array when setting `problem` on error. `_isUpdatingOn` checks `clis.problem !== undefined` and stops polling, but `_machineLineOf` checks `clis?.versions.some(updating)` on line 194 before `if (clis?.problem)` on line 198 without guarding on `problem`.",
+        "fix": "Extract a shared helper `_hasUpdating(clis?: MachineClis)` returning `clis !== undefined && clis.problem === undefined && clis.versions.some(({ lastUpdate }) => lastUpdate?.state === UpdateState.updating)` and use it in both `_machineLineOf` and `_isUpdatingOn`."
+      }
+    ]
+  },
+  {
+    "id": "c5",
+    "findings": [
+      "opencode-zai-coding-plan-glm-5.3-flash-max.1.5",
+      "agy-gemini-4-neon-high.1.3",
+      "claude-claude-opus-5-5-high.1.4",
+      "claude-claude-opus-5-5-xhigh.1.4",
+      "opencode-zai-coding-plan-glm-5.3-max.1.4",
+      "claude-claude-opus-5-5-medium.1.3",
+      "agy-gemini-4-neon-medium.1.1",
+      "claude-claude-sonnet-5-5-xhigh.1.3",
+      "agy-gemini-4-argon-high.1.1",
+      "claude-claude-sonnet-5-5-high.1.4",
+      "claude-claude-haiku-5-5-high.1.6",
+      "opencode-zai-coding-plan-glm-5.3-flash-high.1.3",
+      "agy-gemini-4-neon-xhigh.1.3"
+    ],
+    "representative": {
+      "title": "A run that reaches nothing still reports success, and updates on machines the comb never read stay invisible to the summary",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "Press `P` while every machine is offline, accept the dialog: `_runsOf` silently drops them all, `rows` is empty, and `_summaryOf([])` toasts the success-kind \"No provider CLI changed version.\" — success for a run that attempted nothing. Same hole, sharper shape: an online machine whose CLIs were never successfully read (`versions: []`) is included in the run, its update does start, but its rows have no baseline, so they never contribute to the summary, the toast, or the \"updated from\" annotations — with only that machine in the fleet, a run that actually updated CLIs reports \"No provider CLI changed version.\"",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-222` (`_runsOf` skips offline machines and builds no baseline for unread ones), `:246-260` (`_summaryOf`'s fallthrough), `apps/client/src/modules/comb/screens/Comb/index.tsx:99-111` (the confirmation is offered with no reachability gate — the old `P` required an online selected machine).",
+      "why": "The summary counts only rows whose `before` key exists, so both the nothing-ran case and the started-but-unreadable case collapse into the same success message.",
+      "fix": "Return `undefined` (no toast) when `rows.length === 0`, and gate the confirmation on at least one machine being online; ideally toast the machines that were skipped or had no baseline by name."
+    },
+    "variants": [
+      {
+        "title": "A run that reaches nothing still reports success, and updates on machines the comb never read stay invisible to the summary",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "Press `P` while every machine is offline, accept the dialog: `_runsOf` silently drops them all, `rows` is empty, and `_summaryOf([])` toasts the success-kind \"No provider CLI changed version.\" — success for a run that attempted nothing. Same hole, sharper shape: an online machine whose CLIs were never successfully read (`versions: []`) is included in the run, its update does start, but its rows have no baseline, so they never contribute to the summary, the toast, or the \"updated from\" annotations — with only that machine in the fleet, a run that actually updated CLIs reports \"No provider CLI changed version.\"",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-222` (`_runsOf` skips offline machines and builds no baseline for unread ones), `:246-260` (`_summaryOf`'s fallthrough), `apps/client/src/modules/comb/screens/Comb/index.tsx:99-111` (the confirmation is offered with no reachability gate — the old `P` required an online selected machine).",
+        "why": "The summary counts only rows whose `before` key exists, so both the nothing-ran case and the started-but-unreadable case collapse into the same success message.",
+        "fix": "Return `undefined` (no toast) when `rows.length === 0`, and gate the confirmation on at least one machine being online; ideally toast the machines that were skipped or had no baseline by name."
+      },
+      {
+        "title": "Outdated or not-yet-preloaded machines lose their update diffs, toast summaries, and \"Update anyway?\" prompts",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "When a user presses `P` while a remote machine needs its favo updated first or before startup version preloading finishes over SSH, that machine's CLIs are updated in the background, but its rows never show `updated from ...` or `no change`, its upgrades and failures are omitted from the completion toast, and running CLIs on that machine never trigger the \"Update anyway?\" prompt.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:131-143,211-222`, `apps/server/src/modules/terminal/services/update.service.ts:59-78`, `packages/contracts/src/rpc/updates/start-provider-updates.ts:11-16`",
+        "why": "`updateAllMachines()` refreshes machine status without reading provider versions, and `_runsOf` (`ProviderCliService.ts:211-222`) builds `before` strictly from already-cached `machineClis[machine.id]?.versions` (which is empty). Because `updates.start` returns `{}` (`start-provider-updates.ts:15`, `update.service.ts:77`), `rows.filter(({ key }) => key in before)` at `ProviderCliService.ts:138` drops every CLI on that machine.",
+        "fix": "Return the started provider IDs and their pre-update versions from `updates.start` (already loaded into `installed` in `UpdateService.startProviders`), and populate `before` and `versionsBeforeUpdate` from each machine's `startUpdates` response."
+      },
+      {
+        "title": "CLIs on a machine whose favo is updated first are left out of the summary and of \"Update anyway?\"",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "devbox runs an older favo, so its CLI versions were never read (`versions: []`, `isOutdated`). `P` updates favo there first, then updates devbox's CLIs. The toast still says \"No provider CLI changed version.\", devbox's rows show no \"updated from\", and a CLI left alone there because it was running is never offered.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-147`, `:211-222`; `packages/contracts/src/rpc/updates/start-provider-updates.ts:15`",
+        "why": "`_runsOf` builds `before` from the `machineClis` read before `updateAllMachines()`, and the summary rows and running targets are filtered with `key in before`. `updates.start` returns `{}`, so there is no other source for what started.",
+        "fix": "Have `updates.start` return the started providers and their `from` versions, and build `before` from that answer. At minimum, re-read the machines `updateAllMachines()` touched before calling `_runsOf`."
+      },
+      {
+        "title": "After `P`, the result list and toast can be wrong: \"favo first\" machines are left out, stale versions read as \"updated\", and failed starts read as \"no change\"",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "devbox runs a favo too old to read versions, so `P` updates favo there first. devbox's CLIs then update, but its rows never show `updated from …`. The toast can say \"No provider CLI changed version.\", and a running CLI on devbox is never offered \"Update anyway?\". Two related cases:\n     - In a comb opened hours ago, Claude Code updated itself from 2.1.290 to 2.1.316. `P` changes nothing, yet the row shows `⬢ updated from 2.1.290` and the toast says \"Updated Claude Code on devbox.\"\n     - Every row shows `no change` for a moment right after `P`. On a machine where the start failed (older favo, unreachable, `updateNotStarted`), every row keeps showing `no change` for the rest of the session.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:133-138`, `:166-182`, `:211-222`; `apps/server/src/modules/terminal/services/update.service.ts:59-78`; `packages/contracts/src/rpc/updates/start-provider-updates.ts:15`",
+        "why": "The before versions are taken from the client's cached `machineClis` when `P` is accepted. That cache is empty for a machine that was `outdated` at load or not read yet, and it can be hours old. The before versions are also stored before `startUpdates` is sent. A row then counts as \"settled\" whenever `lastUpdate` is undefined, so it reads as `no change` before anything starts, or when nothing started at all. The server already knows exactly which CLIs it started and from which version, but `updates.start` returns `{}`, although the description says it returns them.",
+        "fix": "Make `updates.start` return `[{ provider, from }]` from the `installed` list `startProviders` already builds. In `_follow`, record `versionsBeforeUpdate` for that machine from the reply, only after `startUpdates` succeeds. Build the summary and running targets from the keys each `_follow` returns. This deletes `MachineRun.before`, the `chosen`/`Object.fromEntries` block in `_runsOf`, the early `set`, and the `key in before` check."
+      },
+      {
+        "title": "The end-of-run report is built from a stale cache: machines vanish from the summary, and favo takes credit for CLIs that updated themselves",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "two shapes, both real. (a) A machine runs an older favo, so its version read failed at load (or is still in flight right after opening the comb — `loadFleet` fires the preload without awaiting it). The user presses `P`: favo is updated there first, the run updates every CLI on that machine, but its `before` snapshot is empty, so the summary reports \"No provider CLI changed version.\" as a success toast while that machine just updated everything — and its left-alone running CLIs are never offered again. (b) The comb is open for hours and a CLI updates itself; the user presses `P`, the update is a no-op, but the row shows `⬢ updated from 2.1.290` and the toast says \"Updated Claude Code on devbox.\"",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:133-138` and `:211-222`, `apps/client/src/modules/comb/app/services/FleetService.ts:46-52`, `packages/contracts/src/rpc/updates/start-provider-updates.ts:15-16`",
+        "why": "`before` comes from `machineClis` as it happens to be at press time, with no read between the favo-first step and the snapshot, and the run's rows are later filtered by `key in before`. `updates.start` returns `{}` (the PR body says it \"answers with the CLIs it started and their versions\" — it does not), so the client cache is the only source, and it is exactly empty for the machines this feature targets.",
+        "fix": "re-read every due machine right before `_runsOf` (the run already polls every 2 s, so one extra `--version` round is noise), or make `startProviders` return the started providers with their versions and build the report from that answer."
+      },
+      {
+        "title": "After \"favo first\", the updated machines' CLIs are left out of the summary and the \"Update anyway?\" offer",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "devbox runs an older favo, so its CLI list was never read (or read as `older favo`). The user presses `P`, `y`. favo is installed on devbox and its CLIs are updated, but none of them appear in the `updated from` lines, the toast or the running offer. The toast can say \"No provider CLI changed version.\" even though devbox's CLIs did change.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:131-135`, `:211-222`, `apps/client/src/modules/machines/app/services/MachineService.ts:60-70`",
+        "why": "`_runsOf` builds `before` from the `machineClis` read before favo was updated, so the just-updated machines have no rows in it. The summary keeps only rows whose key is in `before`. `updateAllMachines` also waits with `Promise.all`, so one failed install ends the wait early and catches the error itself. The machines still installing are then started against the old favo.",
+        "fix": "After `updateAllMachines`, re-read `readMachineClis` for each machine that was behind before calling `_runsOf`. Install with `Promise.allSettled` and skip, with a message, the machines whose install failed. Better still, build `before` from the `updates.start` answer (see Issue 1)."
+      },
+      {
+        "title": "Updating provider CLIs drops failures, running-CLI prompts, and version diffs on machines whose versions were not yet read",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "A user presses `P` while a remote machine runs an older favo (so favo updates that machine first) or before the initial background version read finishes for that machine. Even though the provider update runs on that machine, any failures are omitted from the summary toast (which can report green success), any running CLI left alone is never offered an \"Update anyway?\" prompt, and version changes never show in the list.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-146`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-222`, `apps/client/src/modules/machines/app/services/MachineService.ts:60-70`, `apps/client/src/modules/machines/app/services/MachineService.ts:81-90`",
+        "why": "`updateAllMachines` finishes with `refreshMachine`, which does not call `readMachineClis`, so `machineClis[machine.id]` is empty or missing when `_runsOf` snapshots `before`. Line 138 then filters finished rows with `group.rows.filter(({ key }) => key in before)`, excluding every CLI on that machine from `_summaryOf(rows)` and the returned running-CLI targets.",
+        "fix": "Before building `runs` and `before` in `updateProviderClis`, await `readMachineClis(machine)` for every online target machine whose `machineClis` entry is missing, reading, or has a `problem`. Also filter the final `rows` by matching against `runs` (`machine.id` and optional `providers`) instead of `key in before`."
+      },
+      {
+        "title": "A machine that needed favo updated first, or was not read yet, gets no summary, no \"updated from\" and no \"Update anyway?\"",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "devbox runs an older favo. The user presses `P`, `y`. favo installs first and devbox's CLIs update, but its rows show neither `updated from` nor `no change`. The toast ignores devbox, or says \"No provider CLI changed version.\" A running Claude there is never offered again.",
+        "where": "`packages/contracts/src/rpc/updates/start-provider-updates.ts:14`, `apps/server/src/modules/terminal/services/update.service.ts:77`, `ProviderCliService.ts:131-143,211-222`, `apps/client/src/modules/comb/app/entities/Machine.ts:30-32`",
+        "why": "`updates.start` answers `{}`, so the run is whatever the client had cached, not the CLIs the machine started. An outdated machine is not readable (`canRead`), so its `versions` are empty and it gets no entry in `before`. `rows` keeps only keys in `before`. Even for readable machines, `before` is the last cached version and can be stale.",
+        "fix": "Return the started `{ provider, version }[]` from `updates.start`, as the description says, and build `before` and `rows` from it. Or re-read each machine after `updateAllMachines()` and before `_runsOf`."
+      },
+      {
+        "title": "Machines whose favo updates first lose their CLI update results, and machines that fail to start an update falsely show \"no change\"",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "When a user updates provider CLIs across the fleet while a remote machine runs an older favo (or before the initial background version read finishes), that machine's updated CLIs never show their previous versions, never count toward the completion toast, and never prompt when left alone because they were running. Conversely, if starting the background update fails on a machine, its CLIs immediately display \"no change\" as if they had been checked and were already up to date.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:131-143`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:167-183`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-238`, `apps/server/src/modules/terminal/services/update.service.ts:59-78`, `packages/contracts/src/rpc/updates/start-provider-updates.ts:5-16`",
+        "why": "`updateProviderClis` builds `before` from cached `machineClis` in `_runsOf` and merges it into `versionsBeforeUpdate` before calling `providerCliRepository.startUpdates`, while `UpdateService.startProviders` returns `{}` instead of the CLIs it started and their pre-update versions. When `updateAllMachines` upgrades an outdated machine first, `refreshMachine` does not run `readMachineClis`, so `machineClis[machine.id]` still has `versions: []` when `_runsOf` snapshots `before`, leaving that machine's keys out of `before` and `versionsBeforeUpdate`. Meanwhile, for any machine already in `machineClis`, setting `versionsBeforeUpdate` before `startUpdates` succeeds makes `isSettled` (`before !== undefined && lastUpdate === undefined`) and `isUnchanged` true while `startUpdates` is in flight and permanently true if `startUpdates` throws.",
+        "fix": "Have `updates.start` (`UpdateService.startProviders`) return the started CLIs and their pre-update versions (which it already reads via `this.providerUpdates.versions()`), and populate `before` and `versionsBeforeUpdate` in `_follow` from each machine's `startUpdates` result only after `startUpdates` succeeds."
+      },
+      {
+        "title": "A machine whose favo was just updated, or whose list was never read, is left out of the summary and the \"Update anyway?\" offer",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "`devbox` runs an older favo, so its cached CLI list is empty. The user presses `P`. favo is updated first and the CLI update starts, but `before` for `devbox` is `{}`. Its failures, \"left alone: running\" results and \"updated\" results are filtered out of the toast. A running CLI there is never offered, and the toast can say \"No provider CLI changed version.\" A stale cache also gives a wrong \"updated from\" version.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:131-143`, `211-222`",
+        "why": "`_runsOf` builds `before` from the cache read before `updateAllMachines()` ran, and `rows` keeps only rows whose key is in `before`.",
+        "fix": "After `updateAllMachines()`, re-read machines that were outdated, had a problem or were never read, and only then build `before`. Alternatively take `before` from the first read after `startUpdates` when the cache has no entry."
+      },
+      {
+        "title": "A machine that was offline when the TUI opened gets no \"Update anyway?\" prompt and no summary",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "devbox is offline when favo starts and comes online later. `P` is pressed before the versions panel was opened. The server updates devbox's CLIs, but the TUI has no before-version for devbox, so its running CLIs are never offered for \"Update anyway?\" and no summary covers devbox.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-222` (`_runsOf` builds `before` only from rows already loaded), `:138` and `:143`; `apps/client/src/modules/comb/app/services/FleetService.ts:45-51` (preload runs only for machines readable at load time)",
+        "why": "`before` is built only from machine data that is already loaded, so a machine read for the first time during `P` is missing from it.",
+        "fix": "In `updateProviderClis`, read the targeted machines before building `before`, or take `before` from the server's response."
+      },
+      {
+        "title": "Provider CLIs on machines that were never read are updated invisibly",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "A machine comes online after startup, or its startup read failed, so its CLI cache is empty when `P` runs. Its detached update still happens, but its rows are excluded from the summary toast — which can claim \"No provider CLI changed version.\" for a run that changed things there — from the \"updated from X\" labels, and from the \"Update anyway?\" hand-back, so a CLI left running on that machine is never offered.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:133-143,211-222,246-259`, `apps/client/src/modules/comb/app/services/FleetService.ts:46-52`",
+        "why": "`_runsOf` includes online machines with an empty cache (their `before` snapshot is `{}`), and every result path filters rows by `key in before`, so machines with no cached versions are started but never accounted for.",
+        "fix": "Read each run machine's versions before snapshotting (`await readMachineClis` for machines with no cache), or key the summary and targets on the machines/providers actually started rather than on `before`."
+      },
+      {
+        "title": "Machines upgraded from an older favo or not yet preloaded lose update summaries, failure alerts, and running-CLI prompts, while failed starts falsely show `no change`",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "A user presses `P` when a remote machine runs an older favo (so favo updates itself there first), before startup version reads finish, or after a previously offline machine reconnects; none of that machine's CLIs show `updated from` or `no change`, its failures are omitted from the summary toast (which can report no version changed), and any running CLI left alone there never triggers the `\"Update anyway?\"` prompt. Conversely, when starting updates fails on an already-read machine, its untouched CLIs falsely show `no change` and stale running records can trigger a prompt for a machine that never started.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-147,166-184,211-238`, `packages/contracts/src/rpc/updates/start-provider-updates.ts:11-16`, `apps/server/src/modules/terminal/services/update.service.ts:59-78`, `apps/client/src/modules/comb/app/services/FleetService.ts:62-77`",
+        "why": "`updates.start` returns `{}`, so `ProviderCliService.updateProviderClis` snapshots `before` from cached `machineClis` before calling `startUpdates`, commits `versionsBeforeUpdate` immediately, and scopes final `rows` to `key in before`. `FleetService.loadMachine` does not populate `machineClis`, leaving freshly upgraded, reconnected, or unpreloaded machines with empty `before` entries, while failed starts keep pre-written `versionsBeforeUpdate` entries that satisfy `isSettled && before.version === version` (`no change`) and never clear prior runs' entries on a new top-level run.",
+        "fix": "Return the started CLIs and their pre-update versions from `updates.start` (which `UpdateService.startProviders` already has from `installed`), remove `before` from `MachineRun`, clear `versionsBeforeUpdate` at the start of a full run (`!targets`), and record baseline entries and tracked keys only from each machine's successful `startUpdates` response. Update `ProviderCliService.test.ts:250-259` to start with `devbox` failing `listVersions` with `unknownMethod` so empty `machineClis` is actually tested."
+      }
+    ]
+  },
+  {
+    "id": "c6",
+    "findings": [
+      "agy-gemini-4-neon-high.1.1",
+      "claude-claude-opus-5-5-high.1.1",
+      "claude-claude-opus-5-5-xhigh.1.1",
+      "opencode-zai-coding-plan-glm-5.3-max.1.1",
+      "claude-claude-opus-5-5-medium.1.1",
+      "claude-claude-sonnet-5-5-xhigh.1.1",
+      "claude-claude-haiku-5-5-xhigh.1.1",
+      "claude-claude-sonnet-5-5-high.1.1",
+      "claude-claude-haiku-5-5-high.1.1",
+      "claude-claude-sonnet-5-5-medium.1.1",
+      "opencode-zai-coding-plan-glm-5.3-flash-high.1.1",
+      "agy-gemini-4-neon-xhigh.1.2"
+    ],
+    "representative": {
+      "title": "Starting an update while a CLI is already updating spawns a duplicate upgrade and overwrites its tracking PID",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "While a provider CLI is already updating (for example, from another terminal running `favo update --providers` or after quitting and reopening favo), starting a background update launches a second detached updater for the same CLI and overwrites the active PID record, allowing two package managers to race on the same installation and clobber each other's update state.",
+      "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`",
+      "why": "`UpdateService.startProviders` filters `this.providerUpdates.versions()` only by the requested `providers` list (`update.service.ts:60-62`) without excluding entries whose `lastUpdate?.state === UpdateState.updating`. It then spawns another detached `favo update` and overwrites each chosen CLI's `updating` record with the new `pid`.",
+      "fix": "Exclude entries where `lastUpdate?.state === UpdateState.updating` when building `installed` in `UpdateService.startProviders` so already-updating CLIs are neither spawned again nor have their PID overwritten."
+    },
+    "variants": [
+      {
+        "title": "Starting an update while a CLI is already updating spawns a duplicate upgrade and overwrites its tracking PID",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "While a provider CLI is already updating (for example, from another terminal running `favo update --providers` or after quitting and reopening favo), starting a background update launches a second detached updater for the same CLI and overwrites the active PID record, allowing two package managers to race on the same installation and clobber each other's update state.",
+        "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`",
+        "why": "`UpdateService.startProviders` filters `this.providerUpdates.versions()` only by the requested `providers` list (`update.service.ts:60-62`) without excluding entries whose `lastUpdate?.state === UpdateState.updating`. It then spawns another detached `favo update` and overwrites each chosen CLI's `updating` record with the new `pid`.",
+        "fix": "Exclude entries where `lastUpdate?.state === UpdateState.updating` when building `installed` in `UpdateService.startProviders` so already-updating CLIs are neither spawned again nor have their PID overwritten."
+      },
+      {
+        "title": "Pressing `P` while an update is already running starts a second updater on the same CLIs",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "The user presses `P`, `y`, quits favo during a slow `brew upgrade`, and reopens it. The \"older than on another machine\" toast and the `P update CLIs` hint both invite `P` again. Pressing it detaches a second `favo update --provider claude …`, which runs `brew`/`npm` on the same package while the first one is still upgrading it, and overwrites the first run's records and pid.",
+        "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-96`, `:127-128`, `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:57-59`",
+        "why": "`startProviders` takes every installed CLI from `versions()` and never leaves out one whose record is `updating` with a live pid, although the PR says it does. The only guard is the client's in-memory `isUpdatingProviderClis`, which a new session does not have. The same can happen from a second comb, or from a remote machine updated by two hubs.",
+        "fix": "In `startProviders`, leave out providers whose `lastUpdate?.state === UpdateState.updating` (`versionOf` already settles a dead pid to `stopped`), and return the CLIs it started and their versions, as the PR describes. Also don't count rows that are `updating` in `providerClisBehind`/the startup notice."
+      },
+      {
+        "title": "Pressing `P` again while an update still runs starts a second update of the same CLI",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "The user presses `P`, `y`, quits the comb mid-update (which the CHANGELOG says is fine), reopens it, and presses `P`, `y` again. This is what the startup \"older than on another machine… Press P\" toast and the `P update CLIs` hint invite. A second detached favo now runs `npm install -g` or `brew upgrade` on the same package at the same time as the first. With npm that can fail with ENOTEMPTY/EBUSY or leave a half-installed global package. With brew the second run hits the lock and records `failed` for a CLI that did update.",
+        "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`; `apps/client/src/modules/updates/app/services/ProviderCliService.ts:77`, `:87-96`; `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:57-59`",
+        "why": "`startProviders` passes every installed CLI from `versions()` to `detach` and never filters out rows whose `lastUpdate.state` is `updating` with a live pid. It then overwrites their records with the new pid, so whichever favo finishes first clears or rewrites the record while the other is still running. The client's `isUpdatingProviderClis` guard is per process and starts `false` after a reopen. It also goes back to `false` in the same session after the 15-minute cap or a failed read.",
+        "fix": "In `startProviders`, drop entries with `lastUpdate?.state === UpdateState.updating` and return without detaching when none are left. Return what was started and what was skipped (see Issue 4). On the client, leave `isUpdating` rows out of `providerClisBehind` so neither the notice nor the key bar offers `P` for them."
+      },
+      {
+        "title": "Pressing P after reopening favo starts a second update over one that is still running",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "the user presses `P`, quits favo mid-update (the update keeps running by design), and reopens the comb. The startup toast says \"Claude Code on devbox is older than on another machine. Press P to update every machine.\" and the key bar shows `P update CLIs` — neither excludes rows that are currently `updating`. The user presses `P`, accepts, and a second `favo update --provider claude …` starts on that machine while the first is mid-`npm install` of the same CLI. Two package managers upgrade one binary at once (Homebrew's per-formula lock fails; two concurrent `npm i -g` can corrupt a global install), and the two runs interleave their record writes so the follow settles on the wrong run.",
+        "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-66`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:77` and `:127-137` and `:211-222`, `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:57-59`",
+        "why": "`startProviders` filters the installed CLIs only by the request's `providers` list — it never checks `lastUpdate.state === 'updating'`, so the server-side guard the PR body claims (\"leaves out any that another favo is still updating\") does not exist. On the client, `isUpdatingProviderClis` tracks only this session's run, and `providerClisBehind` counts `isOlder` rows without excluding updating ones, so a fresh comb is told to start what is already running. A second comb on another machine, or a follow that ended early (Issues 5 and 7), reaches the same double start.",
+        "fix": "guard where the truth lives — in `startProviders`, since that also covers a second comb: filter out providers whose record is `updating`; on the client, exclude `isUpdating` rows from `providerClisBehind` so neither the notice nor the key bar invites the second press, and follow an already-running update instead of starting it (Issue 2)."
+      },
+      {
+        "title": "Pressing P while an update is already running starts a second upgrade of the same CLIs",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "The user presses `P`, quits favo, reopens it, and presses `P` again. Or two combs run, or `favo update --providers` is running in a terminal. A second detached `favo update` starts, and two `npm`/`brew` upgrades of the same CLI run at once. The first run's record is overwritten, so it can later read `stopped` while it is still working.",
+        "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-128`, `packages/contracts/src/rpc/updates/start-provider-updates.ts:12-16`",
+        "why": "`startProviders` takes every installed CLI and never checks for an `updating` record with a live pid. The only guard is the client's in-memory `isUpdatingProviderClis`, which a new TUI process starts with set to `false`. The comb also does not follow an in-flight update when it opens, although the PR description says it does.",
+        "fix": "In `startProviders`, read each CLI's last record and drop any whose state is `updating` with `processes.isAlive(pid)` true. Return the CLIs it started, with their versions, from `updates.start` and build the client's `before` map from that answer. When the comb opens and finds rows already `updating`, have it follow them. Add a server test for \"already updating → not started again\"."
+      },
+      {
+        "title": "A second `P` after quitting and reopening starts another updater on CLIs that are still updating",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "The user presses `P`, `y`, then quits favo. The change says quitting does not stop the update. They reopen it while Claude on devbox is still `updating`. The key bar offers `P update CLIs` because versions still differ. Pressing `P`, `y` detaches a second `favo update … --provider claude` next to the first and overwrites each CLI's `updating` record and pid.",
+        "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-146` (the only guard, `isUpdatingProviderClis`, lives in the TUI process), `ProviderCliService.ts:73-79,180`, `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:27,57-59`",
+        "why": "`startProviders` filters only by the requested `providers`. It never looks at `lastUpdate.state === updating`, although `versions()` already returns that record with the pid checked. The description says it leaves out CLIs another favo is updating; no code or test does. Two package-manager runs then hit one CLI (npm has no lock). Whichever fails or finishes first overwrites or clears the other's record, so the comb stops following early and its toast is wrong.",
+        "fix": "In `startProviders`, drop providers whose settled `lastUpdate?.state` is `updating`, and skip `detach` when none are left. Add a server test next to the existing `startsOf` ones. In the client, have `_runsOf` follow those rows instead of starting them."
+      },
+      {
+        "title": "Pressing P after a reopen starts a second update of a CLI that is still updating, so two installs overlap",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "`claude` on devbox is still updating from a run that started before the user quit. The user reopens favo, presses P and `y`, and a second `favo update --provider claude` starts. The second run replaces the record's pid, and when the first run finishes it clears the record while the second is still installing, so the comb shows the CLI as settled.",
+        "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-66`, `apps/server/src/modules/providers/services/provider-updates.service.ts:111-118`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:128`",
+        "why": "`startProviders` chooses every installed CLI that matches the request and never reads its `lastUpdate`, although `versions()` returns it. The only guard against a second run is the in-session flag at `ProviderCliService.ts:128`, which a reopen resets. `settledRecordOf` already turns a dead updater's record into `stopped`, so an `updating` record means a live run and can be skipped.",
+        "fix": "skip CLIs whose record is still `updating`, and rename `installed` to `chosen`:\n     ```ts\n     const chosen = (await this.providerUpdates.versions()).filter(\n       ({ provider, lastUpdate }) =>\n         lastUpdate?.state !== UpdateState.updating && (providers === undefined || providers.includes(provider))\n     );\n     ```\n     The client's `_follow` then finds the existing row and follows it."
+      },
+      {
+        "title": "Pressing `P` again after reopening the comb starts a second updater on a CLI that is still updating",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "The user presses `P`, quits the comb while `brew upgrade` or `npm i -g` is still running, reopens favo and presses `P`, `y`. A second detached `favo update` starts for the same CLIs and overwrites each `updating` record with its own pid. Two upgrades of the same package now run at once.",
+        "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:128`",
+        "why": "The PR says `startProviders` leaves out CLIs another favo is updating, but it filters only by the requested `providers`. The only guard is the client flag `isUpdatingProviderClis`, which is `false` on every new TUI session. `versions()` already returns `lastUpdate` checked against `isAlive`, so the data to skip with is available.",
+        "fix": "In `startProviders`, drop entries whose `lastUpdate?.state === UpdateState.updating` before building `chosen`, and return early if none are left. Add a server test that starts twice."
+      },
+      {
+        "title": "A second `P` during a running update starts a duplicate install of the same CLI",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "favo is quit during a `claude` update, reopened, and `P` is pressed. A second `claude` update starts while the first is still installing. When the first finishes, it clears the shared record, so the second install runs with no `updating` state shown.",
+        "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`; `apps/server/src/modules/providers/services/provider-updates.service.ts:61-68`; `apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-128`",
+        "why": "`startProviders` takes every installed CLI and never checks for a saved `updating` record. The only guard is the in-session flag `isUpdatingProviderClis`, which a reopened favo does not have. The PR body says the start skips CLIs another favo is still updating; the code does not do that.",
+        "fix": "In `startProviders`, drop providers whose saved record is `updating` with a live pid, and return `{}` when none are left. The check and the detach can race, so also take a per-provider lock file (exclusive create, removed on finish). Add a server test for a second start."
+      },
+      {
+        "title": "A second `P` (another comb, or after the 15-minute follow ended) starts a second updater for a CLI that is still updating",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "A brew or npm upgrade of Claude Code on devbox is still running after the comb stopped following it, or a second comb is open on the same machine. The user presses `P` and `updates.start` detaches another `favo update` for the same CLI. Two upgrades of one package run at once, and the first updater's pid is overwritten in the record.",
+        "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`; `apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-148` (the guard there is per comb session only)",
+        "why": "`startProviders` takes everything `versions()` lists and never looks at `lastUpdate.state === updating`, which `versionOf` already settles against a live pid. The PR description says CLIs another favo is updating are left out, and the code does not do this.",
+        "fix": "filter the chosen list, e.g. `.filter(({ lastUpdate }) => lastUpdate?.state !== UpdateState.updating)`, and return `{}` when nothing remains. Add a server test for it."
+      },
+      {
+        "title": "Pressing `P` again during a running update starts a second `favo update` on the same CLIs",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "An update takes longer than 15 minutes, one poll read fails, or the TUI is quit and reopened mid-update. Pressing `P` again — which the key-bar hint and the \"older than on another machine\" toast both invite at that moment — detaches a second `favo update` for provider CLIs the first favo is still upgrading. The two processes overwrite each other's `updating` records and can run the same package-manager command concurrently.",
+        "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`, `apps/server/src/modules/providers/services/provider-updates.service.ts:56-59,111-118`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:128,137,229-232`, `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:57`",
+        "why": "`startProviders` filters only by the requested provider list; `versions()` reports each CLI's `lastUpdate` but nothing excludes a row still `updating`. The client's only guard, `isUpdatingProviderClis`, is session-local and released the moment the follow loop ends (`finally`, or the poll cap at line 229). On reopen the drift notice even fires mid-update, because `isProviderCliDriftNoticed` resets and versions still differ while rows are `updating` — though the change's own notes say an in-flight update is left out of that notice.",
+        "fix": "In `startProviders`, skip providers whose `lastUpdate?.state === 'updating'` (`versionOf` already computes the settled record, so a dead pid reads `stopped` there), and return a distinguishable result so the comb can say \"already updating\" instead of starting a second favo. Also suppress the drift notice while any machine still has `updating` rows after a reopen."
+      },
+      {
+        "title": "Starting provider updates while another update is running launches conflicting concurrent upgrades",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Claude Code is already updating on a machine (from a reopened background run, another TUI window, or `favo update --providers` in a shell) when another background update starts on that machine. favo spawns a second concurrent updater for Claude Code and overwrites the active update record, allowing two package-manager processes to race against the same installation.",
+        "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`",
+        "why": "`UpdateService.startProviders` calls `this.providerUpdates.versions()` (which already settles stale PIDs via `settledRecordOf`) and filters only by `providers === undefined || providers.includes(provider)`. It never excludes providers whose `lastUpdate?.state === UpdateState.updating`, so it detaches another `favo update` and overwrites `~/.favo/updates/<provider>.json` with the new PID.",
+        "fix": "Filter out entries already in `UpdateState.updating` before detaching and recording:\n     ```ts\n     const installed = (await this.providerUpdates.versions()).filter(\n       ({ provider, lastUpdate }) =>\n         (providers === undefined || providers.includes(provider)) && lastUpdate?.state !== UpdateState.updating\n     );\n     ```"
+      }
+    ]
+  },
+  {
+    "id": "c7",
+    "findings": [
+      "agy-gemini-4-neon-high.1.4",
+      "claude-claude-opus-5-5-high.1.2",
+      "claude-claude-opus-5-5-xhigh.1.2",
+      "opencode-zai-coding-plan-glm-5.3-max.1.3",
+      "claude-claude-opus-5-5-medium.1.2",
+      "agy-gemini-4-neon-medium.1.3",
+      "claude-claude-sonnet-5-5-xhigh.1.5",
+      "claude-claude-haiku-5-5-xhigh.1.3",
+      "agy-gemini-4-argon-high.1.4",
+      "claude-claude-haiku-5-5-medium.1.1",
+      "opencode-zai-coding-plan-glm-5.3-flash-high.1.4",
+      "agy-gemini-4-neon-xhigh.1.5"
+    ],
+    "representative": {
+      "title": "The \"Update anyway?\" confirmation opens over active inputs and screens, letting typed `y` update a running CLI and leaving `Usage` keys active",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "If a user dismisses the CLI list during a background update and opens another dialog (such as adding or renaming an account, adding a machine, picking a directory, viewing help, or another confirmation) or opens `Usage`, the \"Update anyway?\" prompt appears immediately on top of it when the run finishes. Typing `y` in a text field immediately accepts the modal and forcibly updates a running CLI, `escape` closes both dialogs together, an existing confirmation is silently overwritten, and `Usage` keeps handling keys (`q` quits through the dialog).",
+      "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:113-126,207-224`, `apps/client/src/shared/components/ConfirmDialog.tsx:17-20`",
+      "why": "`onUpdateAccept` (`Comb/index.tsx:113-126`) calls `setConfirmation(...)` unconditionally when `updateProviderClis()` resolves, mounting `ConfirmDialog` (`ConfirmDialog.tsx:17-20`) while other dialogs and focused `<input>` elements remain active. In addition, `<Usage>` at `Comb/index.tsx:207` passes `isEnabled={!isHelpOpen}` without `&& !confirmation`, violating `client-jsx-styleguide`'s modal key-isolation rule.",
+      "fix": "Store pending running-CLI targets in component state and promote them to `confirmation` inside a `useEffect` only when no other dialog, input, or confirmation is open; update `Comb/index.tsx:207` to pass `isEnabled={!isHelpOpen && !confirmation}` to `<Usage>`."
+    },
+    "variants": [
+      {
+        "title": "The \"Update anyway?\" confirmation opens over active inputs and screens, letting typed `y` update a running CLI and leaving `Usage` keys active",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "If a user dismisses the CLI list during a background update and opens another dialog (such as adding or renaming an account, adding a machine, picking a directory, viewing help, or another confirmation) or opens `Usage`, the \"Update anyway?\" prompt appears immediately on top of it when the run finishes. Typing `y` in a text field immediately accepts the modal and forcibly updates a running CLI, `escape` closes both dialogs together, an existing confirmation is silently overwritten, and `Usage` keeps handling keys (`q` quits through the dialog).",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:113-126,207-224`, `apps/client/src/shared/components/ConfirmDialog.tsx:17-20`",
+        "why": "`onUpdateAccept` (`Comb/index.tsx:113-126`) calls `setConfirmation(...)` unconditionally when `updateProviderClis()` resolves, mounting `ConfirmDialog` (`ConfirmDialog.tsx:17-20`) while other dialogs and focused `<input>` elements remain active. In addition, `<Usage>` at `Comb/index.tsx:207` passes `isEnabled={!isHelpOpen}` without `&& !confirmation`, violating `client-jsx-styleguide`'s modal key-isolation rule.",
+        "fix": "Store pending running-CLI targets in component state and promote them to `confirmation` inside a `useEffect` only when no other dialog, input, or confirmation is open; update `Comb/index.tsx:207` to pass `isEnabled={!isHelpOpen && !confirmation}` to `<Usage>`."
+      },
+      {
+        "title": "\"Update anyway?\" opens over whatever dialog or text field is open, so a stray `y` updates CLIs that are running",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "During a minutes-long update the user opens \"forget machine?\" or the add-account/add-machine text field. When the run ends, `setConfirmation` replaces the forget prompt (its action is lost) or appears above the text field. The next `y` they type accepts updating Claude Code while it is running in a live session.",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:113-126`, `:223`, `apps/client/src/shared/components/ConfirmDialog.tsx:17-20`",
+        "why": "`onUpdateAccept` calls `setConfirmation` right after `updateProviderClis()` resolves, unconditionally. `ConfirmDialog` listens to every key with no enable gate, so keys typed into another open dialog reach it too. The PR says the question waits until nothing else is open, but nothing makes it wait.",
+        "fix": "Keep the running targets in a pending state and show the question only when `isDialogOpen` (minus the CLI list) is false and no confirmation is open, e.g. an effect that turns `pendingRunning` into `setConfirmation` once those clear. Gate `ConfirmDialog`'s keyboard on an `isEnabled` prop."
+      },
+      {
+        "title": "\"Update anyway?\" appears over whatever is open when the run ends, and keys meant for that screen answer it",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "A Claude Code session is running, so the background run leaves it alone. When the run ends a minute later, the user is typing a name in \"add account\" or is looking at a pending \"forget machine?\" question. \"Update anyway?\" replaces that question, or opens on top of the text field. The next `y`, whether typed into a name or meant for \"forget machine\", updates the running Claude Code under the live session. An `n` dismisses the question unseen. Over the usage screen, `esc` closes both and `q` quits favo.",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:113-126`, `:207`, `:217-223`; `apps/client/src/shared/components/ConfirmDialog.tsx:17-20`",
+        "why": "`onUpdateAccept` calls `setConfirmation` as soon as `updateProviderClis()` resolves, which can be up to 15 minutes later, whatever is on screen. `ConfirmDialog` has no enable flag and takes every key. Only `ProviderClis` was changed to go quiet under a confirmation; `Usage` and the text dialogs were not. The description says this question \"waits until no other question or text field is open\"; nothing does that.",
+        "fix": "Keep the running targets in service state (for example `runningProviderClis`). Open the confirmation only when no dialog and no confirmation is open, for example from an effect on `isDialogOpen`, or offer them from the Provider CLIs screen with its own key. Never overwrite an existing `confirmation`, and pass `!confirmation` to `Usage`."
+      },
+      {
+        "title": "A stray y can accept the \"Update anyway?\" question while the user is typing in another dialog",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "the user presses `P`, accepts, closes the CLI list (`esc` — the update keeps running by design) and opens another question or text field, say AddAccount. Minutes later the run settles with a CLI left alone because it was running, and the \"update running CLIs\" confirmation appears on top of the text field. `ConfirmDialog` handles `y`/`n`/`escape` unconditionally, so the next `y` the user types as part of the account name both types into the field and accepts updating a CLI that is currently running. An open confirmation (e.g. \"forget devbox?\") is silently replaced instead.",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:113-126`, `apps/client/src/shared/components/ConfirmDialog.tsx:14-21`",
+        "why": "`onUpdateAccept` calls `setConfirmation` directly after `await updateProviderClis()` — up to 15 minutes later — with no check of what is open. The PR body claims the question \"waits until no other question or text field is open, so a `y` meant for something else can't accept it\"; no wait, queue, or guard exists.",
+        "fix": "park the question and show it only when nothing else is open (the component already computes `isDialogOpen`), or downgrade it to a toast telling the user to press `P` again for the running CLIs."
+      },
+      {
+        "title": "A \"y\" typed elsewhere can accept \"Update anyway?\" and update CLIs that are in use",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "The user presses `P`, `y`, then opens Add account (or Add machine) and starts typing while the update runs in the background. When the run ends, \"Claude Code on devbox is running… Update anyway?\" appears. The next `y` typed into the field accepts it and upgrades a CLI that has a live session. If a \"forget machine\" confirmation is open at that moment, it is silently replaced.",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:113-127`, `:223`, `apps/client/src/shared/components/ConfirmDialog.tsx:17-20`",
+        "why": "`onUpdateAccept` calls `setConfirmation` as soon as `updateProviderClis()` resolves, up to 15 minutes after `P`, without checking whether another dialog or text field is open. `ConfirmDialog` listens to every key through `useKeyboard`, so it also gets the keys typed into the field below it. The PR description says the offer waits; the code does not.",
+        "fix": "Keep the running targets in state, for example `pendingRunningOffer`. Show the confirmation only when `confirmation`, `isAddAccountOpen`, `isAddMachineOpen`, help and every other modal are closed, for example from an effect that watches those flags."
+      },
+      {
+        "title": "Background \"update running CLIs\" confirmation mounts over active dialogs and steals keypresses",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "A user starts a background update with `P`, closes the CLI list, and opens the usage screen, a form such as adding an account, or another confirmation dialog while the update finishes with a running CLI. The \"update running CLIs\" confirmation appears on top without disabling the underlying screen or text input, so typing `y` in a form immediately force-updates the running CLI, pressing `escape` closes both overlays, pressing `q` on the usage screen quits the app behind the modal, and any existing confirmation dialog is silently replaced.",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:113-126`, `apps/client/src/modules/comb/screens/Comb/index.tsx:207-223`, `apps/client/src/shared/components/ConfirmDialog.tsx:17-20`",
+        "why": "`onUpdateAccept` calls `setConfirmation(...)` unconditionally when the asynchronous `updateProviderClis()` resolves, regardless of whether another modal or confirmation is open. Additionally, `<Usage>` at line 207 passes `isEnabled={!isHelpOpen}` instead of `isEnabled={!isHelpOpen && !confirmation}`, and form/picker dialogs do not disable their keyboard or `<input focused>` handlers when `confirmation` is set.",
+        "fix": "Defer showing the running-CLI confirmation until no other dialog, picker, or confirmation is open (e.g., store pending running targets in state and open `ConfirmDialog` in an effect once `!isDialogOpen` except `isProviderClisOpen`), and update `<Usage>` at `Comb/index.tsx:207` to `isEnabled={!isHelpOpen && !confirmation}`."
+      },
+      {
+        "title": "\"Update anyway?\" can open over another dialog and take its `y`, `n` or Esc",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "The user presses `P`, `y`, goes back to the comb, and opens Add account or Add machine. When the update finishes, \"update running CLIs\" appears over the text field. Typing `y` in the name accepts it and starts updating a running CLI. Esc declines it and also closes the dialog beneath. An open \"delete cell\" or \"forget machine\" confirmation is silently replaced, so the user's `y` now means \"update anyway\".",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:113-126` (`onUpdateAccept`), `apps/client/src/shared/components/ConfirmDialog.tsx:17-20` (global `useKeyboard`), `apps/client/src/modules/comb/screens/Comb/index.tsx:207-222` (only `ProviderClis` is gated on `!confirmation`)",
+        "why": "`onUpdateAccept` awaits `updateProviderClis()`, which can take up to 15 minutes, then calls `setConfirmation` unconditionally. The description says the question waits until no other question or text field is open. No such logic exists, and `ConfirmDialog` handles keys globally.",
+        "fix": "Hold the question and show it only when `!isDialogOpen`, for example with an effect on a pending-question state. Toast \"Codex on macbook is running. Press P to update it\" if it cannot open at once. Add a screen test where another dialog is open when the update ends."
+      },
+      {
+        "title": "A `y` typed into another field can accept \"Update anyway?\" and restart a running CLI",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "the user is typing an account name in Add Account when a run ends and leaves `claude` alone because it is running. \"Update anyway?\" opens over the form, and the `y` they type into the name also accepts it, which updates the running CLI. A \"Move … to the trash?\" confirmation that is open when the run ends is replaced without a word.",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:113-126` (`setConfirmation` at 121 has no check of `isDialogOpen` or of an open confirmation), `apps/client/src/shared/components/ConfirmDialog.tsx:17-20` (`y` accepts on every keypress)",
+        "why": "`onUpdateAccept` opens the question as soon as the run resolves, and `ConfirmDialog` handles `y` with no focus check. Nothing waits for the other dialogs to close, though the PR says the question waits.",
+        "fix": "keep the pending running list in state. Open \"Update anyway?\" from an effect only when `isDialogOpen` is false, and do not replace an existing `confirmation`."
+      },
+      {
+        "title": "The post-update confirmation for running CLIs opens over active dialogs and text inputs, intercepting keystrokes",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "If a user closes the CLI list while a background update is running and opens another dialog or text field (such as adding or renaming an account, picking a folder, viewing usage, or confirming an account deletion), the `\"Update anyway?\"` dialog for a running CLI pops up directly on top of it; typing a name containing `y` immediately triggers the running-CLI update without consent, and pressing Escape closes both the prompt and the underlying screen.",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:65-75`, `apps/client/src/modules/comb/screens/Comb/index.tsx:113-126`, `apps/client/src/modules/comb/screens/Comb/index.tsx:207-224`, `apps/client/src/shared/components/ConfirmDialog.tsx:17-20`",
+        "why": "`onUpdateAccept` calls `setConfirmation({ title: 'update running CLIs', ... })` as soon as `await updateProviderClis()` resolves in the background, without checking whether another confirmation, modal dialog, or text input is open. `ConfirmDialog` attaches an unconditional `useKeyboard` listener that handles `y`, `n`, and `escape`, while `AddAccount`, `RenameAccount`, `AddMachine`, `DirectoryPicker`, `HelpDialog`, and `Usage` (which is passed `isEnabled={!isHelpOpen}` without `&& !confirmation` at line 207) remain mounted and active at the same time.",
+        "fix": "Store the pending running-CLI confirmation when another dialog or confirmation is active and promote it to `confirmation` in a `useEffect` only once no other modal or text input is open, and pass `isEnabled={!isHelpOpen && !confirmation}` to `Usage` at `Comb/index.tsx:207`."
+      },
+      {
+        "title": "A stray `y` can force-update a running provider CLI",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "the user accepts `P`, then presses `esc` while the run is still going and opens Add account. A run that leaves a CLI running then raises \"Update anyway?\". Typing `y` in the account name field also accepts that prompt, so the running CLI is updated without the user meaning to.",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:113-126` (`onUpdateAccept` calls `setConfirmation` unconditionally after the await); `apps/client/src/shared/components/ConfirmDialog.tsx:17-19` (`useKeyboard` handles `y` globally).",
+        "why": "the prompt is set regardless of which dialog or text field is open, and `ConfirmDialog` reads `y` from every keystroke rather than only when it is the active dialog. The PR body says the prompt \"waits until no other question or text field is open\", and the code does not do that.",
+        "fix": "when the run ends, set the prompt only if no other dialog or text field is open. Otherwise queue it and show it from an effect once the other dialog closes. Scope `ConfirmDialog`'s keys so they ignore input while another dialog owns it."
+      },
+      {
+        "title": "The \"Update anyway?\" dialog can silently replace a confirmation the user is answering",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "A `P` update runs in the background; meanwhile the user opens \"Move … to the trash?\" or \"Forget …?\". When the run ends with a left-running CLI, that dialog is replaced by \"update running CLIs\", so pressing `y` confirms a CLI update and the deletion never happens. Clicking a key-bar hint mid-dialog does the same, since `KeyHint` handles mouse presses regardless of dialog state.",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:60,99-111,113-126,223`, `apps/client/src/shared/components/KeyHint.tsx:8`",
+        "why": "`onUpdateAccept` awaits the whole run — up to 15 minutes — and then calls `setConfirmation` unconditionally, and `Comb` renders exactly one `confirmation` slot shared by every dialog.",
+        "fix": "Only set the follow-up confirmation when `confirmation === undefined` (or queue it), and gate `KeyHint` mouse presses on the dialog state."
+      },
+      {
+        "title": "The deferred \"Update anyway?\" prompt opens over active dialogs and text fields, letting a typed `y` forcibly update a running CLI",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "A user starts a background update, closes the CLI list, and opens an account, machine, or folder dialog to type a name containing `y` (or opens another confirmation or the usage screen). When the background run finishes with a running CLI left alone, the `\"Update anyway?\"` dialog appears on top without disabling the underlying screen or waiting for the active dialog to close, so typing `y` immediately launches a forced update on the running CLI, an existing confirmation is silently replaced, and keys on the usage screen stay active underneath.",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:113-126,207-223`, `apps/client/src/shared/components/ConfirmDialog.tsx:17-20`, `apps/client/src/modules/usage/screens/Usage/index.tsx:27-35`",
+        "why": "`onUpdateAccept` calls `setConfirmation(...)` unconditionally after `await updateProviderClis()`. `ConfirmDialog` binds `y`, `n`, and `escape` globally whenever mounted, while none of the input/picker dialogs disable input when `confirmation` is set and `<Usage>` on line 207 passes `isEnabled={!isHelpOpen}` without `&& !confirmation`.",
+        "fix": "Store returned running targets in separate state (e.g., `pendingRunningTargets`) and promote them into `confirmation` inside a `useEffect` only when no other modal, input dialog, or confirmation is open (`!isHelpOpen && !isAddAccountOpen && !isRenameAccountOpen && !isAddMachineOpen && !isThemePickerOpen && !isDirectoryPickerOpen && !isThreadPickerOpen && !isUsageOpen && confirmation === undefined`). Also update line 207 to `<Usage isEnabled={!isHelpOpen && !confirmation} ... />`."
+      }
+    ]
+  },
+  {
+    "id": "c8",
+    "findings": [
+      "agy-gemini-4-neon-high.1.6",
+      "opencode-zai-coding-plan-glm-5.3-max.1.6",
+      "agy-gemini-4-argon-high.1.5",
+      "claude-claude-haiku-5-5-medium.1.2",
+      "agy-gemini-4-neon-xhigh.1.6"
+    ],
+    "representative": {
+      "title": "A failed favo install on one outdated machine skips provider CLI updates on other outdated machines",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "When two or more remote machines run an older favo and the user presses `P`, if one machine's favo install fails quickly, the other healthy machine's provider CLIs are skipped even though its favo install succeeds moments later.",
+      "where": "`apps/client/src/modules/machines/app/services/MachineService.ts:60-70`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:131-134,214`",
+      "why": "`updateProviderClis` relies on `await updateAllMachines()` (`ProviderCliService.ts:132`) settling every install before building `runs`, but `updateAllMachines` uses `Promise.all` (`MachineService.ts:65`). When one install rejects, `updateAllMachines` catches the error and resolves while sibling `_installMachine` calls are still in `MachinePresence.installing` (`isOnline === false`), causing `_runsOf` (`ProviderCliService.ts:214`) to drop those machines.",
+      "fix": "Replace `Promise.all` with `Promise.allSettled` in `MachineService.updateAllMachines` so every install and `refreshMachine` call finishes before returning, and report any failed machine installs without skipping the others."
+    },
+    "variants": [
+      {
+        "title": "A failed favo install on one outdated machine skips provider CLI updates on other outdated machines",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "When two or more remote machines run an older favo and the user presses `P`, if one machine's favo install fails quickly, the other healthy machine's provider CLIs are skipped even though its favo install succeeds moments later.",
+        "where": "`apps/client/src/modules/machines/app/services/MachineService.ts:60-70`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:131-134,214`",
+        "why": "`updateProviderClis` relies on `await updateAllMachines()` (`ProviderCliService.ts:132`) settling every install before building `runs`, but `updateAllMachines` uses `Promise.all` (`MachineService.ts:65`). When one install rejects, `updateAllMachines` catches the error and resolves while sibling `_installMachine` calls are still in `MachinePresence.installing` (`isOnline === false`), causing `_runsOf` (`ProviderCliService.ts:214`) to drop those machines.",
+        "fix": "Replace `Promise.all` with `Promise.allSettled` in `MachineService.updateAllMachines` so every install and `refreshMachine` call finishes before returning, and report any failed machine installs without skipping the others."
+      },
+      {
+        "title": "One failed favo install silently skips other still-installing machines from the update run",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "two machines run older favo. `P` first awaits `updateAllMachines`, whose `Promise.all` returns at the first install failure (say machine A's SSH breaks after 5 s) while machine B's install is still running. B is at presence `installing`, so `_runsOf`'s `machine.isOnline` filter leaves it out: no `updates.start` is sent, no row, no mention in the summary — B's provider CLIs are simply not updated by this `P`, and the favo-install error toast is later overwritten by the run's summary toast. The PR body claims \"favo first waits for every install, so one failure doesn't skip another machine\" — `Promise.all` does the opposite.",
+        "where": "`apps/client/src/modules/machines/app/services/MachineService.ts:60-70` and `:81-90`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:131-134`, `apps/client/src/modules/comb/app/entities/Machine.ts:26-28`",
+        "why": "`Promise.all` rejects as soon as one install fails; the remaining installs keep running unawaited, and machines still at `installing` fail the `isOnline` check when the runs are computed.",
+        "fix": "wait for every install to settle (`Promise.allSettled`), toast the failures, and only then compute the runs."
+      },
+      {
+        "title": "A failed favo upgrade on one behind machine during a fleet CLI update skips other behind machines still installing in parallel and overwrites the install error toast",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "When two remote machines run an older favo and one fails its favo upgrade quickly while the other is still installing, the second machine's provider CLIs are not updated at all, and the completion toast for the remaining machines overwrites the install failure toast.",
+        "where": "`apps/client/src/modules/machines/app/services/MachineService.ts:60-70`, `apps/client/src/modules/machines/app/services/MachineService.ts:81-90`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:131-143`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-215`",
+        "why": "`MachineService.updateAllMachines` sets each behind machine to `MachinePresence.installing` (`isOnline === false`) and awaits `Promise.all(behind.map((machine) => _installMachine(get, machine)))`, which rejects on the first failure before the other machines' `_installMachine` calls and `finally { await refreshMachine(machine.id); }` blocks finish. `updateProviderClis` immediately proceeds to `_runsOf`, which filters out any machine with `!machine.isOnline`, and at the end of `updateProviderClis`, `else if (summary) showToast(summary.message, summary.kind)` replaces the error toast that `updateAllMachines` showed.",
+        "fix": "Use `Promise.allSettled` in `MachineService.updateAllMachines` so every behind machine finishes installing and refreshing before `updateAllMachines` returns, and preserve any machine install failure in `updateProviderClis` so a non-error summary toast does not overwrite it."
+      },
+      {
+        "title": "One failed favo install silently drops the other machines' CLIs from the run",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "two machines are behind on favo, `devbox` and `studio`. `devbox`'s install fails. `studio` is still installing, so `P` shows the install error, then the run reads `studio` as offline and skips its CLIs with no message. The later summary toast replaces the error.",
+        "where": "`apps/client/src/modules/machines/app/services/MachineService.ts:65` (`updateAllMachines` uses `Promise.all`); `apps/client/src/modules/updates/app/services/ProviderCliService.ts` (`updateProviderClis` awaits `updateAllMachines`, then `_runsOf` skips machines that are not online).",
+        "why": "`Promise.all` rejects on the first failure, so `updateProviderClis` continues while the other installs are still in progress. Those machines show `installing`, so `_runsOf` drops them. The defect is in code this change did not touch, but the new `P` flow is what makes it reachable, so it counts as introduced. The PR body says \"favo first waits for every install\", which is not what the code does.",
+        "fix": "use `Promise.allSettled` in `updateAllMachines`, collect the errors, and wait for every install before reading machines. Keep the install errors in the final toast. Add a test where one install rejects while another is still pending."
+      },
+      {
+        "title": "One failing favo self-update causes `P` to skip provider CLI updates on other behind machines still installing",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "Two remote machines both run an older favo when the user presses `P`, and one machine fails to update favo while the other is still installing. Provider updates proceed immediately without waiting for the second machine to finish installing, skipping its provider CLIs altogether and overwriting the first machine's install error toast.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:131-135,211-222`, `apps/client/src/modules/machines/app/services/MachineService.ts:60-70,81-90`",
+        "why": "`ProviderCliService.updateProviderClis` awaits `updateAllMachines()` and immediately filters `machines` by `machine.isOnline` in `_runsOf`. Because `MachineService.updateAllMachines` uses `Promise.all`, a fast failure on one machine rejects and returns while sibling machines are still in `MachinePresence.installing` (`isOnline === false`) before their `finally { await refreshMachine(machine.id) }` runs.",
+        "fix": "Switch `MachineService.updateAllMachines` to `Promise.allSettled` so every behind machine finishes `_installMachine` and `refreshMachine` before returning, and report failures without aborting sibling installs."
+      }
+    ]
+  },
+  {
+    "id": "c9",
+    "findings": [
+      "agy-gemini-4-neon-high.1.7",
+      "claude-claude-haiku-5-5-medium.1.3",
+      "claude-claude-haiku-5-5-high.1.5"
+    ],
+    "representative": {
+      "title": "A failed `updates.start` falsely marks preloaded CLIs as `\"no change\"` and can trigger `\"Update anyway?\"` from stale records",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "If starting provider updates fails on a machine whose versions were already loaded (for example, an older favo returning `unknownMethod` or an SSH failure), the CLI list falsely renders `\"no change\"` under its CLIs, and any stale `leftAlone` (`it is running`) record from an earlier run still triggers the `\"Update anyway?\"` dialog.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:134-143,168-183,224-238`",
+      "why": "`updateProviderClis` records every planned CLI into `versionsBeforeUpdate` and `before` (`ProviderCliService.ts:135-136`) before calling `startUpdates`. When `startUpdates` fails, those keys still match `isSettled` (`before !== undefined && lastUpdate === undefined`) as `isUnchanged` and still pass the `key in before` filter for `isLeftWhileRunning` at line 143.",
+      "fix": "Only write a machine's started CLIs into `versionsBeforeUpdate` and the run's tracked `before` map after `startUpdates` succeeds (using the started CLIs returned per Issue #3)."
+    },
+    "variants": [
+      {
+        "title": "A failed `updates.start` falsely marks preloaded CLIs as `\"no change\"` and can trigger `\"Update anyway?\"` from stale records",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "If starting provider updates fails on a machine whose versions were already loaded (for example, an older favo returning `unknownMethod` or an SSH failure), the CLI list falsely renders `\"no change\"` under its CLIs, and any stale `leftAlone` (`it is running`) record from an earlier run still triggers the `\"Update anyway?\"` dialog.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:134-143,168-183,224-238`",
+        "why": "`updateProviderClis` records every planned CLI into `versionsBeforeUpdate` and `before` (`ProviderCliService.ts:135-136`) before calling `startUpdates`. When `startUpdates` fails, those keys still match `isSettled` (`before !== undefined && lastUpdate === undefined`) as `isUnchanged` and still pass the `key in before` filter for `isLeftWhileRunning` at line 143.",
+        "fix": "Only write a machine's started CLIs into `versionsBeforeUpdate` and the run's tracked `before` map after `startUpdates` succeeds (using the started CLIs returned per Issue #3)."
+      },
+      {
+        "title": "Machines that never started their update show \"no change\" under each CLI",
+        "severity": "Low",
+        "origin": "introduced by this change",
+        "scenario": "`devbox` runs an older favo, so `startUpdates` fails with `unknownMethod`. Each of its CLIs is shown as \"no change\", although no update ran. The real reason appears only in the toast.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts` `updateProviderClis` (writes `versionsBeforeUpdate` around line 136, before `_follow`), `_groupsOf` (`isSettled` and `isUnchanged` around lines 168-182), `_follow` (returns early when `startUpdates` throws).",
+        "why": "`before` is recorded before the update starts. When the start fails, no record is written, so `isSettled` is true and `isUnchanged` is true for a version that matches.",
+        "fix": "record `versionsBeforeUpdate` only for machines whose `startUpdates` succeeded, or show no status for failed starts. The test \"names a machine on a favo too old to start it\" checks only the toast. Add a check on the row."
+      },
+      {
+        "title": "The \"updated from\" and \"no change\" notes go stale, and a failed start shows \"no change\"",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "(a) the start fails (`updateNotStarted` or `unknownMethod`), and every row on that machine then reads \"no change\" though nothing ran. (b) In one session `claude` goes from 2.1.290 to 2.1.316, so the row says \"updated from 2.1.290\". Later it is updated in a terminal to 2.1.330, and the row still says \"updated from 2.1.290\".",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:135-136` (written before the start succeeds); `:165-182` (`isSettled`, `updatedFrom`, `isUnchanged`); nothing clears `versionsBeforeUpdate`",
+        "why": "the before-version is stored before `startUpdates` resolves, and no entry is ever cleared. The PR body does not ask for these annotations; the CHANGELOG does advertise them, so this is a product call.",
+        "fix": "Either remove the annotation and its state (`versionsBeforeUpdate`, `VersionBefore`, `isUnchanged`, `updatedFrom`, the rows in `CliGroup.tsx:45-59`, `_summaryOf`), or write the before-version only after the start resolves and clear an entry once its row changes outside a run."
+      }
+    ]
+  },
+  {
+    "id": "c10",
+    "findings": [
+      "agy-gemini-4-neon-high.1.10",
+      "agy-gemini-4-neon-xhigh.1.8"
+    ],
+    "representative": {
+      "title": "Out-of-order version reads can overwrite active `updating` state with a pre-update snapshot and end polling early",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "If the user presses `P` -> `y` while startup's SSH version preload is still in flight (or presses `r` in the CLI list during an update), the older in-flight read can complete after `_follow`'s first read, overwriting `machineClis` with a pre-update snapshot and stopping the poll loop while the detached updater is still running.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:110-126,227-232`",
+      "why": "`readMachineClis` (`ProviderCliService.ts:110-126`) has no per-machine sequence token to discard superseded completions, and captures `versions` before awaiting `readMachine`, so a late failure also overwrites newer snapshots and sets `problem`.",
+      "fix": "Track a monotonic per-machine read sequence ID in `ProviderCliService`, ignore `finish` from superseded reads, and read the latest `versions` inside `set` on error."
+    },
+    "variants": [
+      {
+        "title": "Out-of-order version reads can overwrite active `updating` state with a pre-update snapshot and end polling early",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "If the user presses `P` -> `y` while startup's SSH version preload is still in flight (or presses `r` in the CLI list during an update), the older in-flight read can complete after `_follow`'s first read, overwriting `machineClis` with a pre-update snapshot and stopping the poll loop while the detached updater is still running.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:110-126,227-232`",
+        "why": "`readMachineClis` (`ProviderCliService.ts:110-126`) has no per-machine sequence token to discard superseded completions, and captures `versions` before awaiting `readMachine`, so a late failure also overwrites newer snapshots and sets `problem`.",
+        "fix": "Track a monotonic per-machine read sequence ID in `ProviderCliService`, ignore `finish` from superseded reads, and read the latest `versions` inside `set` on error."
+      },
+      {
+        "title": "Overlapping version reads can overwrite fresh `updating` status with stale results and stop polling early",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "A user presses `P` before the startup version read finishes over a slow SSH connection, or presses `r` while updates are being polled, and the earlier read resolves after the post-start read. The stale pre-update response (or an earlier error) overwrites the machine's live `updating` state and aborts polling while the update is still running.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-96,105-126,224-244`",
+        "why": "`readMachineClis` unconditionally writes its result in `finish(...)` without checking whether a newer read for that `machineId` has started. Because `_follow` runs `readMachineClis` concurrently with startup `preloadProviderClis` or manual `refreshProviderClis` and terminates when `_isUpdatingOn` sees no `updating` entry or any `problem`, an out-of-order response cancels polling.",
+        "fix": "Track a per-machine monotonic read sequence counter in `ProviderCliService` (incremented on each `readMachineClis` call) and ignore `finish(...)` from superseded reads."
+      }
+    ]
+  },
+  {
+    "id": "c11",
+    "findings": [
+      "agy-gemini-4-neon-high.1.11",
+      "agy-gemini-4-neon-xhigh.1.10"
+    ],
+    "representative": {
+      "title": "New screen tests leak live 2-second polling timers into subsequent tests",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "Two screen tests confirm `P` -> `y` using real timers without settling the mock updates, then return while `_follow`'s 2-second `setTimeout` loops are still pending. Two seconds later, those timers wake up during later tests in the same file, call `readMachineClis` against the reset `mockDb`, and fire `showToast('No provider CLI changed version.')` into the shared `useApp` store.",
+      "where": "`apps/client/src/__tests__/screens/Comb.test.tsx:639-647`, `apps/client/src/__tests__/screens/ProviderClis.test.tsx:79-88`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:229-232`",
+      "why": "When `mockDb.providerUpdateOutcomes[machineId]` is unset, `TestProviderCliRepository.startUpdates` (`TestProviderCliRepository.ts:21-26`) leaves CLIs in `UpdateState.updating`, so `_follow` suspends on real 2-second timers that neither `dispose()` nor `getApp()` cancels.",
+      "fix": "Set `mockDb.providerUpdateOutcomes` to `{ local: {}, devbox: {} }` in `Comb.test.tsx:639-647` so updates settle immediately, and settle the mock updates (or drive fake timers to completion) before returning in `ProviderClis.test.tsx:79-88`."
+    },
+    "variants": [
+      {
+        "title": "New screen tests leak live 2-second polling timers into subsequent tests",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "Two screen tests confirm `P` -> `y` using real timers without settling the mock updates, then return while `_follow`'s 2-second `setTimeout` loops are still pending. Two seconds later, those timers wake up during later tests in the same file, call `readMachineClis` against the reset `mockDb`, and fire `showToast('No provider CLI changed version.')` into the shared `useApp` store.",
+        "where": "`apps/client/src/__tests__/screens/Comb.test.tsx:639-647`, `apps/client/src/__tests__/screens/ProviderClis.test.tsx:79-88`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:229-232`",
+        "why": "When `mockDb.providerUpdateOutcomes[machineId]` is unset, `TestProviderCliRepository.startUpdates` (`TestProviderCliRepository.ts:21-26`) leaves CLIs in `UpdateState.updating`, so `_follow` suspends on real 2-second timers that neither `dispose()` nor `getApp()` cancels.",
+        "fix": "Set `mockDb.providerUpdateOutcomes` to `{ local: {}, devbox: {} }` in `Comb.test.tsx:639-647` so updates settle immediately, and settle the mock updates (or drive fake timers to completion) before returning in `ProviderClis.test.tsx:79-88`."
+      },
+      {
+        "title": "Uncancelled background update polls keep firing 2-second timers after store resets and pollute downstream tests",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "Two screen tests trigger `P` and finish while real 2-second update polls are still pending. Two seconds later, after the store and mock database have been reset for subsequent tests, the orphaned loops wake up and write version reads, update flags, and a completion toast into an unrelated test's state.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-147,224-238`, `apps/client/src/__tests__/screens/Comb.test.tsx:639-647`, `apps/client/src/__tests__/screens/ProviderClis.test.tsx:79-88`",
+        "why": "Unlike `SessionService.watchAppLogin` (which stores a unique watch token in store state and checks it after every wait and before cleanup), `ProviderCliService._follow` has no run-identity check after `await _wait(UpdatePollMs)` or before `showToast` and `set({ isUpdatingProviderClis: false })`. Both screen tests exit with real 2-second timers still sleeping against the singleton store and `mockDb`.",
+        "fix": "Store an opaque run token in `ProviderCliService` state (mirroring `SessionService.watchAppLogin`), abort `_follow` immediately after `_wait(UpdatePollMs)` if the token no longer matches, and guard `showToast` and the `finally` reset with the same check."
+      }
+    ]
+  },
+  {
+    "id": "c12",
+    "findings": [
+      "agy-gemini-4-neon-high.1.12"
+    ],
+    "representative": {
+      "title": "Screen test presses `P` right after mutating the store via `refreshMachine` without flushing first",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "In `'says favo goes first on a machine that runs an older one'`, `press('P')` runs immediately after `await app.state.refreshMachine('devbox')` without flushing React, so `onUpdateProviderClis` can execute against the previous render's `machines` closure where `devbox.canUpdate` is still `false` and fail intermittently.",
+      "where": "`apps/client/src/__tests__/screens/Comb.test.tsx:648-654`, `apps/client/src/__tests__/utils/renderApp.tsx:26-32`",
+      "why": "`renderApp`'s `press()` dispatches `mockInput.pressKey('P')` before awaiting `setup.flush()` (`renderApp.tsx:28-29`), violating `client-tests`'s rule to flush after mutating the store (unlike the neighboring `refreshMachine` tests at `Comb.test.tsx:609-636`).",
+      "fix": "Destructure `flush` from `await open()` and call `await flush()` (and `await renderOnce()` to match neighboring tests) between `await app.state.refreshMachine('devbox')` and `await press('P')`."
+    },
+    "variants": [
+      {
+        "title": "Screen test presses `P` right after mutating the store via `refreshMachine` without flushing first",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "In `'says favo goes first on a machine that runs an older one'`, `press('P')` runs immediately after `await app.state.refreshMachine('devbox')` without flushing React, so `onUpdateProviderClis` can execute against the previous render's `machines` closure where `devbox.canUpdate` is still `false` and fail intermittently.",
+        "where": "`apps/client/src/__tests__/screens/Comb.test.tsx:648-654`, `apps/client/src/__tests__/utils/renderApp.tsx:26-32`",
+        "why": "`renderApp`'s `press()` dispatches `mockInput.pressKey('P')` before awaiting `setup.flush()` (`renderApp.tsx:28-29`), violating `client-tests`'s rule to flush after mutating the store (unlike the neighboring `refreshMachine` tests at `Comb.test.tsx:609-636`).",
+        "fix": "Destructure `flush` from `await open()` and call `await flush()` (and `await renderOnce()` to match neighboring tests) between `await app.state.refreshMachine('devbox')` and `await press('P')`."
+      }
+    ]
+  },
+  {
+    "id": "c13",
+    "findings": [
+      "claude-claude-opus-5-5-high.1.6",
+      "claude-claude-opus-5-5-medium.1.4",
+      "agy-gemini-4-neon-medium.1.4",
+      "claude-claude-sonnet-5-5-xhigh.1.4",
+      "claude-claude-sonnet-5-5-high.1.5"
+    ],
+    "representative": {
+      "title": "Every CLI flashes \"no change\" before it shows \"updating\"",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "After `P`, `y`, each row shows `no change` until its machine answers `updates.start`. On a remote machine that can take seconds, because each `--version` check may take up to 15 s. Rows that settled in an earlier run keep stale \"updated from X\"/\"no change\" labels for the rest of the session.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:135-137`, `:169-183`; `apps/client/src/modules/updates/screens/ProviderClis/CliGroup.tsx:53-58`",
+      "why": "`versionsBeforeUpdate` is set before `startUpdates` is called, and a row with a `before` and no `lastUpdate` counts as settled. Nothing ever clears `versionsBeforeUpdate`.",
+      "fix": "Set the `before` entries for a machine only after its `startUpdates` resolves, or mark rows as pending until then. Clear the run's earlier keys when a new run starts."
+    },
+    "variants": [
+      {
+        "title": "Every CLI flashes \"no change\" before it shows \"updating\"",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "After `P`, `y`, each row shows `no change` until its machine answers `updates.start`. On a remote machine that can take seconds, because each `--version` check may take up to 15 s. Rows that settled in an earlier run keep stale \"updated from X\"/\"no change\" labels for the rest of the session.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:135-137`, `:169-183`; `apps/client/src/modules/updates/screens/ProviderClis/CliGroup.tsx:53-58`",
+        "why": "`versionsBeforeUpdate` is set before `startUpdates` is called, and a row with a `before` and no `lastUpdate` counts as settled. Nothing ever clears `versionsBeforeUpdate`.",
+        "fix": "Set the `before` entries for a machine only after its `startUpdates` resolves, or mark rows as pending until then. Clear the run's earlier keys when a new run starts."
+      },
+      {
+        "title": "Rows say \"no change\" for an update that never ran, and old results never go away",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "`updates.start` fails on devbox (unreachable, older favo, or detach failed). Every devbox row shows `no change`, as if it had been updated, for the rest of the session. On a successful run, the `updated from 2.1.290` lines also never clear, even after a later run.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:133-136`, `:166-182`",
+        "why": "`versionsBeforeUpdate` is written for every chosen row before any `startUpdates` call. A row counts as settled when it has a `before` entry and no `lastUpdate`, which is also true when nothing was started. The map is merged into and never cleared.",
+        "fix": "Write the `before` entries for a machine only after its `startUpdates` succeeds, using the CLIs that call returned. Clear a machine's entries when a new run starts on it."
+      },
+      {
+        "title": "Provider CLIs flash `no change` while updates start and stay stuck on `no change` if starting fails",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "A user presses `P` and confirms. While favo is still starting the update on each machine, every CLI briefly shows `no change` before switching to `updating`; if starting the update fails on a machine (for example due to an older favo or SSH failure), every CLI on that machine stays permanently labeled `no change`.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:135-137`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:168-183`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-238`, `apps/client/src/modules/updates/screens/ProviderClis/CliGroup.tsx:53-58`",
+        "why": "`updateProviderClis` writes `versionsBeforeUpdate` for every machine before `_follow` calls `startUpdates`, and `_groupsOf` treats any row with `before !== undefined && lastUpdate === undefined` as settled (`isUnchanged`). When `startUpdates` is still in flight or throws in `_follow`'s catch block, `versionsBeforeUpdate` is never cleared for that machine.",
+        "fix": "Write a machine's `before` entries into `versionsBeforeUpdate` inside `_follow` only after `startUpdates` and the first `readMachineClis` succeed (or remove that machine's keys from `versionsBeforeUpdate` in `_follow`'s catch block)."
+      },
+      {
+        "title": "Every CLI reads \"no change\" for seconds after `P`, and keeps reading it on a machine where the start fails",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "The user presses `P`, `y` with a remote machine. The list opens at once and each CLI there shows muted \"no change\" until the start request and the next read land. If the start fails (`unknownMethod`, `updateNotStarted`, SSH trouble), an error toast appears, but \"no change\" stays under every CLI of that machine.",
+        "where": "`ProviderCliService.ts:136` (`versionsBeforeUpdate` set before the start), `ProviderCliService.ts:163-183` (`isSettled`), `ProviderCliService.ts:224-236`, `CliGroup.tsx:51-56`",
+        "why": "A row counts as settled when it has a `before` entry and no `lastUpdate`. That is also what a row looks like before `updates.start` has written `updating`, so the two cannot be told apart.",
+        "fix": "Treat a row as settled only after its machine's `startUpdates` has returned. For example, add `before` per machine after the start succeeds, and leave failed machines out."
+      },
+      {
+        "title": "Rows read \"no change\" for the seconds before the update has actually started",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "The user presses `P`, `y`. The list opens at once, but until each machine's `updates.start` call returns (several seconds over SSH, since the server runs `--version` for every CLI) and the first read lands, its rows show \"no change\" instead of `updating`.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:136`, `166-183`, `apps/client/src/modules/updates/screens/ProviderClis/CliGroup.tsx:46-57`",
+        "why": "`versionsBeforeUpdate` is set before `startUpdates` is called. A row with a `before` entry and no `lastUpdate` is treated as settled, which is true only after the run.",
+        "fix": "Mark rows as started only after `startUpdates` returns and the first read lands, or show a \"starting\" state while the call is pending."
+      }
+    ]
+  },
+  {
+    "id": "c14",
+    "findings": [
+      "claude-claude-haiku-5-5-xhigh.1.5",
+      "claude-claude-haiku-5-5-medium.1.4",
+      "opencode-zai-coding-plan-glm-5.3-flash-high.1.5"
+    ],
+    "representative": {
+      "title": "The \"updated from\" note stays on a CLI after it changes version again on its own",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "P updates `claude` from 2.1.290 to 2.1.300, and the row shows `⬢ updated from 2.1.290`. Later in the same session Claude updates itself to 2.1.310, and the row shows 2.1.310 with \"updated from 2.1.290\" until the next P run.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:134-136` (written), `:165-182` (recomputed on every read), `apps/client/src/modules/updates/screens/ProviderClis/CliGroup.tsx:45-58`",
+      "why": "`versionsBeforeUpdate` is only ever written, and `updatedFrom` and `isUnchanged` are recomputed from it on every read once the record has settled. Nothing compares the version now shown with the version the run settled at.",
+      "fix": "when a run settles, store the version it settled at alongside the \"before\" version, and show `updatedFrom` and `isUnchanged` only while the row still shows that version."
+    },
+    "variants": [
+      {
+        "title": "The \"updated from\" note stays on a CLI after it changes version again on its own",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "P updates `claude` from 2.1.290 to 2.1.300, and the row shows `⬢ updated from 2.1.290`. Later in the same session Claude updates itself to 2.1.310, and the row shows 2.1.310 with \"updated from 2.1.290\" until the next P run.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:134-136` (written), `:165-182` (recomputed on every read), `apps/client/src/modules/updates/screens/ProviderClis/CliGroup.tsx:45-58`",
+        "why": "`versionsBeforeUpdate` is only ever written, and `updatedFrom` and `isUnchanged` are recomputed from it on every read once the record has settled. Nothing compares the version now shown with the version the run settled at.",
+        "fix": "when a run settles, store the version it settled at alongside the \"before\" version, and show `updatedFrom` and `isUnchanged` only while the row still shows that version."
+      },
+      {
+        "title": "\"Updated from\" labels go stale for the rest of the session",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "`claude` on `devbox` moves from 2.1.290 to 2.1.316, so the row shows \"updated from 2.1.290\". Later it moves to 2.1.330 through a manual update, and the row still says \"updated from 2.1.290\".",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:84` (initial `{}`), `:136` (merged on each run, never removed), `:168-182` (`updatedFrom` and `isUnchanged` derived from it).",
+        "why": "the snapshot is merged on every run and never removed or scoped to the run that created it. Once a row settles, the stored \"before\" version is still compared against the current version.",
+        "fix": "clear a row's entry when the run settles, or when a read sees its version change. Alternatively, store the start version on the run and drop it when the version changes."
+      },
+      {
+        "title": "Rows keep claiming \"updated from X\" for version changes favo did not make",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "After one `P` run, Claude updates itself (as these CLIs do) or is updated from another window; pressing `r` shows a green \"⬢ updated from 2.1.290\" attributed to favo's earlier run — wrong version, wrong author — and the label persists for the rest of the session.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:53,84,136,168-169,181-182`",
+        "why": "`versionsBeforeUpdate` only ever grows, and `isSettled` is defined purely as `before !== undefined && lastUpdate === undefined`, so any later settled read is compared against a snapshot a run made long ago; `closeProviderClis` and `refreshProviderClis` clear nothing.",
+        "fix": "Drop the affected keys from `versionsBeforeUpdate` once a run's summary is produced, or expire a label when a refresh observes a version the run cannot explain."
+      }
+    ]
+  },
+  {
+    "id": "c15",
+    "findings": [
+      "claude-claude-haiku-5-5-high.1.7"
+    ],
+    "representative": {
+      "title": "Each 2-second poll re-runs `--version` for every CLI on every machine, for up to 15 minutes",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "a 10-minute `brew upgrade` on a remote machine takes about 300 polls. Each poll re-runs the version check, `realPath`, and `readHead` for every CLI, which costs an SSH round trip and process spawns each time.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:17-18, 229`; `apps/server/src/modules/providers/services/provider-updates.service.ts:111-130` (`versionOf` calls `installOf`, which runs `--version` at line 127)",
+      "why": "the poll needs only the saved records and their pids, but it goes through the full version read each time.",
+      "fix": "Add a light status read for polling that returns only records and pids, or lengthen the interval with backoff."
+    },
+    "variants": [
+      {
+        "title": "Each 2-second poll re-runs `--version` for every CLI on every machine, for up to 15 minutes",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "a 10-minute `brew upgrade` on a remote machine takes about 300 polls. Each poll re-runs the version check, `realPath`, and `readHead` for every CLI, which costs an SSH round trip and process spawns each time.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:17-18, 229`; `apps/server/src/modules/providers/services/provider-updates.service.ts:111-130` (`versionOf` calls `installOf`, which runs `--version` at line 127)",
+        "why": "the poll needs only the saved records and their pids, but it goes through the full version read each time.",
+        "fix": "Add a light status read for polling that returns only records and pids, or lengthen the interval with backoff."
+      }
+    ]
+  },
+  {
+    "id": "c16",
+    "findings": [
+      "claude-claude-haiku-5-5-high.1.8"
+    ],
+    "representative": {
+      "title": "The confirmation grammar is wrong when two or more machines are behind",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "with devbox and macbook both older, the confirmation reads \"favo on devbox, macbook is older, so it updates first.\"",
+      "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:105`",
+      "why": "the verb is fixed to \"is\" whatever the count is.",
+      "fix": "Use \"are\" when `behind.length > 1`, as the `isOne` branch below already does for the other sentence."
+    },
+    "variants": [
+      {
+        "title": "The confirmation grammar is wrong when two or more machines are behind",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "with devbox and macbook both older, the confirmation reads \"favo on devbox, macbook is older, so it updates first.\"",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:105`",
+        "why": "the verb is fixed to \"is\" whatever the count is.",
+        "fix": "Use \"are\" when `behind.length > 1`, as the `isOne` branch below already does for the other sentence."
+      }
+    ]
+  },
+  {
+    "id": "c17",
+    "findings": [
+      "agy-gemini-4-neon-xhigh.1.11"
+    ],
+    "representative": {
+      "title": "The detached-PID ownership test passes even if the server records its own PID instead of the detached updater's",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "If background update startup stops passing the detached updater's process ID and falls back to the backend process's own ID, remote background updates would falsely report `stopped` as soon as the TUI exits, yet the server test meant to guard that behavior still passes.",
+      "where": "`apps/server/src/modules/system/gateways/scripted.process-runner.ts:21,68-71`, `apps/server/test/support/test-server.ts:19,86`, `apps/server/test/terminal/update.test.ts:187,214-220`",
+      "why": "`createTestServer` sets the server's own PID to `UpdaterPid = 7000`, and `ScriptedProcessRunner` initializes `nextPid = 7_000`, so the first detached PID equals the server's own PID. Adding `FirstPid` (`7_000`) to `server.processes.gone` kills both PIDs simultaneously.",
+      "fix": "Start `ScriptedProcessRunner.nextPid` at a value distinct from `UpdaterPid` (e.g., `8_000`), and assert in `update.test.ts:214-220` that adding `UpdaterPid` to `server.processes.gone` keeps `lastUpdate.state === 'updating'` while adding the detached PID transitions it to `'stopped'`."
+    },
+    "variants": [
+      {
+        "title": "The detached-PID ownership test passes even if the server records its own PID instead of the detached updater's",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "If background update startup stops passing the detached updater's process ID and falls back to the backend process's own ID, remote background updates would falsely report `stopped` as soon as the TUI exits, yet the server test meant to guard that behavior still passes.",
+        "where": "`apps/server/src/modules/system/gateways/scripted.process-runner.ts:21,68-71`, `apps/server/test/support/test-server.ts:19,86`, `apps/server/test/terminal/update.test.ts:187,214-220`",
+        "why": "`createTestServer` sets the server's own PID to `UpdaterPid = 7000`, and `ScriptedProcessRunner` initializes `nextPid = 7_000`, so the first detached PID equals the server's own PID. Adding `FirstPid` (`7_000`) to `server.processes.gone` kills both PIDs simultaneously.",
+        "fix": "Start `ScriptedProcessRunner.nextPid` at a value distinct from `UpdaterPid` (e.g., `8_000`), and assert in `update.test.ts:214-220` that adding `UpdaterPid` to `server.processes.gone` keeps `lastUpdate.state === 'updating'` while adding the detached PID transitions it to `'stopped'`."
+      }
+    ]
+  }
+]

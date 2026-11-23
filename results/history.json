@@ -1,1 +1,518 @@
-[]
+[
+  {
+    "at": "2026-11-24T11:47:19.919Z",
+    "benchmarkVersion": "v1",
+    "changes": 1,
+    "runs": 3,
+    "council": [
+      "claude-claude-opus-5-5-xhigh",
+      "agy-gemini-4-neon-xhigh"
+    ],
+    "scores": [
+      {
+        "contestant": "agy-gemini-4-neon-high",
+        "precision": 1,
+        "recall": 0.875,
+        "f1": 0.9333333333333333
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-high",
+        "precision": 1,
+        "recall": 0.75,
+        "f1": 0.8571428571428571
+      },
+      {
+        "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+        "precision": 1,
+        "recall": 0.375,
+        "f1": 0.5454545454545454
+      }
+    ]
+  },
+  {
+    "at": "2026-11-24T13:23:45.850Z",
+    "benchmarkVersion": "v1",
+    "changes": 1,
+    "runs": 13,
+    "council": [
+      "claude-claude-opus-5-5-xhigh",
+      "agy-gemini-4-neon-xhigh"
+    ],
+    "scores": [
+      {
+        "contestant": "agy-gemini-4-neon-high",
+        "precision": 1,
+        "recall": 0.7777777777777778,
+        "f1": 0.8750000000000001
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-high",
+        "precision": 1,
+        "recall": 0.6666666666666666,
+        "f1": 0.8
+      },
+      {
+        "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+        "precision": 1,
+        "recall": 0.6666666666666666,
+        "f1": 0.8
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-xhigh",
+        "precision": 1,
+        "recall": 0.5925925925925926,
+        "f1": 0.7441860465116279
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-medium",
+        "precision": 1,
+        "recall": 0.5185185185185185,
+        "f1": 0.6829268292682926
+      },
+      {
+        "contestant": "agy-gemini-4-neon-medium",
+        "precision": 1,
+        "recall": 0.4444444444444444,
+        "f1": 0.6153846153846153
+      },
+      {
+        "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+        "precision": 1,
+        "recall": 0.3333333333333333,
+        "f1": 0.5
+      }
+    ]
+  },
+  {
+    "at": "2026-11-24T13:29:01.460Z",
+    "benchmarkVersion": "v1",
+    "changes": 1,
+    "runs": 12,
+    "council": [
+      "claude-claude-opus-5-5-xhigh",
+      "agy-gemini-4-neon-xhigh"
+    ],
+    "scores": [
+      {
+        "contestant": "agy-gemini-4-neon-high",
+        "precision": 1,
+        "recall": 0.7777777777777778,
+        "f1": 0.8750000000000001
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-high",
+        "precision": 1,
+        "recall": 0.6666666666666666,
+        "f1": 0.8
+      },
+      {
+        "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+        "precision": 1,
+        "recall": 0.6666666666666666,
+        "f1": 0.8
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-xhigh",
+        "precision": 1,
+        "recall": 0.5925925925925926,
+        "f1": 0.7441860465116279
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-medium",
+        "precision": 1,
+        "recall": 0.5185185185185185,
+        "f1": 0.6829268292682926
+      },
+      {
+        "contestant": "agy-gemini-4-neon-medium",
+        "precision": 1,
+        "recall": 0.4444444444444444,
+        "f1": 0.6153846153846153
+      },
+      {
+        "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+        "precision": 1,
+        "recall": 0.3333333333333333,
+        "f1": 0.5
+      }
+    ]
+  },
+  {
+    "at": "2026-11-24T13:29:02.523Z",
+    "benchmarkVersion": "v1",
+    "changes": 1,
+    "runs": 11,
+    "council": [
+      "claude-claude-opus-5-5-xhigh",
+      "agy-gemini-4-neon-xhigh"
+    ],
+    "scores": [
+      {
+        "contestant": "agy-gemini-4-neon-high",
+        "precision": 1,
+        "recall": 0.7777777777777778,
+        "f1": 0.8750000000000001
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-high",
+        "precision": 1,
+        "recall": 0.6666666666666666,
+        "f1": 0.8
+      },
+      {
+        "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+        "precision": 1,
+        "recall": 0.6666666666666666,
+        "f1": 0.8
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-xhigh",
+        "precision": 1,
+        "recall": 0.5925925925925926,
+        "f1": 0.7441860465116279
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-medium",
+        "precision": 1,
+        "recall": 0.5185185185185185,
+        "f1": 0.6829268292682926
+      },
+      {
+        "contestant": "agy-gemini-4-neon-medium",
+        "precision": 1,
+        "recall": 0.4444444444444444,
+        "f1": 0.6153846153846153
+      },
+      {
+        "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+        "precision": 1,
+        "recall": 0.3333333333333333,
+        "f1": 0.5
+      }
+    ]
+  },
+  {
+    "at": "2026-11-24T13:29:05.733Z",
+    "benchmarkVersion": "v1",
+    "changes": 1,
+    "runs": 10,
+    "council": [
+      "claude-claude-opus-5-5-xhigh",
+      "agy-gemini-4-neon-xhigh"
+    ],
+    "scores": [
+      {
+        "contestant": "agy-gemini-4-neon-high",
+        "precision": 1,
+        "recall": 0.7777777777777778,
+        "f1": 0.8750000000000001
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-high",
+        "precision": 1,
+        "recall": 0.6666666666666666,
+        "f1": 0.8
+      },
+      {
+        "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+        "precision": 1,
+        "recall": 0.6666666666666666,
+        "f1": 0.8
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-xhigh",
+        "precision": 1,
+        "recall": 0.5925925925925926,
+        "f1": 0.7441860465116279
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-medium",
+        "precision": 1,
+        "recall": 0.5555555555555556,
+        "f1": 0.7142857142857143
+      },
+      {
+        "contestant": "agy-gemini-4-neon-medium",
+        "precision": 1,
+        "recall": 0.4444444444444444,
+        "f1": 0.6153846153846153
+      },
+      {
+        "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+        "precision": 1,
+        "recall": 0.3333333333333333,
+        "f1": 0.5
+      }
+    ]
+  },
+  {
+    "at": "2026-11-24T13:29:06.414Z",
+    "benchmarkVersion": "v1",
+    "changes": 1,
+    "runs": 9,
+    "council": [
+      "claude-claude-opus-5-5-xhigh",
+      "agy-gemini-4-neon-xhigh"
+    ],
+    "scores": [
+      {
+        "contestant": "agy-gemini-4-neon-high",
+        "precision": 1,
+        "recall": 0.7777777777777778,
+        "f1": 0.8750000000000001
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-high",
+        "precision": 1,
+        "recall": 0.6666666666666666,
+        "f1": 0.8
+      },
+      {
+        "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+        "precision": 1,
+        "recall": 0.6666666666666666,
+        "f1": 0.8
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-xhigh",
+        "precision": 1,
+        "recall": 0.5925925925925926,
+        "f1": 0.7441860465116279
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-medium",
+        "precision": 1,
+        "recall": 0.5555555555555556,
+        "f1": 0.7142857142857143
+      },
+      {
+        "contestant": "agy-gemini-4-neon-medium",
+        "precision": 1,
+        "recall": 0.4444444444444444,
+        "f1": 0.6153846153846153
+      },
+      {
+        "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+        "precision": 1,
+        "recall": 0.3333333333333333,
+        "f1": 0.5
+      }
+    ]
+  },
+  {
+    "at": "2026-11-24T13:29:08.556Z",
+    "benchmarkVersion": "v1",
+    "changes": 1,
+    "runs": 8,
+    "council": [
+      "claude-claude-opus-5-5-xhigh",
+      "agy-gemini-4-neon-xhigh"
+    ],
+    "scores": [
+      {
+        "contestant": "agy-gemini-4-neon-high",
+        "precision": 1,
+        "recall": 0.875,
+        "f1": 0.9333333333333333
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-high",
+        "precision": 1,
+        "recall": 0.75,
+        "f1": 0.8571428571428571
+      },
+      {
+        "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+        "precision": 1,
+        "recall": 0.75,
+        "f1": 0.8571428571428571
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-medium",
+        "precision": 1,
+        "recall": 0.625,
+        "f1": 0.7692307692307693
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-xhigh",
+        "precision": 1,
+        "recall": 0.625,
+        "f1": 0.7692307692307693
+      },
+      {
+        "contestant": "agy-gemini-4-neon-medium",
+        "precision": 1,
+        "recall": 0.5,
+        "f1": 0.6666666666666666
+      },
+      {
+        "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+        "precision": 1,
+        "recall": 0.375,
+        "f1": 0.5454545454545454
+      }
+    ]
+  },
+  {
+    "at": "2026-11-24T13:29:10.111Z",
+    "benchmarkVersion": "v1",
+    "changes": 1,
+    "runs": 7,
+    "council": [
+      "claude-claude-opus-5-5-xhigh",
+      "agy-gemini-4-neon-xhigh"
+    ],
+    "scores": [
+      {
+        "contestant": "agy-gemini-4-neon-high",
+        "precision": 1,
+        "recall": 0.875,
+        "f1": 0.9333333333333333
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-high",
+        "precision": 1,
+        "recall": 0.75,
+        "f1": 0.8571428571428571
+      },
+      {
+        "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+        "precision": 1,
+        "recall": 0.75,
+        "f1": 0.8571428571428571
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-medium",
+        "precision": 1,
+        "recall": 0.625,
+        "f1": 0.7692307692307693
+      },
+      {
+        "contestant": "agy-gemini-4-neon-medium",
+        "precision": 1,
+        "recall": 0.5,
+        "f1": 0.6666666666666666
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-xhigh",
+        "precision": 1,
+        "recall": 0.5,
+        "f1": 0.6666666666666666
+      },
+      {
+        "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+        "precision": 1,
+        "recall": 0.375,
+        "f1": 0.5454545454545454
+      }
+    ]
+  },
+  {
+    "at": "2026-11-24T19:21:53.430Z",
+    "benchmarkVersion": "v1",
+    "changes": 1,
+    "runs": 16,
+    "council": [
+      "claude-claude-opus-5-5-xhigh",
+      "agy-gemini-4-neon-xhigh"
+    ],
+    "scores": [
+      {
+        "contestant": "agy-gemini-4-neon-high",
+        "precision": 1,
+        "recall": 0.875,
+        "f1": 0.9333333333333333
+      },
+      {
+        "contestant": "agy-gemini-4-neon-xhigh",
+        "precision": 1,
+        "recall": 0.75,
+        "f1": 0.8571428571428571
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-high",
+        "precision": 1,
+        "recall": 0.75,
+        "f1": 0.8571428571428571
+      },
+      {
+        "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+        "precision": 1,
+        "recall": 0.75,
+        "f1": 0.8571428571428571
+      },
+      {
+        "contestant": "agy-gemini-4-argon-high",
+        "precision": 1,
+        "recall": 0.625,
+        "f1": 0.7692307692307693
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-medium",
+        "precision": 1,
+        "recall": 0.625,
+        "f1": 0.7692307692307693
+      },
+      {
+        "contestant": "claude-claude-sonnet-5-5-high",
+        "precision": 1,
+        "recall": 0.625,
+        "f1": 0.7692307692307693
+      },
+      {
+        "contestant": "claude-claude-sonnet-5-5-xhigh",
+        "precision": 1,
+        "recall": 0.625,
+        "f1": 0.7692307692307693
+      },
+      {
+        "contestant": "agy-gemini-4-neon-medium",
+        "precision": 1,
+        "recall": 0.5,
+        "f1": 0.6666666666666666
+      },
+      {
+        "contestant": "claude-claude-opus-5-5-xhigh",
+        "precision": 1,
+        "recall": 0.5,
+        "f1": 0.6666666666666666
+      },
+      {
+        "contestant": "claude-claude-haiku-5-5-high",
+        "precision": 0.6666666666666666,
+        "recall": 0.5,
+        "f1": 0.5714285714285715
+      },
+      {
+        "contestant": "opencode-zai-coding-plan-glm-5.3-flash-high",
+        "precision": 1,
+        "recall": 0.375,
+        "f1": 0.5454545454545454
+      },
+      {
+        "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+        "precision": 1,
+        "recall": 0.375,
+        "f1": 0.5454545454545454
+      },
+      {
+        "contestant": "claude-claude-haiku-5-5-xhigh",
+        "precision": 0.75,
+        "recall": 0.375,
+        "f1": 0.5
+      },
+      {
+        "contestant": "claude-claude-haiku-5-5-medium",
+        "precision": 1,
+        "recall": 0.25,
+        "f1": 0.4
+      },
+      {
+        "contestant": "claude-claude-sonnet-5-5-medium",
+        "precision": 1,
+        "recall": 0.125,
+        "f1": 0.2222222222222222
+      }
+    ]
+  }
+]

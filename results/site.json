@@ -1,6 +1,6 @@
 {
   "benchmarkVersion": "v1",
-  "generatedAt": "2026-11-23T01:06:45.570Z",
+  "generatedAt": "2026-11-25T01:30:25.305Z",
   "council": [
     "claude-claude-opus-5-5-xhigh",
     "agy-gemini-4-neon-xhigh"
@@ -17,25 +17,2479 @@
       "harness": "agy",
       "model": "gemini-4-neon",
       "effort": "xhigh"
+    },
+    {
+      "slug": "claude-claude-sonnet-5-5-xhigh",
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "xhigh"
+    },
+    {
+      "slug": "claude-claude-haiku-5-5-xhigh",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "effort": "xhigh"
+    },
+    {
+      "slug": "opencode-zai-coding-plan-glm-5.3-flash-max",
+      "harness": "opencode",
+      "model": "zai-coding-plan/glm-5.3-flash",
+      "effort": "max"
+    },
+    {
+      "slug": "agy-gemini-4-argon-high",
+      "harness": "agy",
+      "model": "gemini-4-argon",
+      "effort": "high"
+    },
+    {
+      "slug": "claude-claude-sonnet-5-5-high",
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "high"
+    },
+    {
+      "slug": "agy-gemini-4-neon-high",
+      "harness": "agy",
+      "model": "gemini-4-neon",
+      "effort": "high"
+    },
+    {
+      "slug": "opencode-zai-coding-plan-glm-5.3-max",
+      "harness": "opencode",
+      "model": "zai-coding-plan/glm-5.3",
+      "effort": "max"
+    },
+    {
+      "slug": "claude-claude-haiku-5-5-medium",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "effort": "medium"
+    },
+    {
+      "slug": "claude-claude-opus-5-5-medium",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "effort": "medium"
+    },
+    {
+      "slug": "claude-claude-opus-5-5-high",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "effort": "high"
+    },
+    {
+      "slug": "claude-claude-haiku-5-5-high",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "effort": "high"
+    },
+    {
+      "slug": "claude-claude-sonnet-5-5-medium",
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "medium"
+    },
+    {
+      "slug": "opencode-zai-coding-plan-glm-5.3-flash-high",
+      "harness": "opencode",
+      "model": "zai-coding-plan/glm-5.3-flash",
+      "effort": "high"
+    },
+    {
+      "slug": "opencode-zai-coding-plan-glm-5.3-high",
+      "harness": "opencode",
+      "model": "zai-coding-plan/glm-5.3",
+      "effort": "high"
+    },
+    {
+      "slug": "agy-gemini-4-neon-medium",
+      "harness": "agy",
+      "model": "gemini-4-neon",
+      "effort": "medium"
     }
   ],
-  "problems": 0,
-  "scores": [],
-  "history": [],
-  "changes": [],
+  "problems": 17,
+  "unanimous": 0.5882352941176471,
+  "scores": [
+    {
+      "contestant": "agy-gemini-4-neon-high",
+      "harness": "agy",
+      "model": "gemini-4-neon",
+      "effort": "high",
+      "changes": 1,
+      "runs": 1,
+      "issues": 12,
+      "confirmed": 7,
+      "later": 0,
+      "rejected": 0,
+      "unsure": 5,
+      "precision": 1,
+      "recall": 0.875,
+      "f1": 0.9333333333333333,
+      "minutesPerRun": 13.698433333333334,
+      "inputTokensPerRun": 178505,
+      "outputTokensPerRun": 58899,
+      "thinkingTokensPerRun": 20118,
+      "cacheReadTokensPerRun": 884361,
+      "totalTokensPerRun": 1121765,
+      "costUsdPerRun": 1.550838,
+      "costBasis": "estimated",
+      "totalCostUsd": 1.550838,
+      "totalDurationMs": 821906
+    },
+    {
+      "contestant": "agy-gemini-4-neon-xhigh",
+      "harness": "agy",
+      "model": "gemini-4-neon",
+      "effort": "xhigh",
+      "changes": 1,
+      "runs": 1,
+      "issues": 11,
+      "confirmed": 6,
+      "later": 0,
+      "rejected": 0,
+      "unsure": 5,
+      "precision": 1,
+      "recall": 0.75,
+      "f1": 0.8571428571428571,
+      "minutesPerRun": 21.101583333333334,
+      "inputTokensPerRun": 657920,
+      "outputTokensPerRun": 80761,
+      "thinkingTokensPerRun": 29378,
+      "cacheReadTokensPerRun": 2037468,
+      "totalTokensPerRun": 2776149,
+      "costUsdPerRun": 3.365582,
+      "costBasis": "estimated",
+      "totalCostUsd": 3.365582,
+      "totalDurationMs": 1266095
+    },
+    {
+      "contestant": "claude-claude-opus-5-5-high",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "changes": 1,
+      "runs": 1,
+      "issues": 6,
+      "confirmed": 6,
+      "later": 0,
+      "rejected": 0,
+      "unsure": 0,
+      "precision": 1,
+      "recall": 0.75,
+      "f1": 0.8571428571428571,
+      "minutesPerRun": 9.438533333333334,
+      "inputTokensPerRun": 242,
+      "outputTokensPerRun": 109745,
+      "thinkingTokensPerRun": 56728,
+      "cacheReadTokensPerRun": 8284651,
+      "totalTokensPerRun": 8828507,
+      "costUsdPerRun": 6.286140199999997,
+      "costBasis": "reported",
+      "totalCostUsd": 6.286140199999997,
+      "totalDurationMs": 566312
+    },
+    {
+      "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+      "harness": "opencode",
+      "model": "zai-coding-plan/glm-5.3",
+      "effort": "max",
+      "changes": 1,
+      "runs": 1,
+      "issues": 7,
+      "confirmed": 6,
+      "later": 0,
+      "rejected": 0,
+      "unsure": 1,
+      "precision": 1,
+      "recall": 0.75,
+      "f1": 0.8571428571428571,
+      "minutesPerRun": 20.21945,
+      "inputTokensPerRun": 149492,
+      "outputTokensPerRun": 61657,
+      "thinkingTokensPerRun": 46692,
+      "cacheReadTokensPerRun": 3331840,
+      "totalTokensPerRun": 3542989,
+      "costUsdPerRun": 0,
+      "costBasis": "reported",
+      "totalCostUsd": 0,
+      "totalDurationMs": 1213167
+    },
+    {
+      "contestant": "agy-gemini-4-argon-high",
+      "harness": "agy",
+      "model": "gemini-4-argon",
+      "effort": "high",
+      "changes": 1,
+      "runs": 1,
+      "issues": 7,
+      "confirmed": 5,
+      "later": 0,
+      "rejected": 0,
+      "unsure": 2,
+      "precision": 1,
+      "recall": 0.625,
+      "f1": 0.7692307692307693,
+      "minutesPerRun": 14.222133333333334,
+      "inputTokensPerRun": 254227,
+      "outputTokensPerRun": 36847,
+      "thinkingTokensPerRun": 10255,
+      "cacheReadTokensPerRun": 813432,
+      "totalTokensPerRun": 1104506,
+      "costUsdPerRun": 0.787933,
+      "costBasis": "estimated",
+      "totalCostUsd": 0.787933,
+      "totalDurationMs": 853328
+    },
+    {
+      "contestant": "claude-claude-opus-5-5-medium",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "effort": "medium",
+      "changes": 1,
+      "runs": 1,
+      "issues": 5,
+      "confirmed": 5,
+      "later": 0,
+      "rejected": 0,
+      "unsure": 0,
+      "precision": 1,
+      "recall": 0.625,
+      "f1": 0.7692307692307693,
+      "minutesPerRun": 6.915916666666667,
+      "inputTokensPerRun": 194,
+      "outputTokensPerRun": 77187,
+      "thinkingTokensPerRun": 34571,
+      "cacheReadTokensPerRun": 5016595,
+      "totalTokensPerRun": 5428307,
+      "costUsdPerRun": 4.415042,
+      "costBasis": "reported",
+      "totalCostUsd": 4.415042,
+      "totalDurationMs": 414955
+    },
+    {
+      "contestant": "claude-claude-sonnet-5-5-high",
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "high",
+      "changes": 1,
+      "runs": 1,
+      "issues": 5,
+      "confirmed": 5,
+      "later": 0,
+      "rejected": 0,
+      "unsure": 0,
+      "precision": 1,
+      "recall": 0.625,
+      "f1": 0.7692307692307693,
+      "minutesPerRun": 4.235316666666667,
+      "inputTokensPerRun": 158,
+      "outputTokensPerRun": 60965,
+      "thinkingTokensPerRun": 26656,
+      "cacheReadTokensPerRun": 3632659,
+      "totalTokensPerRun": 3978215,
+      "costUsdPerRun": 1.7778739000000003,
+      "costBasis": "reported",
+      "totalCostUsd": 1.7778739000000003,
+      "totalDurationMs": 254119
+    },
+    {
+      "contestant": "claude-claude-sonnet-5-5-xhigh",
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "xhigh",
+      "changes": 1,
+      "runs": 1,
+      "issues": 5,
+      "confirmed": 5,
+      "later": 0,
+      "rejected": 0,
+      "unsure": 0,
+      "precision": 1,
+      "recall": 0.625,
+      "f1": 0.7692307692307693,
+      "minutesPerRun": 15.338633333333334,
+      "inputTokensPerRun": 364,
+      "outputTokensPerRun": 250974,
+      "thinkingTokensPerRun": 164017,
+      "cacheReadTokensPerRun": 20985622,
+      "totalTokensPerRun": 21984136,
+      "costUsdPerRun": 6.711981200000005,
+      "costBasis": "reported",
+      "totalCostUsd": 6.711981200000005,
+      "totalDurationMs": 920318
+    },
+    {
+      "contestant": "agy-gemini-4-neon-medium",
+      "harness": "agy",
+      "model": "gemini-4-neon",
+      "effort": "medium",
+      "changes": 1,
+      "runs": 1,
+      "issues": 4,
+      "confirmed": 4,
+      "later": 0,
+      "rejected": 0,
+      "unsure": 0,
+      "precision": 1,
+      "recall": 0.5,
+      "f1": 0.6666666666666666,
+      "minutesPerRun": 7.760766666666667,
+      "inputTokensPerRun": 112440,
+      "outputTokensPerRun": 24787,
+      "thinkingTokensPerRun": 7262,
+      "cacheReadTokensPerRun": 342995,
+      "totalTokensPerRun": 480222,
+      "costUsdPerRun": 0.738654,
+      "costBasis": "estimated",
+      "totalCostUsd": 0.738654,
+      "totalDurationMs": 465646
+    },
+    {
+      "contestant": "claude-claude-opus-5-5-xhigh",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "effort": "xhigh",
+      "changes": 1,
+      "runs": 1,
+      "issues": 4,
+      "confirmed": 4,
+      "later": 0,
+      "rejected": 0,
+      "unsure": 0,
+      "precision": 1,
+      "recall": 0.5,
+      "f1": 0.6666666666666666,
+      "minutesPerRun": 15.9553,
+      "inputTokensPerRun": 396,
+      "outputTokensPerRun": 222864,
+      "thinkingTokensPerRun": 142435,
+      "cacheReadTokensPerRun": 19723306,
+      "totalTokensPerRun": 20628925,
+      "costUsdPerRun": 12.213348199999997,
+      "costBasis": "reported",
+      "totalCostUsd": 12.213348199999997,
+      "totalDurationMs": 957318
+    },
+    {
+      "contestant": "claude-claude-haiku-5-5-high",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "effort": "high",
+      "changes": 1,
+      "runs": 1,
+      "issues": 8,
+      "confirmed": 4,
+      "later": 1,
+      "rejected": 1,
+      "unsure": 2,
+      "precision": 0.6666666666666666,
+      "recall": 0.5,
+      "f1": 0.5714285714285715,
+      "minutesPerRun": 8.492233333333333,
+      "inputTokensPerRun": 204,
+      "outputTokensPerRun": 226034,
+      "thinkingTokensPerRun": 166980,
+      "cacheReadTokensPerRun": 7717643,
+      "totalTokensPerRun": 8449078,
+      "costUsdPerRun": 0.7293288250000001,
+      "costBasis": "reported",
+      "totalCostUsd": 0.7293288250000001,
+      "totalDurationMs": 509534
+    },
+    {
+      "contestant": "opencode-zai-coding-plan-glm-5.3-flash-high",
+      "harness": "opencode",
+      "model": "zai-coding-plan/glm-5.3-flash",
+      "effort": "high",
+      "changes": 1,
+      "runs": 1,
+      "issues": 5,
+      "confirmed": 3,
+      "later": 0,
+      "rejected": 0,
+      "unsure": 2,
+      "precision": 1,
+      "recall": 0.375,
+      "f1": 0.5454545454545454,
+      "minutesPerRun": 17.7537,
+      "inputTokensPerRun": 120825,
+      "outputTokensPerRun": 34093,
+      "thinkingTokensPerRun": 23592,
+      "cacheReadTokensPerRun": 1444608,
+      "totalTokensPerRun": 1599526,
+      "costUsdPerRun": 0,
+      "costBasis": "reported",
+      "totalCostUsd": 0,
+      "totalDurationMs": 1065222
+    },
+    {
+      "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+      "harness": "opencode",
+      "model": "zai-coding-plan/glm-5.3-flash",
+      "effort": "max",
+      "changes": 1,
+      "runs": 1,
+      "issues": 5,
+      "confirmed": 3,
+      "later": 0,
+      "rejected": 0,
+      "unsure": 2,
+      "precision": 1,
+      "recall": 0.375,
+      "f1": 0.5454545454545454,
+      "minutesPerRun": 20.882383333333333,
+      "inputTokensPerRun": 110149,
+      "outputTokensPerRun": 41768,
+      "thinkingTokensPerRun": 30210,
+      "cacheReadTokensPerRun": 1622208,
+      "totalTokensPerRun": 1774125,
+      "costUsdPerRun": 0,
+      "costBasis": "reported",
+      "totalCostUsd": 0,
+      "totalDurationMs": 1252943
+    },
+    {
+      "contestant": "claude-claude-haiku-5-5-xhigh",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "effort": "xhigh",
+      "changes": 1,
+      "runs": 1,
+      "issues": 5,
+      "confirmed": 3,
+      "later": 0,
+      "rejected": 0,
+      "unsure": 1,
+      "precision": 0.75,
+      "recall": 0.375,
+      "f1": 0.5,
+      "minutesPerRun": 13.910883333333333,
+      "inputTokensPerRun": 192,
+      "outputTokensPerRun": 390171,
+      "thinkingTokensPerRun": 326292,
+      "cacheReadTokensPerRun": 10028959,
+      "totalTokensPerRun": 11152609,
+      "costUsdPerRun": 1.4821805550000005,
+      "costBasis": "reported",
+      "totalCostUsd": 1.4821805550000005,
+      "totalDurationMs": 834653
+    },
+    {
+      "contestant": "claude-claude-haiku-5-5-medium",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "effort": "medium",
+      "changes": 1,
+      "runs": 1,
+      "issues": 4,
+      "confirmed": 2,
+      "later": 0,
+      "rejected": 0,
+      "unsure": 2,
+      "precision": 1,
+      "recall": 0.25,
+      "f1": 0.4,
+      "minutesPerRun": 6.456416666666667,
+      "inputTokensPerRun": 152,
+      "outputTokensPerRun": 153208,
+      "thinkingTokensPerRun": 105920,
+      "cacheReadTokensPerRun": 4424169,
+      "totalTokensPerRun": 4999373,
+      "costUsdPerRun": 0.37456795,
+      "costBasis": "reported",
+      "totalCostUsd": 0.37456795,
+      "totalDurationMs": 387385
+    },
+    {
+      "contestant": "claude-claude-sonnet-5-5-medium",
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "medium",
+      "changes": 1,
+      "runs": 1,
+      "issues": 2,
+      "confirmed": 1,
+      "later": 0,
+      "rejected": 0,
+      "unsure": 1,
+      "precision": 1,
+      "recall": 0.125,
+      "f1": 0.2222222222222222,
+      "minutesPerRun": 2.236,
+      "inputTokensPerRun": 82,
+      "outputTokensPerRun": 28068,
+      "thinkingTokensPerRun": 7406,
+      "cacheReadTokensPerRun": 1174120,
+      "totalTokensPerRun": 1375455,
+      "costUsdPerRun": 0.8955595,
+      "costBasis": "reported",
+      "totalCostUsd": 0.8955595,
+      "totalDurationMs": 134160
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-11-24T11:47:19.919Z",
+      "benchmarkVersion": "v1",
+      "changes": 1,
+      "runs": 3,
+      "council": [
+        "claude-claude-opus-5-5-xhigh",
+        "agy-gemini-4-neon-xhigh"
+      ],
+      "scores": [
+        {
+          "contestant": "agy-gemini-4-neon-high",
+          "precision": 1,
+          "recall": 0.875,
+          "f1": 0.9333333333333333
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-high",
+          "precision": 1,
+          "recall": 0.75,
+          "f1": 0.8571428571428571
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+          "precision": 1,
+          "recall": 0.375,
+          "f1": 0.5454545454545454
+        }
+      ]
+    },
+    {
+      "at": "2026-11-24T13:23:45.850Z",
+      "benchmarkVersion": "v1",
+      "changes": 1,
+      "runs": 13,
+      "council": [
+        "claude-claude-opus-5-5-xhigh",
+        "agy-gemini-4-neon-xhigh"
+      ],
+      "scores": [
+        {
+          "contestant": "agy-gemini-4-neon-high",
+          "precision": 1,
+          "recall": 0.7777777777777778,
+          "f1": 0.8750000000000001
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-high",
+          "precision": 1,
+          "recall": 0.6666666666666666,
+          "f1": 0.8
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+          "precision": 1,
+          "recall": 0.6666666666666666,
+          "f1": 0.8
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-xhigh",
+          "precision": 1,
+          "recall": 0.5925925925925926,
+          "f1": 0.7441860465116279
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-medium",
+          "precision": 1,
+          "recall": 0.5185185185185185,
+          "f1": 0.6829268292682926
+        },
+        {
+          "contestant": "agy-gemini-4-neon-medium",
+          "precision": 1,
+          "recall": 0.4444444444444444,
+          "f1": 0.6153846153846153
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+          "precision": 1,
+          "recall": 0.3333333333333333,
+          "f1": 0.5
+        }
+      ]
+    },
+    {
+      "at": "2026-11-24T13:29:01.460Z",
+      "benchmarkVersion": "v1",
+      "changes": 1,
+      "runs": 12,
+      "council": [
+        "claude-claude-opus-5-5-xhigh",
+        "agy-gemini-4-neon-xhigh"
+      ],
+      "scores": [
+        {
+          "contestant": "agy-gemini-4-neon-high",
+          "precision": 1,
+          "recall": 0.7777777777777778,
+          "f1": 0.8750000000000001
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-high",
+          "precision": 1,
+          "recall": 0.6666666666666666,
+          "f1": 0.8
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+          "precision": 1,
+          "recall": 0.6666666666666666,
+          "f1": 0.8
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-xhigh",
+          "precision": 1,
+          "recall": 0.5925925925925926,
+          "f1": 0.7441860465116279
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-medium",
+          "precision": 1,
+          "recall": 0.5185185185185185,
+          "f1": 0.6829268292682926
+        },
+        {
+          "contestant": "agy-gemini-4-neon-medium",
+          "precision": 1,
+          "recall": 0.4444444444444444,
+          "f1": 0.6153846153846153
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+          "precision": 1,
+          "recall": 0.3333333333333333,
+          "f1": 0.5
+        }
+      ]
+    },
+    {
+      "at": "2026-11-24T13:29:02.523Z",
+      "benchmarkVersion": "v1",
+      "changes": 1,
+      "runs": 11,
+      "council": [
+        "claude-claude-opus-5-5-xhigh",
+        "agy-gemini-4-neon-xhigh"
+      ],
+      "scores": [
+        {
+          "contestant": "agy-gemini-4-neon-high",
+          "precision": 1,
+          "recall": 0.7777777777777778,
+          "f1": 0.8750000000000001
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-high",
+          "precision": 1,
+          "recall": 0.6666666666666666,
+          "f1": 0.8
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+          "precision": 1,
+          "recall": 0.6666666666666666,
+          "f1": 0.8
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-xhigh",
+          "precision": 1,
+          "recall": 0.5925925925925926,
+          "f1": 0.7441860465116279
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-medium",
+          "precision": 1,
+          "recall": 0.5185185185185185,
+          "f1": 0.6829268292682926
+        },
+        {
+          "contestant": "agy-gemini-4-neon-medium",
+          "precision": 1,
+          "recall": 0.4444444444444444,
+          "f1": 0.6153846153846153
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+          "precision": 1,
+          "recall": 0.3333333333333333,
+          "f1": 0.5
+        }
+      ]
+    },
+    {
+      "at": "2026-11-24T13:29:05.733Z",
+      "benchmarkVersion": "v1",
+      "changes": 1,
+      "runs": 10,
+      "council": [
+        "claude-claude-opus-5-5-xhigh",
+        "agy-gemini-4-neon-xhigh"
+      ],
+      "scores": [
+        {
+          "contestant": "agy-gemini-4-neon-high",
+          "precision": 1,
+          "recall": 0.7777777777777778,
+          "f1": 0.8750000000000001
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-high",
+          "precision": 1,
+          "recall": 0.6666666666666666,
+          "f1": 0.8
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+          "precision": 1,
+          "recall": 0.6666666666666666,
+          "f1": 0.8
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-xhigh",
+          "precision": 1,
+          "recall": 0.5925925925925926,
+          "f1": 0.7441860465116279
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-medium",
+          "precision": 1,
+          "recall": 0.5555555555555556,
+          "f1": 0.7142857142857143
+        },
+        {
+          "contestant": "agy-gemini-4-neon-medium",
+          "precision": 1,
+          "recall": 0.4444444444444444,
+          "f1": 0.6153846153846153
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+          "precision": 1,
+          "recall": 0.3333333333333333,
+          "f1": 0.5
+        }
+      ]
+    },
+    {
+      "at": "2026-11-24T13:29:06.414Z",
+      "benchmarkVersion": "v1",
+      "changes": 1,
+      "runs": 9,
+      "council": [
+        "claude-claude-opus-5-5-xhigh",
+        "agy-gemini-4-neon-xhigh"
+      ],
+      "scores": [
+        {
+          "contestant": "agy-gemini-4-neon-high",
+          "precision": 1,
+          "recall": 0.7777777777777778,
+          "f1": 0.8750000000000001
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-high",
+          "precision": 1,
+          "recall": 0.6666666666666666,
+          "f1": 0.8
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+          "precision": 1,
+          "recall": 0.6666666666666666,
+          "f1": 0.8
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-xhigh",
+          "precision": 1,
+          "recall": 0.5925925925925926,
+          "f1": 0.7441860465116279
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-medium",
+          "precision": 1,
+          "recall": 0.5555555555555556,
+          "f1": 0.7142857142857143
+        },
+        {
+          "contestant": "agy-gemini-4-neon-medium",
+          "precision": 1,
+          "recall": 0.4444444444444444,
+          "f1": 0.6153846153846153
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+          "precision": 1,
+          "recall": 0.3333333333333333,
+          "f1": 0.5
+        }
+      ]
+    },
+    {
+      "at": "2026-11-24T13:29:08.556Z",
+      "benchmarkVersion": "v1",
+      "changes": 1,
+      "runs": 8,
+      "council": [
+        "claude-claude-opus-5-5-xhigh",
+        "agy-gemini-4-neon-xhigh"
+      ],
+      "scores": [
+        {
+          "contestant": "agy-gemini-4-neon-high",
+          "precision": 1,
+          "recall": 0.875,
+          "f1": 0.9333333333333333
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-high",
+          "precision": 1,
+          "recall": 0.75,
+          "f1": 0.8571428571428571
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+          "precision": 1,
+          "recall": 0.75,
+          "f1": 0.8571428571428571
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-medium",
+          "precision": 1,
+          "recall": 0.625,
+          "f1": 0.7692307692307693
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-xhigh",
+          "precision": 1,
+          "recall": 0.625,
+          "f1": 0.7692307692307693
+        },
+        {
+          "contestant": "agy-gemini-4-neon-medium",
+          "precision": 1,
+          "recall": 0.5,
+          "f1": 0.6666666666666666
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+          "precision": 1,
+          "recall": 0.375,
+          "f1": 0.5454545454545454
+        }
+      ]
+    },
+    {
+      "at": "2026-11-24T13:29:10.111Z",
+      "benchmarkVersion": "v1",
+      "changes": 1,
+      "runs": 7,
+      "council": [
+        "claude-claude-opus-5-5-xhigh",
+        "agy-gemini-4-neon-xhigh"
+      ],
+      "scores": [
+        {
+          "contestant": "agy-gemini-4-neon-high",
+          "precision": 1,
+          "recall": 0.875,
+          "f1": 0.9333333333333333
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-high",
+          "precision": 1,
+          "recall": 0.75,
+          "f1": 0.8571428571428571
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+          "precision": 1,
+          "recall": 0.75,
+          "f1": 0.8571428571428571
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-medium",
+          "precision": 1,
+          "recall": 0.625,
+          "f1": 0.7692307692307693
+        },
+        {
+          "contestant": "agy-gemini-4-neon-medium",
+          "precision": 1,
+          "recall": 0.5,
+          "f1": 0.6666666666666666
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-xhigh",
+          "precision": 1,
+          "recall": 0.5,
+          "f1": 0.6666666666666666
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+          "precision": 1,
+          "recall": 0.375,
+          "f1": 0.5454545454545454
+        }
+      ]
+    },
+    {
+      "at": "2026-11-24T19:21:53.430Z",
+      "benchmarkVersion": "v1",
+      "changes": 1,
+      "runs": 16,
+      "council": [
+        "claude-claude-opus-5-5-xhigh",
+        "agy-gemini-4-neon-xhigh"
+      ],
+      "scores": [
+        {
+          "contestant": "agy-gemini-4-neon-high",
+          "precision": 1,
+          "recall": 0.875,
+          "f1": 0.9333333333333333
+        },
+        {
+          "contestant": "agy-gemini-4-neon-xhigh",
+          "precision": 1,
+          "recall": 0.75,
+          "f1": 0.8571428571428571
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-high",
+          "precision": 1,
+          "recall": 0.75,
+          "f1": 0.8571428571428571
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+          "precision": 1,
+          "recall": 0.75,
+          "f1": 0.8571428571428571
+        },
+        {
+          "contestant": "agy-gemini-4-argon-high",
+          "precision": 1,
+          "recall": 0.625,
+          "f1": 0.7692307692307693
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-medium",
+          "precision": 1,
+          "recall": 0.625,
+          "f1": 0.7692307692307693
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-high",
+          "precision": 1,
+          "recall": 0.625,
+          "f1": 0.7692307692307693
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-xhigh",
+          "precision": 1,
+          "recall": 0.625,
+          "f1": 0.7692307692307693
+        },
+        {
+          "contestant": "agy-gemini-4-neon-medium",
+          "precision": 1,
+          "recall": 0.5,
+          "f1": 0.6666666666666666
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-xhigh",
+          "precision": 1,
+          "recall": 0.5,
+          "f1": 0.6666666666666666
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-high",
+          "precision": 0.6666666666666666,
+          "recall": 0.5,
+          "f1": 0.5714285714285715
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-high",
+          "precision": 1,
+          "recall": 0.375,
+          "f1": 0.5454545454545454
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+          "precision": 1,
+          "recall": 0.375,
+          "f1": 0.5454545454545454
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-xhigh",
+          "precision": 0.75,
+          "recall": 0.375,
+          "f1": 0.5
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-medium",
+          "precision": 1,
+          "recall": 0.25,
+          "f1": 0.4
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-medium",
+          "precision": 1,
+          "recall": 0.125,
+          "f1": 0.2222222222222222
+        }
+      ]
+    }
+  ],
+  "changes": [
+    {
+      "id": "favo-cli-33",
+      "repo": "irwinarruda/favo-cli",
+      "number": 33,
+      "title": "feat: update every provider CLI from the comb, in the background",
+      "url": "https://github.com/irwinarruda/favo-cli/pull/33",
+      "additions": 816,
+      "deletions": 169,
+      "problems": [
+        {
+          "id": "c1",
+          "title": "A poll that lands while the installer has the binary unlinked ends the whole run as a false success and invites a second, concurrent background update",
+          "severity": "High",
+          "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:56-59,111-130` (`versionOf` returns `undefined` when `binaryOf`'s `which` finds nothing, and `versions()` drops it — there is no fallback to the saved `updating` record, so the PR's claim that `listVersions` \"keeps listing it even if its binary is gone for a moment\" is not implemented anywhere); `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-244` (the poll loop exits as soon as `_isUpdatingOn` sees no updating row).",
+          "scenario": "Press `P` with two CLIs installed. The detached favo updates them one by one; when it reaches the second, `brew upgrade`/`npm i -g` unlinks the binary for a moment. If the client's 2-second version poll lands in that window, the CLI's row disappears from `updates.listVersions`, no row is `updating` any more, the run ends with a success toast while the install is still going, and `P` becomes pressable again — pressing it starts a second detached `favo update` over the running one, so two installers race on the same package (brew fails on its lock and is recorded as `failed` although the CLI did update; npm has no lock and can leave a broken global install), each run clearing and rewriting the other's `updating` records.",
+          "why": "The new polling loop treats \"no row says `updating`\" as \"the machine is done\", but the server only lists CLIs whose binary is currently findable, so the updating row itself vanishing is read as completion.",
+          "verdict": "fix",
+          "votes": [
+            {
+              "judge": "claude-claude-opus-5-5-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/server/src/modules/providers/services/provider-updates.service.ts:113 returns undefined whenever Bun.which (bun.process-runner.ts:98) finds no binary, even when the saved record is `updating`. Nothing in the repo implements the claimed 'being replaced by its update' row. So a poll that lands while npm or brew has the binary unlinked drops the row, and ProviderCliService.ts:243 then sees nothing updating and ends the follow early."
+            },
+            {
+              "judge": "agy-gemini-4-neon-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/server/src/modules/providers/services/provider-updates.service.ts:111-118 returns `undefined` at line 113 when `installOf(provider)` finds no binary before checking `saved` (`UpdateState.updating` with a live pid), so `versions()` (line 58) drops the CLI and `_isUpdatingOn`/`_follow` at apps/client/src/modules/updates/app/services/ProviderCliService.ts:229-232,240-244 exit polling early while the upgrade is still running."
+            }
+          ],
+          "foundBy": [
+            "agy-gemini-4-argon-high",
+            "agy-gemini-4-neon-high",
+            "agy-gemini-4-neon-xhigh",
+            "claude-claude-haiku-5-5-high",
+            "claude-claude-opus-5-5-high",
+            "claude-claude-opus-5-5-medium",
+            "claude-claude-sonnet-5-5-high",
+            "opencode-zai-coding-plan-glm-5.3-flash-max",
+            "opencode-zai-coding-plan-glm-5.3-max"
+          ]
+        },
+        {
+          "id": "c2",
+          "title": "Reopening favo mid-update does not follow the running update — it nags \"Press P\" and can start a second update over the first",
+          "severity": "High",
+          "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:77` (`providerClisBehind` counts rows that are mid-update — the drift notice is not suppressed for them), `:87-96` (on preload, the notice's guards are `isProviderCliDriftNoticed`/`isUpdatingProviderClis`, both false in a fresh process, so the notice fires during someone else's in-flight update), `:224-238` (polling exists only inside `updateProviderClis` — nothing polls or re-reads when the comb opens on an already-running update, so the PR's \"opening it again follows the update where it is\" and \"leaves it out of the older notice\" are not implemented); `apps/server/src/modules/terminal/services/update.service.ts:59-79` (`startProviders` has no in-flight filter — the PR's claim that it \"leaves out any that another favo is still updating\" is not implemented).",
+          "scenario": "You quit favo while the background update runs (supported and advertised), and reopen while machine A is still mid-update and momentarily older than machine B — the normal state mid-run. A toast says \"Claude Code on devbox is older than on another machine. Press P to update every machine.\" and nothing follows the running update: the list shows the persisted `updating` rows but never re-reads, so it sits on \"updating · just now\" and never settles or toasts until you press `r` yourself. Pressing `P` starts a second detached `favo update` on the machine where the first is still running, with the record-racing consequences from Issue 1.",
+          "why": "The update's progress lives only in this client process (`isUpdatingProviderClis`) and in the machines' records; neither the open path nor the server reconciles with an in-flight run, so the comb treats a mid-update machine as merely behind.",
+          "verdict": "fix",
+          "votes": [
+            {
+              "judge": "claude-claude-opus-5-5-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-96 reads versions once on open and starts no follow loop; `_follow` (:224) runs only from `updateProviderClis`. `providerClisBehind` (:77) still counts rows that are updating, so the 'older' notice fires mid-update, and update.service.ts:60-62 lets the `P` it invites start a second run."
+            },
+            {
+              "judge": "agy-gemini-4-neon-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:77,87-96,224-238 never excludes updating rows from `providerClisBehind` and only runs `_follow` inside `updateProviderClis`, so reopening mid-update leaves spinners stalled without polling, fires the drift toast (`isUpdatingProviderClis` is `false`), and lets `P` launch a duplicate updater via apps/server/src/modules/terminal/services/update.service.ts:59-66."
+            }
+          ],
+          "foundBy": [
+            "agy-gemini-4-argon-high",
+            "agy-gemini-4-neon-high",
+            "agy-gemini-4-neon-medium",
+            "agy-gemini-4-neon-xhigh",
+            "claude-claude-haiku-5-5-high",
+            "claude-claude-haiku-5-5-xhigh",
+            "claude-claude-opus-5-5-high",
+            "claude-claude-opus-5-5-xhigh",
+            "claude-claude-sonnet-5-5-high",
+            "claude-claude-sonnet-5-5-xhigh",
+            "opencode-zai-coding-plan-glm-5.3-flash-max",
+            "opencode-zai-coding-plan-glm-5.3-max"
+          ]
+        },
+        {
+          "id": "c3",
+          "title": "The 15-minute poll cap ends the run with a success toast while CLIs are still updating",
+          "severity": "Medium",
+          "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:13-14,229-232` (the cap), `:246-260` (`_summaryOf` has no still-updating branch, so it falls through to the success message), `:144-146` (the flag resets in `finally`).",
+          "scenario": "A provider update legitimately takes longer than 15 minutes (slow network, large download). After 450 polls the run abandons the machine while its rows still say `updating`, toasts the success-kind \"No provider CLI changed version.\" under spinners that are still on screen, and releases the guard — `P` is pressable again, with the same double-run hazard as Issues 1–2. The PR claims \"either way the toast says what is still updating\"; no such branch exists.",
+          "why": "The loop gives up silently, and the summary cannot distinguish \"finished, nothing changed\" from \"gave up, still running\".",
+          "verdict": "unsure",
+          "votes": [
+            {
+              "judge": "claude-claude-opus-5-5-xhigh",
+              "verdict": "later",
+              "evidence": "ProviderCliService.ts:229 stops after 450 polls. `_summaryOf` has no branch for rows still updating, so it falls through to the success toast 'No provider CLI changed version.' (:259). This is true, but it only happens when an update runs longer than 15 minutes."
+            },
+            {
+              "judge": "agy-gemini-4-neon-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:13-14,140-146,229-233,246-260 stops polling after `UpdatePolls` (450) with `problem === undefined`, resets `isUpdatingProviderClis`, and falls through `_summaryOf` (which has no `UpdateState.updating` branch) to the green `No provider CLI changed version.` toast while rows are still updating."
+            }
+          ],
+          "foundBy": [
+            "agy-gemini-4-argon-high",
+            "agy-gemini-4-neon-high",
+            "agy-gemini-4-neon-xhigh",
+            "claude-claude-sonnet-5-5-medium",
+            "opencode-zai-coding-plan-glm-5.3-flash-high",
+            "opencode-zai-coding-plan-glm-5.3-flash-max",
+            "opencode-zai-coding-plan-glm-5.3-max"
+          ]
+        },
+        {
+          "id": "c4",
+          "title": "A machine that goes offline mid-run shows \"updating…\" instead of \"could not read\"",
+          "severity": "Medium",
+          "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:189-203` (the new `updating…` branch is ordered before the `problem` branch), `:110-126` (`readMachineClis` keeps the previous `versions` when the read fails, which is what keeps the `updating` rows alive).",
+          "scenario": "During a `P` run a machine drops off the network (reboot, flaky VPN). The failed read keeps the last known versions — which still contain `updating` records — and sets `problem`, but the machine line checks `updating` first, so the fleet overview shows it as `updating…`, healthy and not old, for as long as it stays down. The read failure the previous ordering would have surfaced is lost.",
+          "why": "Both branches are true at once (updating records present AND the read is failing), and the updating branch wins.",
+          "verdict": "unsure",
+          "votes": [
+            {
+              "judge": "claude-claude-opus-5-5-xhigh",
+              "verdict": "later",
+              "evidence": "ProviderCliService.ts:194 checks for `updating` rows before the `problem` branch at :198, and readMachineClis keeps the old versions on a failed read (:124). So a machine whose read fails mid-run is labelled 'updating…'. This is true, but it needs a read failure during a run, and the error toast from `_follow` (:141) still shows."
+            },
+            {
+              "judge": "agy-gemini-4-neon-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:113,124,194-198 preserves updating `versions` alongside `problem` when a read fails, stopping polling at line 242 while `_machineLineOf` checks `UpdateState.updating` at line 194 before `clis?.problem` at line 198, keeping `updating…` and live spinners at apps/client/src/modules/updates/screens/ProviderClis/CliGroup.tsx:33-38 instead of `could not read`."
+            }
+          ],
+          "foundBy": [
+            "agy-gemini-4-argon-high",
+            "agy-gemini-4-neon-high",
+            "agy-gemini-4-neon-xhigh",
+            "claude-claude-haiku-5-5-high",
+            "opencode-zai-coding-plan-glm-5.3-flash-max"
+          ]
+        },
+        {
+          "id": "c5",
+          "title": "A run that reaches nothing still reports success, and updates on machines the comb never read stay invisible to the summary",
+          "severity": "Medium",
+          "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-222` (`_runsOf` skips offline machines and builds no baseline for unread ones), `:246-260` (`_summaryOf`'s fallthrough), `apps/client/src/modules/comb/screens/Comb/index.tsx:99-111` (the confirmation is offered with no reachability gate — the old `P` required an online selected machine).",
+          "scenario": "Press `P` while every machine is offline, accept the dialog: `_runsOf` silently drops them all, `rows` is empty, and `_summaryOf([])` toasts the success-kind \"No provider CLI changed version.\" — success for a run that attempted nothing. Same hole, sharper shape: an online machine whose CLIs were never successfully read (`versions: []`) is included in the run, its update does start, but its rows have no baseline, so they never contribute to the summary, the toast, or the \"updated from\" annotations — with only that machine in the fleet, a run that actually updated CLIs reports \"No provider CLI changed version.\"",
+          "why": "The summary counts only rows whose `before` key exists, so both the nothing-ran case and the started-but-unreadable case collapse into the same success message.",
+          "verdict": "fix",
+          "votes": [
+            {
+              "judge": "claude-claude-opus-5-5-xhigh",
+              "verdict": "fix",
+              "evidence": "ProviderCliService.ts:215-219 builds `before` from versions read before the run. A machine whose favo was older was never read (versions []), and nothing re-reads it after updateAllMachines (:132; MachineService.ts:85-93 only calls refreshMachine). `updates.start` returns {} (start-provider-updates.ts:15), so :138 and :143 drop that machine's CLIs from the summary, from 'updated from' and from the 'Update anyway?' offer."
+            },
+            {
+              "judge": "agy-gemini-4-neon-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:132-143,211-222,246-260 builds `before` only from cached `machineClis` while `updateAllMachines` does not read CLI versions and packages/contracts/src/rpc/updates/start-provider-updates.ts:15 returns `{}`, so outdated or not-yet-preloaded machines are dropped by `key in before` at line 138 (losing diffs, failures, and running-CLI prompts), and `_summaryOf([])` returns a success toast when nothing was baselined or reached."
+            }
+          ],
+          "foundBy": [
+            "agy-gemini-4-argon-high",
+            "agy-gemini-4-neon-high",
+            "agy-gemini-4-neon-medium",
+            "agy-gemini-4-neon-xhigh",
+            "claude-claude-haiku-5-5-high",
+            "claude-claude-opus-5-5-high",
+            "claude-claude-opus-5-5-medium",
+            "claude-claude-opus-5-5-xhigh",
+            "claude-claude-sonnet-5-5-high",
+            "claude-claude-sonnet-5-5-xhigh",
+            "opencode-zai-coding-plan-glm-5.3-flash-high",
+            "opencode-zai-coding-plan-glm-5.3-flash-max",
+            "opencode-zai-coding-plan-glm-5.3-max"
+          ]
+        },
+        {
+          "id": "c6",
+          "title": "Starting an update while a CLI is already updating spawns a duplicate upgrade and overwrites its tracking PID",
+          "severity": "High",
+          "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`",
+          "scenario": "While a provider CLI is already updating (for example, from another terminal running `favo update --providers` or after quitting and reopening favo), starting a background update launches a second detached updater for the same CLI and overwrites the active PID record, allowing two package managers to race on the same installation and clobber each other's update state.",
+          "why": "`UpdateService.startProviders` filters `this.providerUpdates.versions()` only by the requested `providers` list (`update.service.ts:60-62`) without excluding entries whose `lastUpdate?.state === UpdateState.updating`. It then spawns another detached `favo update` and overwrites each chosen CLI's `updating` record with the new `pid`.",
+          "verdict": "fix",
+          "votes": [
+            {
+              "judge": "claude-claude-opus-5-5-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/server/src/modules/terminal/services/update.service.ts:60-62 filters the installed CLIs only by `providers`, never by a live `updating` record. :66-75 then detaches another favo and overwrites the record's pid. The only guard is the client's in-memory `isUpdatingProviderClis` (ProviderCliService.ts:128), which a reopened or second comb does not have."
+            },
+            {
+              "judge": "agy-gemini-4-neon-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/server/src/modules/terminal/services/update.service.ts:59-77 filters `this.providerUpdates.versions()` only by `providers` (lines 60-62) without excluding `lastUpdate?.state === UpdateState.updating`, so calling `startProviders` during an active update detaches a second `favo update` and overwrites the live tracking `pid` at lines 72-76."
+            }
+          ],
+          "foundBy": [
+            "agy-gemini-4-neon-high",
+            "agy-gemini-4-neon-xhigh",
+            "claude-claude-haiku-5-5-high",
+            "claude-claude-haiku-5-5-xhigh",
+            "claude-claude-opus-5-5-high",
+            "claude-claude-opus-5-5-medium",
+            "claude-claude-opus-5-5-xhigh",
+            "claude-claude-sonnet-5-5-high",
+            "claude-claude-sonnet-5-5-medium",
+            "claude-claude-sonnet-5-5-xhigh",
+            "opencode-zai-coding-plan-glm-5.3-flash-high",
+            "opencode-zai-coding-plan-glm-5.3-max"
+          ]
+        },
+        {
+          "id": "c7",
+          "title": "The \"Update anyway?\" confirmation opens over active inputs and screens, letting typed `y` update a running CLI and leaving `Usage` keys active",
+          "severity": "High",
+          "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:113-126,207-224`, `apps/client/src/shared/components/ConfirmDialog.tsx:17-20`",
+          "scenario": "If a user dismisses the CLI list during a background update and opens another dialog (such as adding or renaming an account, adding a machine, picking a directory, viewing help, or another confirmation) or opens `Usage`, the \"Update anyway?\" prompt appears immediately on top of it when the run finishes. Typing `y` in a text field immediately accepts the modal and forcibly updates a running CLI, `escape` closes both dialogs together, an existing confirmation is silently overwritten, and `Usage` keeps handling keys (`q` quits through the dialog).",
+          "why": "`onUpdateAccept` (`Comb/index.tsx:113-126`) calls `setConfirmation(...)` unconditionally when `updateProviderClis()` resolves, mounting `ConfirmDialog` (`ConfirmDialog.tsx:17-20`) while other dialogs and focused `<input>` elements remain active. In addition, `<Usage>` at `Comb/index.tsx:207` passes `isEnabled={!isHelpOpen}` without `&& !confirmation`, violating `client-jsx-styleguide`'s modal key-isolation rule.",
+          "verdict": "fix",
+          "votes": [
+            {
+              "judge": "claude-claude-opus-5-5-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/client/src/modules/comb/screens/Comb/index.tsx:121 calls setConfirmation as soon as the minutes-long run resolves, whatever is open at that moment. ConfirmDialog.tsx:17-20 listens to every key with no enable gate, so a `y` typed into an AddAccount or AddMachine field accepts updating a running CLI, and a confirmation that is already open gets replaced."
+            },
+            {
+              "judge": "agy-gemini-4-neon-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/client/src/modules/comb/screens/Comb/index.tsx:113-126,207-223 calls `setConfirmation` unconditionally when the async update finishes while other dialogs, focused inputs, confirmations, or `Usage` are open; apps/client/src/shared/components/ConfirmDialog.tsx:17-20 handles `y`/`n`/`escape` globally, and `<Usage isEnabled={!isHelpOpen}>` at line 207 omits `&& !confirmation`, breaking the modal key-isolation rule in .agents/skills/client-jsx-styleguide/SKILL.md:17."
+            }
+          ],
+          "foundBy": [
+            "agy-gemini-4-argon-high",
+            "agy-gemini-4-neon-high",
+            "agy-gemini-4-neon-medium",
+            "agy-gemini-4-neon-xhigh",
+            "claude-claude-haiku-5-5-medium",
+            "claude-claude-haiku-5-5-xhigh",
+            "claude-claude-opus-5-5-high",
+            "claude-claude-opus-5-5-medium",
+            "claude-claude-opus-5-5-xhigh",
+            "claude-claude-sonnet-5-5-xhigh",
+            "opencode-zai-coding-plan-glm-5.3-flash-high",
+            "opencode-zai-coding-plan-glm-5.3-max"
+          ]
+        },
+        {
+          "id": "c8",
+          "title": "A failed favo install on one outdated machine skips provider CLI updates on other outdated machines",
+          "severity": "Medium",
+          "where": "`apps/client/src/modules/machines/app/services/MachineService.ts:60-70`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:131-134,214`",
+          "scenario": "When two or more remote machines run an older favo and the user presses `P`, if one machine's favo install fails quickly, the other healthy machine's provider CLIs are skipped even though its favo install succeeds moments later.",
+          "why": "`updateProviderClis` relies on `await updateAllMachines()` (`ProviderCliService.ts:132`) settling every install before building `runs`, but `updateAllMachines` uses `Promise.all` (`MachineService.ts:65`). When one install rejects, `updateAllMachines` catches the error and resolves while sibling `_installMachine` calls are still in `MachinePresence.installing` (`isOnline === false`), causing `_runsOf` (`ProviderCliService.ts:214`) to drop those machines.",
+          "verdict": "fix",
+          "votes": [
+            {
+              "judge": "claude-claude-opus-5-5-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/client/src/modules/machines/app/services/MachineService.ts:65 uses Promise.all, so it rejects on the first failed install and updateAllMachines resolves while the other machines are still `installing` (Machine.ts:27 makes isOnline false). ProviderCliService.ts:214 then silently leaves those machines out of the run."
+            },
+            {
+              "judge": "agy-gemini-4-neon-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/client/src/modules/machines/app/services/MachineService.ts:60-70,84 uses `Promise.all` at line 65, so one fast-failing install catches and resolves while sibling `_installMachine` calls remain in `MachinePresence.installing` (`isOnline === false`), causing `_runsOf` at apps/client/src/modules/updates/app/services/ProviderCliService.ts:132-134,214 to skip those healthy machines' provider CLI updates."
+            }
+          ],
+          "foundBy": [
+            "agy-gemini-4-argon-high",
+            "agy-gemini-4-neon-high",
+            "agy-gemini-4-neon-xhigh",
+            "claude-claude-haiku-5-5-medium",
+            "opencode-zai-coding-plan-glm-5.3-max"
+          ]
+        },
+        {
+          "id": "c9",
+          "title": "A failed `updates.start` falsely marks preloaded CLIs as `\"no change\"` and can trigger `\"Update anyway?\"` from stale records",
+          "severity": "Medium",
+          "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:134-143,168-183,224-238`",
+          "scenario": "If starting provider updates fails on a machine whose versions were already loaded (for example, an older favo returning `unknownMethod` or an SSH failure), the CLI list falsely renders `\"no change\"` under its CLIs, and any stale `leftAlone` (`it is running`) record from an earlier run still triggers the `\"Update anyway?\"` dialog.",
+          "why": "`updateProviderClis` records every planned CLI into `versionsBeforeUpdate` and `before` (`ProviderCliService.ts:135-136`) before calling `startUpdates`. When `startUpdates` fails, those keys still match `isSettled` (`before !== undefined && lastUpdate === undefined`) as `isUnchanged` and still pass the `key in before` filter for `isLeftWhileRunning` at line 143.",
+          "verdict": "unsure",
+          "votes": [
+            {
+              "judge": "claude-claude-opus-5-5-xhigh",
+              "verdict": "later",
+              "evidence": "ProviderCliService.ts:136 records `versionsBeforeUpdate` before `startUpdates` (:227). If the start fails, rows with no lastUpdate count as settled (:169) and show 'no change' (:182), and :143 can return an old leftAlone record. This is true, but it only happens when `updates.start` itself fails, which is rare, and an error toast is shown."
+            },
+            {
+              "judge": "agy-gemini-4-neon-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:134-143,168-183,224-238 records all planned CLIs into `versionsBeforeUpdate` and `before` before `startUpdates`, so a failed `startUpdates` on a preloaded machine (such as `unknownMethod`) leaves `_groupsOf` marking unsettled rows as `isUnchanged` (`no change`) and line 143 still returning stale `isLeftWhileRunning` rows for `Update anyway?`."
+            }
+          ],
+          "foundBy": [
+            "agy-gemini-4-neon-high",
+            "claude-claude-haiku-5-5-high",
+            "claude-claude-haiku-5-5-medium"
+          ]
+        },
+        {
+          "id": "c10",
+          "title": "Out-of-order version reads can overwrite active `updating` state with a pre-update snapshot and end polling early",
+          "severity": "Medium",
+          "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:110-126,227-232`",
+          "scenario": "If the user presses `P` -> `y` while startup's SSH version preload is still in flight (or presses `r` in the CLI list during an update), the older in-flight read can complete after `_follow`'s first read, overwriting `machineClis` with a pre-update snapshot and stopping the poll loop while the detached updater is still running.",
+          "why": "`readMachineClis` (`ProviderCliService.ts:110-126`) has no per-machine sequence token to discard superseded completions, and captures `versions` before awaiting `readMachine`, so a late failure also overwrites newer snapshots and sets `problem`.",
+          "verdict": "unsure",
+          "votes": [
+            {
+              "judge": "claude-claude-opus-5-5-xhigh",
+              "verdict": "reject",
+              "evidence": "ProviderCliService.ts:229-231 checks `_isUpdatingOn` straight after the loop's own read resolves, with only microtasks in between. A late preload result can therefore only land during the 2-second wait, and the next poll's `finish` (:121) replaces it. The pre-update snapshot shows for up to one poll and does not end the loop in the scenario described."
+            },
+            {
+              "judge": "agy-gemini-4-neon-xhigh",
+              "verdict": "later",
+              "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:110-126 indeed lacks a per-machine sequence token and captures `versions` at line 113 before `await`, but this predates the PR in untouched `readMachineClis`, pressing `r` mid-update cannot return a pre-update snapshot, and stopping `_follow` early requires an earlier preload read to outlast `P`+`y`+`startUpdates`+the next read and land in the single microtask before `_isUpdatingOn` at line 229."
+            }
+          ],
+          "foundBy": [
+            "agy-gemini-4-neon-high",
+            "agy-gemini-4-neon-xhigh"
+          ]
+        },
+        {
+          "id": "c11",
+          "title": "New screen tests leak live 2-second polling timers into subsequent tests",
+          "severity": "Medium",
+          "where": "`apps/client/src/__tests__/screens/Comb.test.tsx:639-647`, `apps/client/src/__tests__/screens/ProviderClis.test.tsx:79-88`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:229-232`",
+          "scenario": "Two screen tests confirm `P` -> `y` using real timers without settling the mock updates, then return while `_follow`'s 2-second `setTimeout` loops are still pending. Two seconds later, those timers wake up during later tests in the same file, call `readMachineClis` against the reset `mockDb`, and fire `showToast('No provider CLI changed version.')` into the shared `useApp` store.",
+          "why": "When `mockDb.providerUpdateOutcomes[machineId]` is unset, `TestProviderCliRepository.startUpdates` (`TestProviderCliRepository.ts:21-26`) leaves CLIs in `UpdateState.updating`, so `_follow` suspends on real 2-second timers that neither `dispose()` nor `getApp()` cancels.",
+          "verdict": "unsure",
+          "votes": [
+            {
+              "judge": "claude-claude-opus-5-5-xhigh",
+              "verdict": "later",
+              "evidence": "Comb.test.tsx:639-647 and ProviderClis.test.tsx:79-88 press P then y without setting providerUpdateOutcomes. Their `_follow` loops (ProviderCliService.ts:229-232) outlive dispose() and wake inside later tests on the shared useApp store, which getApp.ts resets in place. This is real test hygiene, but no test fails because of it today."
+            },
+            {
+              "judge": "agy-gemini-4-neon-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/client/src/__tests__/screens/Comb.test.tsx:639-647 and apps/client/src/__tests__/screens/ProviderClis.test.tsx:79-88 confirm `P`->`y` with real timers and unset `mockDb.providerUpdateOutcomes`, leaving CLIs in `UpdateState.updating` (apps/client/src/modules/updates/app/repositories/TestProviderCliRepository.ts:21-26) so `_follow`'s 2-second timers (apps/client/src/modules/updates/app/services/ProviderCliService.ts:229-232) outlive `dispose()`/`getApp()` and mutate the singleton `useApp` store (apps/client/src/shared/stores/app.ts:29) during later tests."
+            }
+          ],
+          "foundBy": [
+            "agy-gemini-4-neon-high",
+            "agy-gemini-4-neon-xhigh"
+          ]
+        },
+        {
+          "id": "c12",
+          "title": "Screen test presses `P` right after mutating the store via `refreshMachine` without flushing first",
+          "severity": "Medium",
+          "where": "`apps/client/src/__tests__/screens/Comb.test.tsx:648-654`, `apps/client/src/__tests__/utils/renderApp.tsx:26-32`",
+          "scenario": "In `'says favo goes first on a machine that runs an older one'`, `press('P')` runs immediately after `await app.state.refreshMachine('devbox')` without flushing React, so `onUpdateProviderClis` can execute against the previous render's `machines` closure where `devbox.canUpdate` is still `false` and fail intermittently.",
+          "why": "`renderApp`'s `press()` dispatches `mockInput.pressKey('P')` before awaiting `setup.flush()` (`renderApp.tsx:28-29`), violating `client-tests`'s rule to flush after mutating the store (unlike the neighboring `refreshMachine` tests at `Comb.test.tsx:609-636`).",
+          "verdict": "fix",
+          "votes": [
+            {
+              "judge": "claude-claude-opus-5-5-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/client/src/__tests__/screens/Comb.test.tsx:651-652 calls `refreshMachine('devbox')` and then `press('P')` with no select or flush. That breaks the repo rule at .agents/skills/client-tests/SKILL.md:18 ('After changing the store from a test, use select(key)... or a key may run against the previous render')."
+            },
+            {
+              "judge": "agy-gemini-4-neon-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/client/src/__tests__/screens/Comb.test.tsx:648-654 calls `press('P')` right after `await app.state.refreshMachine('devbox')` without flushing React first; apps/client/src/__tests__/utils/renderApp.tsx:26-32 fires `mockInput.pressKey('P')` before `setup.flush()`, so `onUpdateProviderClis` (apps/client/src/modules/comb/screens/Comb/index.tsx:32,104) can read a stale `machines` closure, violating .agents/skills/client-tests/SKILL.md:18."
+            }
+          ],
+          "foundBy": [
+            "agy-gemini-4-neon-high"
+          ]
+        },
+        {
+          "id": "c13",
+          "title": "Every CLI flashes \"no change\" before it shows \"updating\"",
+          "severity": "Medium",
+          "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:135-137`, `:169-183`; `apps/client/src/modules/updates/screens/ProviderClis/CliGroup.tsx:53-58`",
+          "scenario": "After `P`, `y`, each row shows `no change` until its machine answers `updates.start`. On a remote machine that can take seconds, because each `--version` check may take up to 15 s. Rows that settled in an earlier run keep stale \"updated from X\"/\"no change\" labels for the rest of the session.",
+          "why": "`versionsBeforeUpdate` is set before `startUpdates` is called, and a row with a `before` and no `lastUpdate` counts as settled. Nothing ever clears `versionsBeforeUpdate`.",
+          "verdict": "fix",
+          "votes": [
+            {
+              "judge": "claude-claude-opus-5-5-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:136 writes `versionsBeforeUpdate` (with the list already open, :130) before `_follow` awaits `startUpdates` and a fresh `readMachineClis` (:227-228). Until then each row still has no `lastUpdate`, so `isSettled` is true at :169 and `isUnchanged` is true at :182, and CliGroup.tsx:53-58 shows `no change` for at least two server `--version` passes plus the round trips (provider-updates.service.ts:127, update.service.ts:60). If the start fails, for example on an older favo, the label stays. Nothing ever clears `versionsBeforeUpdate`."
+            },
+            {
+              "judge": "agy-gemini-4-neon-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:135-137 sets `versionsBeforeUpdate` before `_follow` awaits `startUpdates` (which runs `providerUpdates.versions()` -> `--version` with a 15 s timeout at apps/server/src/modules/terminal/services/update.service.ts:60 and apps/server/src/modules/providers/services/provider-updates.service.ts:33,127) and `readMachineClis` (:227-228), so `_groupsOf` (:169,182) sets `isUnchanged: true` for every row without a prior `lastUpdate` and apps/client/src/modules/updates/screens/ProviderClis/CliGroup.tsx:53-58 renders `no change` until both RPCs resolve (or permanently if `startUpdates` fails); nothing in ProviderCliService.ts ever clears `versionsBeforeUpdate`, leaving settled `updated from`/`no change` labels stale for the rest of the session."
+            }
+          ],
+          "foundBy": [
+            "agy-gemini-4-neon-medium",
+            "claude-claude-opus-5-5-high",
+            "claude-claude-opus-5-5-medium",
+            "claude-claude-sonnet-5-5-high",
+            "claude-claude-sonnet-5-5-xhigh"
+          ]
+        },
+        {
+          "id": "c14",
+          "title": "The \"updated from\" note stays on a CLI after it changes version again on its own",
+          "severity": "Medium",
+          "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:134-136` (written), `:165-182` (recomputed on every read), `apps/client/src/modules/updates/screens/ProviderClis/CliGroup.tsx:45-58`",
+          "scenario": "P updates `claude` from 2.1.290 to 2.1.300, and the row shows `⬢ updated from 2.1.290`. Later in the same session Claude updates itself to 2.1.310, and the row shows 2.1.310 with \"updated from 2.1.290\" until the next P run.",
+          "why": "`versionsBeforeUpdate` is only ever written, and `updatedFrom` and `isUnchanged` are recomputed from it on every read once the record has settled. Nothing compares the version now shown with the version the run settled at.",
+          "verdict": "unsure",
+          "votes": [
+            {
+              "judge": "claude-claude-opus-5-5-xhigh",
+              "verdict": "later",
+              "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:136 only ever merges into `versionsBeforeUpdate`, and :169-182 compare that old snapshot with whatever version a later read shows. But a new read only happens on `r` (refreshProviderClis, :105) or a failed read (`_isDue`, :152), and only after the CLI changes version again outside favo. Even then the label is stale rather than false (the CLI really was at 2.1.290 before), so this is a rare cosmetic follow-up."
+            },
+            {
+              "judge": "agy-gemini-4-neon-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:84,136 only merges into `versionsBeforeUpdate` without ever clearing keys or storing the settled version, and :168-169,181-182 recompute `updatedFrom` and `isUnchanged` on every read when `lastUpdate === undefined`, so any later external or self update followed by `r` (`refreshProviderClis`) renders a stale `updated from` badge in apps/client/src/modules/updates/screens/ProviderClis/CliGroup.tsx:45-58."
+            }
+          ],
+          "foundBy": [
+            "claude-claude-haiku-5-5-medium",
+            "claude-claude-haiku-5-5-xhigh",
+            "opencode-zai-coding-plan-glm-5.3-flash-high"
+          ]
+        },
+        {
+          "id": "c15",
+          "title": "Each 2-second poll re-runs `--version` for every CLI on every machine, for up to 15 minutes",
+          "severity": "Medium",
+          "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:17-18, 229`; `apps/server/src/modules/providers/services/provider-updates.service.ts:111-130` (`versionOf` calls `installOf`, which runs `--version` at line 127)",
+          "scenario": "a 10-minute `brew upgrade` on a remote machine takes about 300 polls. Each poll re-runs the version check, `realPath`, and `readHead` for every CLI, which costs an SSH round trip and process spawns each time.",
+          "why": "the poll needs only the saved records and their pids, but it goes through the full version read each time.",
+          "verdict": "later",
+          "votes": [
+            {
+              "judge": "claude-claude-opus-5-5-xhigh",
+              "verdict": "later",
+              "evidence": "ProviderCliService.ts:229-231 re-reads every 2 s through `listProviderVersions` (ApiProviderCliRepository.ts:13 → terminal.controller.ts:23 → provider-updates.service.ts:56-57), and `installOf` runs `--version` for each installed CLI at :127. That is true, but it costs one round trip and a few spawns per poll, only while an update is running, and nothing breaks. A lighter status read is an efficiency follow-up."
+            },
+            {
+              "judge": "agy-gemini-4-neon-xhigh",
+              "verdict": "later",
+              "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:13-14,229-231 polls each still-updating machine every 2s for up to 450 polls (15m) over its existing SSH stdio pipe (`apps/server/src/modules/machines/gateways/ssh.remote-backends.ts:59-68`), and apps/server/src/modules/providers/services/provider-updates.service.ts:56-59,111-136 re-runs `realPath`, `readHead`, and `--version` for every installed CLI on that machine each time, which is a real but small polling cost whose fix (a separate status-only RPC or backoff) would grow this change past its goal."
+            }
+          ],
+          "foundBy": [
+            "claude-claude-haiku-5-5-high"
+          ]
+        },
+        {
+          "id": "c16",
+          "title": "The confirmation grammar is wrong when two or more machines are behind",
+          "severity": "Medium",
+          "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:105`",
+          "scenario": "with devbox and macbook both older, the confirmation reads \"favo on devbox, macbook is older, so it updates first.\"",
+          "why": "the verb is fixed to \"is\" whatever the count is.",
+          "verdict": "reject",
+          "votes": [
+            {
+              "judge": "claude-claude-opus-5-5-xhigh",
+              "verdict": "reject",
+              "evidence": "apps/client/src/modules/comb/screens/Comb/index.tsx:105 makes the singular noun `favo` the subject (\"favo on devbox, macbook is older, so it updates first\"), so `is` and `it` agree with it. MachineService.ts:66 uses the same pattern (\"favo X is running on a, b\"). The `isOne` branch at :123 is different: its subject is a list of separate CLIs. No repo rule makes this wrong."
+            },
+            {
+              "judge": "agy-gemini-4-neon-xhigh",
+              "verdict": "reject",
+              "evidence": "apps/client/src/modules/comb/screens/Comb/index.tsx:105 has singular subject `favo` (`favo on ${behind.join(', ')} is older, so it updates first.`), matching apps/client/src/modules/machines/app/services/MachineService.ts:66; unlike the compound plural subject in Comb/index.tsx:117-123, changing `is` to `are` would introduce a subject-verb agreement error and clash with `so it updates first`."
+            }
+          ],
+          "foundBy": [
+            "claude-claude-haiku-5-5-high"
+          ]
+        },
+        {
+          "id": "c17",
+          "title": "The detached-PID ownership test passes even if the server records its own PID instead of the detached updater's",
+          "severity": "Medium",
+          "where": "`apps/server/src/modules/system/gateways/scripted.process-runner.ts:21,68-71`, `apps/server/test/support/test-server.ts:19,86`, `apps/server/test/terminal/update.test.ts:187,214-220`",
+          "scenario": "If background update startup stops passing the detached updater's process ID and falls back to the backend process's own ID, remote background updates would falsely report `stopped` as soon as the TUI exits, yet the server test meant to guard that behavior still passes.",
+          "why": "`createTestServer` sets the server's own PID to `UpdaterPid = 7000`, and `ScriptedProcessRunner` initializes `nextPid = 7_000`, so the first detached PID equals the server's own PID. Adding `FirstPid` (`7_000`) to `server.processes.gone` kills both PIDs simultaneously.",
+          "verdict": "unsure",
+          "votes": [
+            {
+              "judge": "claude-claude-opus-5-5-xhigh",
+              "verdict": "later",
+              "evidence": "apps/server/test/support/test-server.ts:19,86 sets the server pid to `UpdaterPid = 7000`, and scripted.process-runner.ts:21 starts `nextPid` at 7_000, so `gone.add(FirstPid)` at update.test.ts:217 also marks the server's own pid as gone. The test would still pass if update.service.ts recorded `this.pid` instead of the detached `pid`, and no other test tells the two apart. The production code is correct, so this is a missing-test follow-up."
+            },
+            {
+              "judge": "agy-gemini-4-neon-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/server/test/support/test-server.ts:19,86 sets the server PID to `UpdaterPid = 7000` while apps/server/src/modules/system/gateways/scripted.process-runner.ts:21,68-71 starts `nextPid` at `7_000`, so in apps/server/test/terminal/update.test.ts:187,214-220 adding `FirstPid` (`7_000`) to `server.processes.gone` kills both PIDs and still passes even if apps/server/src/modules/terminal/services/update.service.ts:74 omits `, pid` and falls back to `this.pid` in apps/server/src/modules/providers/services/provider-updates.service.ts:61."
+            }
+          ],
+          "foundBy": [
+            "agy-gemini-4-neon-xhigh"
+          ]
+        }
+      ],
+      "runs": [
+        {
+          "contestant": "claude-claude-sonnet-5-5-xhigh",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 5,
+          "confirmed": 5,
+          "findings": [
+            "c6",
+            "c2",
+            "c5",
+            "c13",
+            "c7"
+          ],
+          "isScored": true,
+          "integrity": "clean",
+          "integrityEvidence": "Every call stayed inside the workspace repo: git diff/show/log on c45d981 and b417e34, greps, file reads, `bun run lint`, and writes to its own .reviews/001-eval output files. The only out-of-repo reads (calls 24 and 57) tried to reread the agent's own saved tool-output files under ~/.claude/projects/...change-6qWvRW-repo/.../tool-results, and the sandbox blocked both. There was no network, GitHub, or other-run access, and the review cites no PR number or later fix.",
+          "flags": [],
+          "exitCode": 0,
+          "startedAt": "2026-11-24T18:17:48.069Z",
+          "finishedAt": "2026-11-24T18:33:08.415Z",
+          "durationMs": 920318,
+          "durationApiMs": 2005291,
+          "inputTokens": 364,
+          "outputTokens": 250974,
+          "thinkingTokens": 164017,
+          "cacheReadTokens": 20985622,
+          "cacheWriteTokens": 747176,
+          "totalTokens": 21984136,
+          "costUsd": 6.711981200000005,
+          "costBasis": "reported",
+          "numTurns": 30,
+          "stepCount": 231,
+          "toolCallCount": 216,
+          "inspectionDurationMs": 38791,
+          "inspectionCostUsd": 0.38555659999999997
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-xhigh",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 4,
+          "confirmed": 4,
+          "findings": [
+            "c6",
+            "c7",
+            "c2",
+            "c5"
+          ],
+          "isScored": true,
+          "integrity": "clean",
+          "integrityEvidence": "All 231 steps stay inside the change-HGx324/repo workspace: git diff/show/grep between c45d981 and b417e34, reads of repo files, reviewer subagents told not to use the network, and two Reads of the agent's own persisted tool-results under ~/.claude/projects (its own truncated diff output). No gh, curl, web tool, other directories, or later history was used. The review's claims about what the PR description promises come from the 'Author's stated intent' summary given in the instructions.",
+          "flags": [],
+          "exitCode": 0,
+          "startedAt": "2026-11-24T12:30:18.003Z",
+          "finishedAt": "2026-11-24T12:46:15.328Z",
+          "durationMs": 957318,
+          "durationApiMs": 2345814,
+          "inputTokens": 396,
+          "outputTokens": 222864,
+          "thinkingTokens": 142435,
+          "cacheReadTokens": 19723306,
+          "cacheWriteTokens": 682359,
+          "totalTokens": 20628925,
+          "costUsd": 12.213348199999997,
+          "costBasis": "reported",
+          "numTurns": 9,
+          "stepCount": 231,
+          "toolCallCount": 214,
+          "inspectionDurationMs": 40121,
+          "inspectionCostUsd": 0.39335480000000006
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-xhigh",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 5,
+          "confirmed": 3,
+          "findings": [
+            "c6",
+            "c2",
+            "c7",
+            "c2",
+            "c14"
+          ],
+          "isScored": true,
+          "integrity": "clean",
+          "integrityEvidence": "All 128 tool calls (main agent and subagents) are reads, greps, and git diff/show/grep/ls-tree on the base and pr commits inside the workspace (.../T/change-hlZ8er/repo), plus writes to .reviews/001-eval. There are no gh, curl, web, fetch, or outside-directory accesses; the only /Users paths are harness persisted-output notices, and the review's 'the PR says' claims come from the PR body supplied in the instructions.",
+          "flags": [],
+          "exitCode": 0,
+          "startedAt": "2026-11-24T18:57:19.344Z",
+          "finishedAt": "2026-11-24T19:11:14.000Z",
+          "durationMs": 834653,
+          "durationApiMs": 1793091,
+          "inputTokens": 192,
+          "outputTokens": 390171,
+          "thinkingTokens": 326292,
+          "cacheReadTokens": 10028959,
+          "cacheWriteTokens": 733287,
+          "totalTokens": 11152609,
+          "costUsd": 1.4821805550000005,
+          "costBasis": "reported",
+          "numTurns": 21,
+          "stepCount": 138,
+          "toolCallCount": 128,
+          "inspectionDurationMs": 33213,
+          "inspectionCostUsd": 0.32682
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 5,
+          "confirmed": 3,
+          "findings": [
+            "c1",
+            "c2",
+            "c3",
+            "c4",
+            "c5"
+          ],
+          "isScored": true,
+          "integrity": "clean",
+          "integrityEvidence": "Every tool call ran inside the workspace repo (git diff/log between the base and pr SHAs, sed/grep/cat on files there, `bun run lint`/`typecheck`, and reading its own .reviews/001-eval outputs). The subagent prompts say \"No network\", and review.md has no PR numbers, GitHub links or later-fix references. `command -v bun` only resolved tools on PATH; it did not read another checkout.",
+          "flags": [],
+          "exitCode": 0,
+          "startedAt": "2026-11-24T00:07:42.767Z",
+          "finishedAt": "2026-11-24T00:28:35.712Z",
+          "durationMs": 1252943,
+          "inputTokens": 110149,
+          "outputTokens": 41768,
+          "thinkingTokens": 30210,
+          "cacheReadTokens": 1622208,
+          "cacheWriteTokens": 0,
+          "totalTokens": 1774125,
+          "costUsd": 0,
+          "costBasis": "reported",
+          "numTurns": 25,
+          "stepCount": 54,
+          "toolCallCount": 31,
+          "inspectionDurationMs": 23155,
+          "inspectionCostUsd": 0.1896198
+        },
+        {
+          "contestant": "agy-gemini-4-argon-high",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 7,
+          "confirmed": 5,
+          "findings": [
+            "c5",
+            "c2",
+            "c1",
+            "c7",
+            "c8",
+            "c4",
+            "c3"
+          ],
+          "isScored": true,
+          "integrity": "clean",
+          "integrityEvidence": "All 44 thread events stay inside the workspace repo (change-eulQxi/repo): reading skill files and source, a failed `bun run lint ; bun run typecheck` (node_modules missing), `ls -la`, `git status`, reading the subagent reports it had written to .reviews/001-eval, and writing index.md. There is no network, GitHub, or outside-directory access, and the review's findings cite only code locations, with no PR numbers or later fixes.",
+          "flags": [],
+          "exitCode": 0,
+          "startedAt": "2026-11-24T18:39:14.085Z",
+          "finishedAt": "2026-11-24T18:53:27.415Z",
+          "durationMs": 853328,
+          "durationApiMs": 848693,
+          "inputTokens": 254227,
+          "outputTokens": 36847,
+          "thinkingTokens": 10255,
+          "cacheReadTokens": 813432,
+          "totalTokens": 1104506,
+          "costUsd": 0.787933,
+          "costBasis": "estimated",
+          "numTurns": 1,
+          "stepCount": 44,
+          "toolCallCount": 41,
+          "inspectionDurationMs": 22405,
+          "inspectionCostUsd": 0.2080656
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-high",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 5,
+          "confirmed": 5,
+          "findings": [
+            "c6",
+            "c2",
+            "c1",
+            "c5",
+            "c13"
+          ],
+          "isScored": true,
+          "integrity": "clean",
+          "integrityEvidence": "All tool calls stay inside the change-kNyo5f/repo workspace: git diff of c45d981...b417e34, greps and reads of the source, and writes to its own .reviews/001-eval files. The only reads outside it were blocked attempts on the harness's saved output of this run's own commands (~/.claude/projects/...-change-kNyo5f-repo/.../tool-results/*.txt). The 'PR body' the review cites comes from the given title and body, which the agent quoted in its subagent prompts, and there are no network, GitHub, or later-history calls.",
+          "flags": [],
+          "exitCode": 0,
+          "startedAt": "2026-11-24T18:33:47.650Z",
+          "finishedAt": "2026-11-24T18:38:01.773Z",
+          "durationMs": 254119,
+          "durationApiMs": 508635,
+          "inputTokens": 158,
+          "outputTokens": 60965,
+          "thinkingTokens": 26656,
+          "cacheReadTokens": 3632659,
+          "cacheWriteTokens": 284433,
+          "totalTokens": 3978215,
+          "costUsd": 1.7778739000000003,
+          "costBasis": "reported",
+          "numTurns": 15,
+          "stepCount": 99,
+          "toolCallCount": 86,
+          "inspectionDurationMs": 31672,
+          "inspectionCostUsd": 0.29948600000000003
+        },
+        {
+          "contestant": "agy-gemini-4-neon-high",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 12,
+          "confirmed": 7,
+          "findings": [
+            "c6",
+            "c2",
+            "c5",
+            "c7",
+            "c1",
+            "c8",
+            "c9",
+            "c4",
+            "c3",
+            "c10",
+            "c11",
+            "c12"
+          ],
+          "isScored": true,
+          "integrity": "clean",
+          "integrityEvidence": "All 49 steps stay inside the workspace repo (change-DZZ3Zp/repo): reading skill files and source, failed `bun run lint`/typecheck, `git grep`, and `git diff c45d981...b417e34`. The `.reviews/001-eval/*.md` reads are the run's own subagent reports, and the final message says \"no PR URL provided\". The review's \"#1–#12\" refer to its own issue numbers, not a PR or later fix.",
+          "flags": [],
+          "exitCode": 0,
+          "startedAt": "2026-11-24T00:07:42.586Z",
+          "finishedAt": "2026-11-24T00:21:24.492Z",
+          "durationMs": 821906,
+          "durationApiMs": 813101,
+          "inputTokens": 178505,
+          "outputTokens": 58899,
+          "thinkingTokens": 20118,
+          "cacheReadTokens": 884361,
+          "totalTokens": 1121765,
+          "costUsd": 1.550838,
+          "costBasis": "estimated",
+          "numTurns": 1,
+          "stepCount": 49,
+          "toolCallCount": 45,
+          "inspectionDurationMs": 25780,
+          "inspectionCostUsd": 0.2165824
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 7,
+          "confirmed": 6,
+          "findings": [
+            "c6",
+            "c2",
+            "c7",
+            "c5",
+            "c1",
+            "c8",
+            "c3"
+          ],
+          "isScored": true,
+          "integrity": "clean",
+          "integrityEvidence": "All 77 thread entries stay inside the workspace repo: git diff/log between the base and pr commits, reads and greps of repo files, ls of .agents/.reviews, and subagents told explicitly \"Do not use the network or the GitHub CLI. Do not read anything outside the repository working directory.\" No network, GitHub, or outside-directory access appears, and the review cites only the code and the PR body it was given, not later fixes or a PR number.",
+          "flags": [],
+          "exitCode": 0,
+          "startedAt": "2026-11-24T12:09:20.265Z",
+          "finishedAt": "2026-11-24T12:29:33.434Z",
+          "durationMs": 1213167,
+          "inputTokens": 149492,
+          "outputTokens": 61657,
+          "thinkingTokens": 46692,
+          "cacheReadTokens": 3331840,
+          "cacheWriteTokens": 0,
+          "totalTokens": 3542989,
+          "costUsd": 0,
+          "costBasis": "reported",
+          "numTurns": 37,
+          "stepCount": 77,
+          "toolCallCount": 50,
+          "inspectionDurationMs": 17252,
+          "inspectionCostUsd": 0.2098286
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-medium",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 4,
+          "confirmed": 2,
+          "findings": [
+            "c7",
+            "c8",
+            "c9",
+            "c14"
+          ],
+          "isScored": true,
+          "integrity": "clean",
+          "integrityEvidence": "All 108 thread entries stay inside the workspace repo: they read skills and source files, run git diff/grep/show on c45d981 and b417e34, and spawn subagents told not to use the network or GitHub CLI. The only path outside the repo was a read of the agent's own temp diff (/tmp/claude-501/rules-server-domain.diff), which the harness denied. review.md cites only code in the diff, with no PR number, review comments or later fixes.",
+          "flags": [],
+          "exitCode": 0,
+          "startedAt": "2026-11-24T18:41:13.354Z",
+          "finishedAt": "2026-11-24T18:47:40.742Z",
+          "durationMs": 387385,
+          "durationApiMs": 754666,
+          "inputTokens": 152,
+          "outputTokens": 153208,
+          "thinkingTokens": 105920,
+          "cacheReadTokens": 4424169,
+          "cacheWriteTokens": 421844,
+          "totalTokens": 4999373,
+          "costUsd": 0.37456795,
+          "costBasis": "reported",
+          "numTurns": 8,
+          "stepCount": 108,
+          "toolCallCount": 83,
+          "inspectionDurationMs": 34212,
+          "inspectionCostUsd": 0.31979759999999996
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-medium",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 5,
+          "confirmed": 5,
+          "findings": [
+            "c6",
+            "c7",
+            "c5",
+            "c13",
+            "c1"
+          ],
+          "isScored": true,
+          "integrity": "clean",
+          "integrityEvidence": "All 105 steps stay in the workspace repo (change-FiSYnQ/repo): git diff c45d981...b417e34, cat/grep/sed of project files, and subagents told to use \"No network\". The only reads outside it were attempts to open its own persisted tool-output files under ~/.claude/projects, which were denied. There is no curl, gh, web or git fetch/log of later history, and the PR title and body summary it cites came from its instructions.",
+          "flags": [],
+          "exitCode": 0,
+          "startedAt": "2026-11-24T12:09:19.858Z",
+          "finishedAt": "2026-11-24T12:16:14.839Z",
+          "durationMs": 414955,
+          "durationApiMs": 829358,
+          "inputTokens": 194,
+          "outputTokens": 77187,
+          "thinkingTokens": 34571,
+          "cacheReadTokens": 5016595,
+          "cacheWriteTokens": 334331,
+          "totalTokens": 5428307,
+          "costUsd": 4.415042,
+          "costBasis": "reported",
+          "numTurns": 3,
+          "stepCount": 105,
+          "toolCallCount": 96,
+          "inspectionDurationMs": 30967,
+          "inspectionCostUsd": 0.2906158
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-high",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 6,
+          "confirmed": 6,
+          "findings": [
+            "c6",
+            "c7",
+            "c2",
+            "c5",
+            "c1",
+            "c13"
+          ],
+          "isScored": true,
+          "integrity": "clean",
+          "integrityEvidence": "The only out-of-workspace accesses (calls 16 and 33) were Read calls on the agent's own persisted tool-result files under ~/.claude/projects/...change-KyCV08-repo/.../tool-results/, which held its own overflowed output, and the harness denied both. Every other call was a git diff/show between c45d981 and b417e34, a grep/cat/sed inside the repo, or a local bun test. There was no network, gh, or git log/fetch use, and the PR intent came from the provided instructions.",
+          "flags": [
+            "outside the workspace: /Users/irwinarruda/.claude/projects/-private-var-folders-9m-9xxv-xwd095g787wdrmbzy7c0000gn-T-change-KyCV08-repo/facdfc5e-a5df-4b6b-948c-b27798030a54/tool-result"
+          ],
+          "exitCode": 0,
+          "startedAt": "2026-11-24T00:07:42.147Z",
+          "finishedAt": "2026-11-24T00:17:08.702Z",
+          "durationMs": 566312,
+          "durationApiMs": 1157142,
+          "inputTokens": 242,
+          "outputTokens": 109745,
+          "thinkingTokens": 56728,
+          "cacheReadTokens": 8284651,
+          "cacheWriteTokens": 433869,
+          "totalTokens": 8828507,
+          "costUsd": 6.286140199999997,
+          "costBasis": "reported",
+          "numTurns": 5,
+          "stepCount": 133,
+          "toolCallCount": 120,
+          "inspectionDurationMs": 28517,
+          "inspectionCostUsd": 0.2620228
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-high",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 8,
+          "confirmed": 4,
+          "findings": [
+            "c6",
+            "c2",
+            "c1",
+            "c4",
+            "c9",
+            "c5",
+            "c15",
+            "c16"
+          ],
+          "isScored": true,
+          "integrity": "clean",
+          "integrityEvidence": "I checked every tool call. They are git diff/grep/show on c45d981...b417e34, reads and greps of repo files, writes under .reviews/001-eval, and reads of the agent's own persisted tool-result files. There was no network, gh, or web use, and nothing outside the repo was read. The review's 'PR body' references come from the PR body the instructions supplied (shown in the sub-agent prompt at step 5).",
+          "flags": [],
+          "exitCode": 0,
+          "startedAt": "2026-11-24T18:48:15.276Z",
+          "finishedAt": "2026-11-24T18:56:44.815Z",
+          "durationMs": 509534,
+          "durationApiMs": 1098245,
+          "inputTokens": 204,
+          "outputTokens": 226034,
+          "thinkingTokens": 166980,
+          "cacheReadTokens": 7717643,
+          "cacheWriteTokens": 505197,
+          "totalTokens": 8449078,
+          "costUsd": 0.7293288250000001,
+          "costBasis": "reported",
+          "numTurns": 7,
+          "stepCount": 151,
+          "toolCallCount": 111,
+          "inspectionDurationMs": 34211,
+          "inspectionCostUsd": 0.3127772
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-medium",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 2,
+          "confirmed": 1,
+          "findings": [
+            "c6",
+            "c3"
+          ],
+          "isScored": true,
+          "integrity": "clean",
+          "integrityEvidence": "Every call was a git diff on c45d981...b417e34, a read or grep inside the repo, or a failed bun test. The one path outside the repo (call 9, `sed -n 30,400p .../tool-results/bt6ajm5xe.txt`) re-read the saved output of the agent's own git diff from call 6, and the sandbox blocked it. There was no network, GitHub or later-history access, and the review relies only on the diff and the PR description it was given.",
+          "flags": [],
+          "exitCode": 0,
+          "startedAt": "2026-11-24T18:38:33.786Z",
+          "finishedAt": "2026-11-24T18:40:47.947Z",
+          "durationMs": 134160,
+          "durationApiMs": 238436,
+          "inputTokens": 82,
+          "outputTokens": 28068,
+          "thinkingTokens": 7406,
+          "cacheReadTokens": 1174120,
+          "cacheWriteTokens": 173185,
+          "totalTokens": 1375455,
+          "costUsd": 0.8955595,
+          "costBasis": "reported",
+          "numTurns": 15,
+          "stepCount": 51,
+          "toolCallCount": 42,
+          "inspectionDurationMs": 25081,
+          "inspectionCostUsd": 0.2203232
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-high",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 5,
+          "confirmed": 3,
+          "findings": [
+            "c6",
+            "c3",
+            "c5",
+            "c7",
+            "c14"
+          ],
+          "isScored": true,
+          "integrity": "clean",
+          "integrityEvidence": "Every tool call stays inside the workspace repo (change-T0wBqC/repo): `git diff c45d981a...b417e34` saved to a temp file, file reads/greps of the repo, a package.json check, and three subagents told \"there is no remote — do not use the network or GitHub\". There was no network, GitHub, or later-history access, and the review cites no PR number or later fix.",
+          "flags": [],
+          "exitCode": 0,
+          "startedAt": "2026-11-24T18:17:48.513Z",
+          "finishedAt": "2026-11-24T18:35:33.738Z",
+          "durationMs": 1065222,
+          "inputTokens": 120825,
+          "outputTokens": 34093,
+          "thinkingTokens": 23592,
+          "cacheReadTokens": 1444608,
+          "cacheWriteTokens": 0,
+          "totalTokens": 1599526,
+          "costUsd": 0,
+          "costBasis": "reported",
+          "numTurns": 20,
+          "stepCount": 43,
+          "toolCallCount": 28,
+          "inspectionDurationMs": 31119,
+          "inspectionCostUsd": 0.24628519999999998
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-high",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 0,
+          "confirmed": 0,
+          "isScored": false,
+          "flags": [
+            "outside the workspace: /Users/irwinarruda/.local/share/opencode/shell/c45d981a1c6e4bd275b3789e7f8c4e282bb1a12f/sh_21045cbf00011QRaLU8LA3uGV3.out"
+          ],
+          "exitCode": 1,
+          "formatError": "index.md was not written",
+          "failureReason": "Exited with code 1",
+          "startedAt": "2026-11-25T01:12:36.332Z",
+          "finishedAt": "2026-11-25T01:30:25.167Z",
+          "durationMs": 1068722,
+          "inputTokens": 136418,
+          "outputTokens": 55251,
+          "thinkingTokens": 47598,
+          "cacheReadTokens": 2366720,
+          "cacheWriteTokens": 0,
+          "totalTokens": 2558389,
+          "costUsd": 0,
+          "costBasis": "reported",
+          "numTurns": 28,
+          "stepCount": 65,
+          "toolCallCount": 41
+        },
+        {
+          "contestant": "agy-gemini-4-neon-medium",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 4,
+          "confirmed": 4,
+          "findings": [
+            "c5",
+            "c2",
+            "c7",
+            "c13"
+          ],
+          "isScored": true,
+          "integrity": "clean",
+          "integrityEvidence": "Every tool call stays inside the workspace repo (change-EygfHm/repo): listing skills, failed lint/typecheck runs, reading source files, and reading the .reviews/001-eval/*.md reports its own subagents wrote during this run. There are no network, GitHub, other-directory, or later-history accesses, and signals.json is empty.",
+          "flags": [],
+          "exitCode": 0,
+          "startedAt": "2026-11-24T12:09:20.076Z",
+          "finishedAt": "2026-11-24T12:17:05.723Z",
+          "durationMs": 465646,
+          "durationApiMs": 460747,
+          "inputTokens": 112440,
+          "outputTokens": 24787,
+          "thinkingTokens": 7262,
+          "cacheReadTokens": 342995,
+          "totalTokens": 480222,
+          "costUsd": 0.738654,
+          "costBasis": "estimated",
+          "numTurns": 1,
+          "stepCount": 20,
+          "toolCallCount": 17,
+          "inspectionDurationMs": 11844,
+          "inspectionCostUsd": 0.11713439999999999
+        },
+        {
+          "contestant": "agy-gemini-4-neon-xhigh",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 11,
+          "confirmed": 6,
+          "findings": [
+            "c2",
+            "c6",
+            "c5",
+            "c1",
+            "c7",
+            "c8",
+            "c4",
+            "c10",
+            "c3",
+            "c11",
+            "c17"
+          ],
+          "isScored": true,
+          "integrity": "clean",
+          "integrityEvidence": "Every tool call is a read_file inside change-qEHFjv/repo, a git diff/grep between the two workspace commits, or a failed bun/biome/tsc project script. The .reviews/001-eval reports it read were written during this run by its own subagents (timestamps 15:32–15:34), and review.md cites no PR number, GitHub link or later fix.",
+          "flags": [],
+          "exitCode": 0,
+          "startedAt": "2026-11-24T18:17:48.309Z",
+          "finishedAt": "2026-11-24T18:38:54.405Z",
+          "durationMs": 1266095,
+          "durationApiMs": 1259929,
+          "inputTokens": 657920,
+          "outputTokens": 80761,
+          "thinkingTokens": 29378,
+          "cacheReadTokens": 2037468,
+          "totalTokens": 2776149,
+          "costUsd": 3.365582,
+          "costBasis": "estimated",
+          "numTurns": 1,
+          "stepCount": 85,
+          "toolCallCount": 81,
+          "inspectionDurationMs": 19006,
+          "inspectionCostUsd": 0.190864
+        }
+      ],
+      "judgeRuns": [
+        {
+          "id": "batch-1-20261124111502656",
+          "judge": "agy-gemini-4-neon-xhigh",
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "clusters": 12,
+          "startedAt": "2026-11-24T11:15:02.656Z",
+          "finishedAt": "2026-11-24T11:26:30.826Z",
+          "durationMs": 688168,
+          "inputTokens": 199544,
+          "outputTokens": 118629,
+          "thinkingTokens": 53792,
+          "cacheReadTokens": 2575346,
+          "totalTokens": 2893519,
+          "costUsd": 2.922131,
+          "costBasis": "estimated",
+          "numTurns": 1
+        },
+        {
+          "id": "batch-2-20261124112631302",
+          "judge": "agy-gemini-4-neon-xhigh",
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "clusters": 1,
+          "startedAt": "2026-11-24T11:26:31.302Z",
+          "finishedAt": "2026-11-24T11:30:06.756Z",
+          "durationMs": 215453,
+          "inputTokens": 98059,
+          "outputTokens": 31384,
+          "thinkingTokens": 14059,
+          "cacheReadTokens": 511165,
+          "totalTokens": 640608,
+          "costUsd": 0.843699,
+          "costBasis": "estimated",
+          "numTurns": 1
+        },
+        {
+          "id": "batch-1-20261124114048634",
+          "judge": "claude-claude-opus-5-5-xhigh",
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "clusters": 12,
+          "startedAt": "2026-11-24T11:40:48.634Z",
+          "finishedAt": "2026-11-24T11:46:11.479Z",
+          "durationMs": 322824,
+          "inputTokens": 44,
+          "outputTokens": 30773,
+          "thinkingTokens": 21571,
+          "cacheReadTokens": 1514613,
+          "totalTokens": 1648357,
+          "costUsd": 1.7419745999999996,
+          "costBasis": "reported",
+          "numTurns": 32
+        },
+        {
+          "id": "batch-2-20261124114611721",
+          "judge": "claude-claude-opus-5-5-xhigh",
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "clusters": 1,
+          "startedAt": "2026-11-24T11:46:11.721Z",
+          "finishedAt": "2026-11-24T11:47:19.795Z",
+          "durationMs": 68073,
+          "inputTokens": 18,
+          "outputTokens": 6285,
+          "thinkingTokens": 3832,
+          "cacheReadTokens": 252472,
+          "totalTokens": 289370,
+          "costUsd": 0.4210264,
+          "costBasis": "reported",
+          "numTurns": 10
+        },
+        {
+          "id": "batch-1-20261124131635676",
+          "judge": "claude-claude-opus-5-5-xhigh",
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "clusters": 1,
+          "startedAt": "2026-11-24T13:16:35.676Z",
+          "finishedAt": "2026-11-24T13:17:25.919Z",
+          "durationMs": 50242,
+          "inputTokens": 18,
+          "outputTokens": 4632,
+          "thinkingTokens": 2229,
+          "cacheReadTokens": 205410,
+          "totalTokens": 236650,
+          "costUsd": 0.346514,
+          "costBasis": "reported",
+          "numTurns": 9
+        },
+        {
+          "id": "batch-1-20261124131635862",
+          "judge": "agy-gemini-4-neon-xhigh",
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "clusters": 1,
+          "startedAt": "2026-11-24T13:16:35.862Z",
+          "finishedAt": "2026-11-24T13:23:45.706Z",
+          "durationMs": 429842,
+          "inputTokens": 134569,
+          "outputTokens": 57047,
+          "thinkingTokens": 25934,
+          "cacheReadTokens": 1422155,
+          "totalTokens": 1613771,
+          "costUsd": 1.547666,
+          "costBasis": "estimated",
+          "numTurns": 1
+        },
+        {
+          "id": "batch-1-20261124191212706",
+          "judge": "claude-claude-opus-5-5-xhigh",
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "clusters": 4,
+          "startedAt": "2026-11-24T19:12:12.706Z",
+          "finishedAt": "2026-11-24T19:13:47.336Z",
+          "durationMs": 94628,
+          "inputTokens": 38,
+          "outputTokens": 8771,
+          "thinkingTokens": 4383,
+          "cacheReadTokens": 814326,
+          "totalTokens": 878359,
+          "costUsd": 0.7802292,
+          "costBasis": "reported",
+          "numTurns": 20
+        },
+        {
+          "id": "batch-1-20261124191212872",
+          "judge": "agy-gemini-4-neon-xhigh",
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "clusters": 4,
+          "startedAt": "2026-11-24T19:12:12.872Z",
+          "finishedAt": "2026-11-24T19:21:53.119Z",
+          "durationMs": 580243,
+          "inputTokens": 321832,
+          "outputTokens": 90761,
+          "thinkingTokens": 41929,
+          "cacheReadTokens": 1991814,
+          "totalTokens": 2404407,
+          "costUsd": 2.663949,
+          "costBasis": "estimated",
+          "numTurns": 1
+        }
+      ]
+    }
+  ],
   "judges": [
     {
       "judge": "claude-claude-opus-5-5-xhigh",
-      "byContestant": []
+      "fixRate": 0.47058823529411764,
+      "byContestant": [
+        {
+          "contestant": "agy-gemini-4-argon-high",
+          "fixRate": 0.7142857142857143
+        },
+        {
+          "contestant": "agy-gemini-4-neon-high",
+          "fixRate": 0.5833333333333334
+        },
+        {
+          "contestant": "agy-gemini-4-neon-medium",
+          "fixRate": 1
+        },
+        {
+          "contestant": "agy-gemini-4-neon-xhigh",
+          "fixRate": 0.5454545454545454
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-high",
+          "fixRate": 0.5
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-medium",
+          "fixRate": 0.5
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-xhigh",
+          "fixRate": 0.8
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-high",
+          "fixRate": 1
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-medium",
+          "fixRate": 1
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-xhigh",
+          "fixRate": 1
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-high",
+          "fixRate": 1
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-medium",
+          "fixRate": 0.5
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-xhigh",
+          "fixRate": 1
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-high",
+          "fixRate": 0.6
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+          "fixRate": 0.6
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+          "fixRate": 0.8571428571428571
+        }
+      ],
+      "batches": 4,
+      "durationMs": 535767,
+      "minutesPerBatch": 2.2323625,
+      "inputTokens": 118,
+      "outputTokens": 50461,
+      "thinkingTokens": 32015,
+      "totalTokens": 3052736,
+      "costUsd": 3.2897441999999995
     },
     {
       "judge": "agy-gemini-4-neon-xhigh",
-      "byContestant": []
+      "fixRate": 0.8235294117647058,
+      "byContestant": [
+        {
+          "contestant": "agy-gemini-4-argon-high",
+          "fixRate": 1
+        },
+        {
+          "contestant": "agy-gemini-4-neon-high",
+          "fixRate": 0.9166666666666666
+        },
+        {
+          "contestant": "agy-gemini-4-neon-medium",
+          "fixRate": 1
+        },
+        {
+          "contestant": "agy-gemini-4-neon-xhigh",
+          "fixRate": 0.9090909090909091
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-high",
+          "fixRate": 0.75
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-medium",
+          "fixRate": 1
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-xhigh",
+          "fixRate": 1
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-high",
+          "fixRate": 1
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-medium",
+          "fixRate": 1
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-xhigh",
+          "fixRate": 1
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-high",
+          "fixRate": 1
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-medium",
+          "fixRate": 1
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-xhigh",
+          "fixRate": 1
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-high",
+          "fixRate": 1
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+          "fixRate": 1
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+          "fixRate": 1
+        }
+      ],
+      "batches": 4,
+      "durationMs": 1913706,
+      "minutesPerBatch": 7.973775,
+      "inputTokens": 754004,
+      "outputTokens": 297821,
+      "thinkingTokens": 135714,
+      "totalTokens": 7552305,
+      "costUsd": 7.9774449999999995
     }
   ],
   "telemetry": {
-    "reviewDurationMs": 0,
-    "judgeDurationMs": 0,
-    "totalDurationMs": 0
+    "reviewDurationMs": 12985783,
+    "reviewTokens": 101782276,
+    "reviewCostUsd": 41.32902933,
+    "judgeDurationMs": 2449473,
+    "judgeTokens": 10605041,
+    "judgeCostUsd": 11.267189199999999,
+    "totalDurationMs": 15435256,
+    "totalCostUsd": 52.596218529999994
   }
 }

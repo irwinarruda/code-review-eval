@@ -39,6 +39,10 @@ export function recentText(steps: Step[], limit = 5) {
     .join('\n');
 }
 
+export function claudeSpillPath(home: string, cwd: string) {
+  return `${home}/.claude/projects/${cwd.replace(/[^a-zA-Z0-9]/g, '-')}/`;
+}
+
 export function auditThread(steps: Step[], home: string, scratchPaths: string[] = []) {
   const homePath = new RegExp(`${escapePattern(home)}|(^|[\\s"'=])~/|\\$HOME`);
   const flags = new Set<string>();

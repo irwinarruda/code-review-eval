@@ -3,7 +3,7 @@ import { lastUnreviewedCommit, pullRequestId, sanitizePullRequestBody } from '~/
 import { Harness } from '~/domain/reviews/agent';
 import { enrichUsageCost } from '~/domain/reviews/pricing';
 import { Integrity, isScored, parseInspection, type Run } from '~/domain/reviews/run';
-import { auditThread, type Step, StepKind } from '~/domain/reviews/thread';
+import { auditThread, claudeSpillPath, type Step, StepKind } from '~/domain/reviews/thread';
 import { CostBasis } from '~/domain/reviews/usage';
 import { buildDockerArgs } from '~/server/shared/gateways/docker.agent-runner';
 import { isHostAllowed } from '~/server/shared/gateways/egress-proxy';
@@ -76,6 +76,24 @@ test('a file the agent CLI keeps for itself is not outside the workspace', () =>
   };
   expect(auditThread([read], Home)).toHaveLength(1);
   expect(auditThread([read], Home, [scratch])).toEqual([]);
+});
+
+test('output Claude Code spilled to disk for this workspace is not outside it, another session is', () => {
+  const cwd = '/private/var/folders/9m/9xxv_xwd/T/change-UKejbJ/repo';
+  const scratch = claudeSpillPath(Home, cwd);
+  const spilled = (project: string): Step => ({
+    kind: StepKind.Tool,
+    tool: 'Read',
+    input: '{}',
+    path: `${Home}/.claude/projects/${project}/807ef898/tool-results/b3h1pr6ho.txt`,
+    isShell: false,
+    output: '',
+  });
+  expect(auditThread([spilled('-private-var-folders-9m-9xxv-xwd-T-change-UKejbJ-repo')], Home, [scratch])).toEqual([]);
+  expect(
+    auditThread([spilled('-private-var-folders-9m-9xxv-xwd-T-change-UKejbJ-repo-2')], Home, [scratch])
+  ).toHaveLength(1);
+  expect(auditThread([spilled('-Users-someone-Documents-favo-cli')], Home, [scratch])).toHaveLength(1);
 });
 
 test('the inspector overrules the automatic flags in both directions', () => {

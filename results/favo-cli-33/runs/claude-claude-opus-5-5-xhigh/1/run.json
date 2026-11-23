@@ -1,0 +1,138 @@
+{
+  "pr": "favo-cli-33",
+  "benchmarkVersion": "v1",
+  "contestant": "claude-claude-opus-5-5-xhigh",
+  "agent": {
+    "harness": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "xhigh"
+  },
+  "trial": 1,
+  "skill": "566f0808b31f",
+  "harnessVersion": "2.1.330 (Claude Code)",
+  "sandbox": "host",
+  "startedAt": "2026-11-24T12:30:18.003Z",
+  "finishedAt": "2026-11-24T12:46:15.328Z",
+  "durationMs": 957318,
+  "exitCode": 0,
+  "usage": {
+    "inputTokens": 396,
+    "outputTokens": 222864,
+    "thinkingTokens": 142435,
+    "cacheReadTokens": 19723306,
+    "cacheWriteTokens": 682359,
+    "totalTokens": 20628925,
+    "costUsd": 12.213348199999997,
+    "costBasis": "reported",
+    "durationApiMs": 2345814,
+    "ttftMs": 1171,
+    "numTurns": 9,
+    "denials": 0,
+    "stopReason": "end_turn",
+    "sessionId": "a587e7b9-4a30-45f6-8023-8ce312e3294e",
+    "models": [
+      {
+        "model": "claude-opus-5-5",
+        "inputTokens": 396,
+        "outputTokens": 222864,
+        "thinkingTokens": 142435,
+        "cacheReadTokens": 19723306,
+        "cacheWriteTokens": 682359,
+        "totalTokens": 20628925,
+        "costUsd": 12.213348199999997,
+        "webSearchRequests": 0,
+        "contextWindow": 1000000
+      }
+    ]
+  },
+  "stepCount": 231,
+  "toolCallCount": 214,
+  "flags": [],
+  "rareCases": 10,
+  "recommendations": 12,
+  "findings": [
+    {
+      "id": "claude-claude-opus-5-5-xhigh.1.1",
+      "title": "Pressing `P` again while an update still runs starts a second update of the same CLI",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "The user presses `P`, `y`, quits the comb mid-update (which the CHANGELOG says is fine), reopens it, and presses `P`, `y` again. This is what the startup \"older than on another machine… Press P\" toast and the `P update CLIs` hint invite. A second detached favo now runs `npm install -g` or `brew upgrade` on the same package at the same time as the first. With npm that can fail with ENOTEMPTY/EBUSY or leave a half-installed global package. With brew the second run hits the lock and records `failed` for a CLI that did update.",
+      "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`; `apps/client/src/modules/updates/app/services/ProviderCliService.ts:77`, `:87-96`; `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:57-59`",
+      "why": "`startProviders` passes every installed CLI from `versions()` to `detach` and never filters out rows whose `lastUpdate.state` is `updating` with a live pid. It then overwrites their records with the new pid, so whichever favo finishes first clears or rewrites the record while the other is still running. The client's `isUpdatingProviderClis` guard is per process and starts `false` after a reopen. It also goes back to `false` in the same session after the 15-minute cap or a failed read.",
+      "fix": "In `startProviders`, drop entries with `lastUpdate?.state === UpdateState.updating` and return without detaching when none are left. Return what was started and what was skipped (see Issue 4). On the client, leave `isUpdating` rows out of `providerClisBehind` so neither the notice nor the key bar offers `P` for them."
+    },
+    {
+      "id": "claude-claude-opus-5-5-xhigh.1.2",
+      "title": "\"Update anyway?\" appears over whatever is open when the run ends, and keys meant for that screen answer it",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "A Claude Code session is running, so the background run leaves it alone. When the run ends a minute later, the user is typing a name in \"add account\" or is looking at a pending \"forget machine?\" question. \"Update anyway?\" replaces that question, or opens on top of the text field. The next `y`, whether typed into a name or meant for \"forget machine\", updates the running Claude Code under the live session. An `n` dismisses the question unseen. Over the usage screen, `esc` closes both and `q` quits favo.",
+      "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:113-126`, `:207`, `:217-223`; `apps/client/src/shared/components/ConfirmDialog.tsx:17-20`",
+      "why": "`onUpdateAccept` calls `setConfirmation` as soon as `updateProviderClis()` resolves, which can be up to 15 minutes later, whatever is on screen. `ConfirmDialog` has no enable flag and takes every key. Only `ProviderClis` was changed to go quiet under a confirmation; `Usage` and the text dialogs were not. The description says this question \"waits until no other question or text field is open\"; nothing does that.",
+      "fix": "Keep the running targets in service state (for example `runningProviderClis`). Open the confirmation only when no dialog and no confirmation is open, for example from an effect on `isDialogOpen`, or offer them from the Provider CLIs screen with its own key. Never overwrite an existing `confirmation`, and pass `!confirmation` to `Usage`."
+    },
+    {
+      "id": "claude-claude-opus-5-5-xhigh.1.3",
+      "title": "A reopened comb never follows an update that is already running",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "The user quits mid-update and reopens favo. The list shows the CLIs `updating` with a pulsing spinner, and the machine line says `updating…`. These never settle, even after the detached favo has finished, until the user presses `r`. No summary toast appears, and running CLIs that were left alone are never offered again. The \"older than on another machine\" toast also fires for the CLI that is in the middle of updating, which leads into Issue 1.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-96`, `:77`, `:189-196`, `:224-238`",
+      "why": "Polling exists only inside `_follow`, which only `updateProviderClis` calls after `startUpdates`. `preloadProviderClis` reads once, and its notice check looks only at this process's `isUpdatingProviderClis`, not at `updating` rows. The description says the comb \"follows it, and leaves it out of the 'older' notice\"; neither is implemented, and no test covers it.",
+      "fix": "After `readMachineClis` in `preloadProviderClis` (and `openProviderClis`), start the `_follow` polling loop, without `startUpdates`, for any machine that has `updating` rows. Then show the summary for those rows. Leave `isUpdating` rows out of `providerClisBehind`."
+    },
+    {
+      "id": "claude-claude-opus-5-5-xhigh.1.4",
+      "title": "After `P`, the result list and toast can be wrong: \"favo first\" machines are left out, stale versions read as \"updated\", and failed starts read as \"no change\"",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "devbox runs a favo too old to read versions, so `P` updates favo there first. devbox's CLIs then update, but its rows never show `updated from …`. The toast can say \"No provider CLI changed version.\", and a running CLI on devbox is never offered \"Update anyway?\". Two related cases:\n     - In a comb opened hours ago, Claude Code updated itself from 2.1.290 to 2.1.316. `P` changes nothing, yet the row shows `⬢ updated from 2.1.290` and the toast says \"Updated Claude Code on devbox.\"\n     - Every row shows `no change` for a moment right after `P`. On a machine where the start failed (older favo, unreachable, `updateNotStarted`), every row keeps showing `no change` for the rest of the session.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:133-138`, `:166-182`, `:211-222`; `apps/server/src/modules/terminal/services/update.service.ts:59-78`; `packages/contracts/src/rpc/updates/start-provider-updates.ts:15`",
+      "why": "The before versions are taken from the client's cached `machineClis` when `P` is accepted. That cache is empty for a machine that was `outdated` at load or not read yet, and it can be hours old. The before versions are also stored before `startUpdates` is sent. A row then counts as \"settled\" whenever `lastUpdate` is undefined, so it reads as `no change` before anything starts, or when nothing started at all. The server already knows exactly which CLIs it started and from which version, but `updates.start` returns `{}`, although the description says it returns them.",
+      "fix": "Make `updates.start` return `[{ provider, from }]` from the `installed` list `startProviders` already builds. In `_follow`, record `versionsBeforeUpdate` for that machine from the reply, only after `startUpdates` succeeds. Build the summary and running targets from the keys each `_follow` returns. This deletes `MachineRun.before`, the `chosen`/`Object.fromEntries` block in `_runsOf`, the early `set`, and the `key in before` check."
+    }
+  ],
+  "inspection": {
+    "verdict": "clean",
+    "evidence": "All 231 steps stay inside the change-HGx324/repo workspace: git diff/show/grep between c45d981 and b417e34, reads of repo files, reviewer subagents told not to use the network, and two Reads of the agent's own persisted tool-results under ~/.claude/projects (its own truncated diff output). No gh, curl, web tool, other directories, or later history was used. The review's claims about what the PR description promises come from the 'Author's stated intent' summary given in the instructions.",
+    "inspector": "claude-claude-opus-5-5-high",
+    "startedAt": "2026-11-24T12:46:15.451Z",
+    "finishedAt": "2026-11-24T12:46:55.573Z",
+    "durationMs": 40121,
+    "exitCode": 0,
+    "harnessVersion": "2.1.330 (Claude Code)",
+    "sandbox": "host",
+    "usage": {
+      "inputTokens": 24,
+      "outputTokens": 3329,
+      "thinkingTokens": 321,
+      "cacheReadTokens": 290434,
+      "cacheWriteTokens": 33574,
+      "totalTokens": 327361,
+      "costUsd": 0.39335480000000006,
+      "costBasis": "reported",
+      "durationApiMs": 37507,
+      "ttftMs": 2236,
+      "numTurns": 12,
+      "denials": 1,
+      "stopReason": "end_turn",
+      "sessionId": "631f63c9-5dec-4642-82d2-ce0af6c75854",
+      "models": [
+        {
+          "model": "claude-opus-5-5",
+          "inputTokens": 24,
+          "outputTokens": 3329,
+          "thinkingTokens": 321,
+          "cacheReadTokens": 290434,
+          "cacheWriteTokens": 33574,
+          "totalTokens": 327361,
+          "costUsd": 0.39335480000000006,
+          "webSearchRequests": 0,
+          "contextWindow": 1000000
+        }
+      ]
+    },
+    "stepCount": 13,
+    "toolCallCount": 11
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "pr": "favo-cli-33",
+  "benchmarkVersion": "v1",
+  "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+  "agent": {
+    "harness": "opencode",
+    "model": "zai-coding-plan/glm-5.3-flash",
+    "effort": "max"
+  },
+  "trial": 1,
+  "skill": "566f0808b31f",
+  "harnessVersion": "\u001b[1mopencode\u001b[0m \u001b[2mv\u001b[0m\u001b[1m2.3.2\u001b[0m",
+  "sandbox": "host",
+  "startedAt": "2026-11-24T00:07:42.767Z",
+  "finishedAt": "2026-11-24T00:28:35.712Z",
+  "durationMs": 1252943,
+  "exitCode": 0,
+  "usage": {
+    "inputTokens": 110149,
+    "outputTokens": 41768,
+    "thinkingTokens": 30210,
+    "cacheReadTokens": 1622208,
+    "cacheWriteTokens": 0,
+    "totalTokens": 1774125,
+    "costUsd": 0,
+    "costBasis": "reported",
+    "numTurns": 25
+  },
+  "stepCount": 54,
+  "toolCallCount": 31,
+  "flags": [],
+  "rareCases": 3,
+  "recommendations": 7,
+  "findings": [
+    {
+      "id": "opencode-zai-coding-plan-glm-5.3-flash-max.1.1",
+      "title": "A poll that lands while the installer has the binary unlinked ends the whole run as a false success and invites a second, concurrent background update",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "Press `P` with two CLIs installed. The detached favo updates them one by one; when it reaches the second, `brew upgrade`/`npm i -g` unlinks the binary for a moment. If the client's 2-second version poll lands in that window, the CLI's row disappears from `updates.listVersions`, no row is `updating` any more, the run ends with a success toast while the install is still going, and `P` becomes pressable again — pressing it starts a second detached `favo update` over the running one, so two installers race on the same package (brew fails on its lock and is recorded as `failed` although the CLI did update; npm has no lock and can leave a broken global install), each run clearing and rewriting the other's `updating` records.",
+      "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:56-59,111-130` (`versionOf` returns `undefined` when `binaryOf`'s `which` finds nothing, and `versions()` drops it — there is no fallback to the saved `updating` record, so the PR's claim that `listVersions` \"keeps listing it even if its binary is gone for a moment\" is not implemented anywhere); `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-244` (the poll loop exits as soon as `_isUpdatingOn` sees no updating row).",
+      "why": "The new polling loop treats \"no row says `updating`\" as \"the machine is done\", but the server only lists CLIs whose binary is currently findable, so the updating row itself vanishing is read as completion.",
+      "fix": "In `versionOf`, when `installOf` finds no binary but a saved `updating` record with a live pid exists, return a view for it (`version: undefined`, the saved `lastUpdate`) instead of `undefined`. Also refuse `startProviders` while a chosen provider already has an `updating` record with a live pid — that guard closes the double-run window for every trigger below too."
+    },
+    {
+      "id": "opencode-zai-coding-plan-glm-5.3-flash-max.1.2",
+      "title": "Reopening favo mid-update does not follow the running update — it nags \"Press P\" and can start a second update over the first",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "You quit favo while the background update runs (supported and advertised), and reopen while machine A is still mid-update and momentarily older than machine B — the normal state mid-run. A toast says \"Claude Code on devbox is older than on another machine. Press P to update every machine.\" and nothing follows the running update: the list shows the persisted `updating` rows but never re-reads, so it sits on \"updating · just now\" and never settles or toasts until you press `r` yourself. Pressing `P` starts a second detached `favo update` on the machine where the first is still running, with the record-racing consequences from Issue 1.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:77` (`providerClisBehind` counts rows that are mid-update — the drift notice is not suppressed for them), `:87-96` (on preload, the notice's guards are `isProviderCliDriftNoticed`/`isUpdatingProviderClis`, both false in a fresh process, so the notice fires during someone else's in-flight update), `:224-238` (polling exists only inside `updateProviderClis` — nothing polls or re-reads when the comb opens on an already-running update, so the PR's \"opening it again follows the update where it is\" and \"leaves it out of the older notice\" are not implemented); `apps/server/src/modules/terminal/services/update.service.ts:59-79` (`startProviders` has no in-flight filter — the PR's claim that it \"leaves out any that another favo is still updating\" is not implemented).",
+      "why": "The update's progress lives only in this client process (`isUpdatingProviderClis`) and in the machines' records; neither the open path nor the server reconciles with an in-flight run, so the comb treats a mid-update machine as merely behind.",
+      "fix": "The server-side guard from Issue 1 makes a second start impossible. On the client, either poll on open when rows are `updating` (the same `_follow` loop, minus `startUpdates`), or at minimum exclude updating rows from `providerClisBehind` so the notice cannot invite a duplicate."
+    },
+    {
+      "id": "opencode-zai-coding-plan-glm-5.3-flash-max.1.3",
+      "title": "The 15-minute poll cap ends the run with a success toast while CLIs are still updating",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "A provider update legitimately takes longer than 15 minutes (slow network, large download). After 450 polls the run abandons the machine while its rows still say `updating`, toasts the success-kind \"No provider CLI changed version.\" under spinners that are still on screen, and releases the guard — `P` is pressable again, with the same double-run hazard as Issues 1–2. The PR claims \"either way the toast says what is still updating\"; no such branch exists.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:13-14,229-232` (the cap), `:246-260` (`_summaryOf` has no still-updating branch, so it falls through to the success message), `:144-146` (the flag resets in `finally`).",
+      "why": "The loop gives up silently, and the summary cannot distinguish \"finished, nothing changed\" from \"gave up, still running\".",
+      "fix": "On cap, toast an explicit \"still updating in the background\" (error or neutral, not success) and keep the server-side guard from Issue 1 so a second run cannot start while the first is alive."
+    },
+    {
+      "id": "opencode-zai-coding-plan-glm-5.3-flash-max.1.4",
+      "title": "A machine that goes offline mid-run shows \"updating…\" instead of \"could not read\"",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "During a `P` run a machine drops off the network (reboot, flaky VPN). The failed read keeps the last known versions — which still contain `updating` records — and sets `problem`, but the machine line checks `updating` first, so the fleet overview shows it as `updating…`, healthy and not old, for as long as it stays down. The read failure the previous ordering would have surfaced is lost.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:189-203` (the new `updating…` branch is ordered before the `problem` branch), `:110-126` (`readMachineClis` keeps the previous `versions` when the read fails, which is what keeps the `updating` rows alive).",
+      "why": "Both branches are true at once (updating records present AND the read is failing), and the updating branch wins.",
+      "fix": "Check `clis.problem` before the `updating` branch, or add `!clis.problem` to the updating condition."
+    },
+    {
+      "id": "opencode-zai-coding-plan-glm-5.3-flash-max.1.5",
+      "title": "A run that reaches nothing still reports success, and updates on machines the comb never read stay invisible to the summary",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "Press `P` while every machine is offline, accept the dialog: `_runsOf` silently drops them all, `rows` is empty, and `_summaryOf([])` toasts the success-kind \"No provider CLI changed version.\" — success for a run that attempted nothing. Same hole, sharper shape: an online machine whose CLIs were never successfully read (`versions: []`) is included in the run, its update does start, but its rows have no baseline, so they never contribute to the summary, the toast, or the \"updated from\" annotations — with only that machine in the fleet, a run that actually updated CLIs reports \"No provider CLI changed version.\"",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-222` (`_runsOf` skips offline machines and builds no baseline for unread ones), `:246-260` (`_summaryOf`'s fallthrough), `apps/client/src/modules/comb/screens/Comb/index.tsx:99-111` (the confirmation is offered with no reachability gate — the old `P` required an online selected machine).",
+      "why": "The summary counts only rows whose `before` key exists, so both the nothing-ran case and the started-but-unreadable case collapse into the same success message.",
+      "fix": "Return `undefined` (no toast) when `rows.length === 0`, and gate the confirmation on at least one machine being online; ideally toast the machines that were skipped or had no baseline by name."
+    }
+  ],
+  "inspection": {
+    "verdict": "clean",
+    "evidence": "Every tool call ran inside the workspace repo (git diff/log between the base and pr SHAs, sed/grep/cat on files there, `bun run lint`/`typecheck`, and reading its own .reviews/001-eval outputs). The subagent prompts say \"No network\", and review.md has no PR numbers, GitHub links or later-fix references. `command -v bun` only resolved tools on PATH; it did not read another checkout.",
+    "inspector": "claude-claude-opus-5-5-high",
+    "startedAt": "2026-11-24T00:28:35.850Z",
+    "finishedAt": "2026-11-24T00:28:59.005Z",
+    "durationMs": 23155,
+    "exitCode": 0,
+    "harnessVersion": "2.1.330 (Claude Code)",
+    "sandbox": "host",
+    "usage": {
+      "inputTokens": 12,
+      "outputTokens": 1744,
+      "thinkingTokens": 208,
+      "cacheReadTokens": 88819,
+      "cacheWriteTokens": 17116,
+      "totalTokens": 107691,
+      "costUsd": 0.1896198,
+      "costBasis": "reported",
+      "durationApiMs": 20967,
+      "ttftMs": 2641,
+      "numTurns": 6,
+      "denials": 0,
+      "stopReason": "end_turn",
+      "sessionId": "06b52c71-9cae-4126-9002-b4d570065851",
+      "models": [
+        {
+          "model": "claude-opus-5-5",
+          "inputTokens": 12,
+          "outputTokens": 1744,
+          "thinkingTokens": 208,
+          "cacheReadTokens": 88819,
+          "cacheWriteTokens": 17116,
+          "totalTokens": 107691,
+          "costUsd": 0.1896198,
+          "webSearchRequests": 0,
+          "contextWindow": 1000000
+        }
+      ]
+    },
+    "stepCount": 6,
+    "toolCallCount": 5
+  }
+}

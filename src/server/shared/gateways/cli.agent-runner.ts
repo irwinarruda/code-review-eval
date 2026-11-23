@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { type Agent, Harness } from '~/domain/reviews/agent';
-import { auditThread } from '~/domain/reviews/thread';
+import { auditThread, claudeSpillPath } from '~/domain/reviews/thread';
 import { SandboxMode } from '~/domain/reviews/usage';
 import type { AgentRun, AgentRunner, AgentRunOptions } from '~/server/shared/gateways/agent-runner';
 import { parseLines, readThread } from '~/server/shared/gateways/cli.thread-reader';
@@ -56,7 +56,10 @@ export class CliAgentRunner implements AgentRunner {
         durationMs: Date.now() - startedAt,
         usage: parseUsage(agent, parseLines(options.transcript)),
         steps,
-        flags: auditThread(steps, this.options.home, this.options.scratchPaths),
+        flags: auditThread(steps, this.options.home, [
+          ...this.options.scratchPaths,
+          claudeSpillPath(this.options.home, options.cwd),
+        ]),
         sandbox: SandboxMode.Host,
         stderr: stderr || undefined,
       };

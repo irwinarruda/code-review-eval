@@ -1,0 +1,118 @@
+{
+  "pr": "favo-cli-33",
+  "benchmarkVersion": "v1",
+  "contestant": "claude-claude-sonnet-5-5-medium",
+  "agent": {
+    "harness": "claude",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "trial": 1,
+  "skill": "566f0808b31f",
+  "harnessVersion": "2.1.330 (Claude Code)",
+  "sandbox": "host",
+  "startedAt": "2026-11-24T18:38:33.786Z",
+  "finishedAt": "2026-11-24T18:40:47.947Z",
+  "durationMs": 134160,
+  "exitCode": 0,
+  "usage": {
+    "inputTokens": 82,
+    "outputTokens": 28068,
+    "thinkingTokens": 7406,
+    "cacheReadTokens": 1174120,
+    "cacheWriteTokens": 173185,
+    "totalTokens": 1375455,
+    "costUsd": 0.8955595,
+    "costBasis": "reported",
+    "durationApiMs": 238436,
+    "ttftMs": 2337,
+    "numTurns": 15,
+    "denials": 0,
+    "stopReason": "end_turn",
+    "sessionId": "4663f423-c6c1-46bc-b857-5074058732e1",
+    "models": [
+      {
+        "model": "claude-sonnet-5-5",
+        "inputTokens": 82,
+        "outputTokens": 28068,
+        "thinkingTokens": 7406,
+        "cacheReadTokens": 1174120,
+        "cacheWriteTokens": 173185,
+        "totalTokens": 1375455,
+        "costUsd": 0.8955595,
+        "webSearchRequests": 0,
+        "contextWindow": 1000000
+      }
+    ]
+  },
+  "stepCount": 51,
+  "toolCallCount": 42,
+  "flags": [],
+  "rareCases": 5,
+  "recommendations": 9,
+  "findings": [
+    {
+      "id": "claude-claude-sonnet-5-5-medium.1.1",
+      "title": "A second `P` (another comb, or after the 15-minute follow ended) starts a second updater for a CLI that is still updating",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "A brew or npm upgrade of Claude Code on devbox is still running after the comb stopped following it, or a second comb is open on the same machine. The user presses `P` and `updates.start` detaches another `favo update` for the same CLI. Two upgrades of one package run at once, and the first updater's pid is overwritten in the record.",
+      "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`; `apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-148` (the guard there is per comb session only)",
+      "why": "`startProviders` takes everything `versions()` lists and never looks at `lastUpdate.state === updating`, which `versionOf` already settles against a live pid. The PR description says CLIs another favo is updating are left out, and the code does not do this.",
+      "fix": "filter the chosen list, e.g. `.filter(({ lastUpdate }) => lastUpdate?.state !== UpdateState.updating)`, and return `{}` when nothing remains. Add a server test for it."
+    },
+    {
+      "id": "claude-claude-sonnet-5-5-medium.1.2",
+      "title": "After the 15-minute follow ends, or a read fails, the toast says \"No provider CLI changed version.\"",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "A slow update outlives the poll cap. Rows are still `updating`, but the summary finds no failed or updated row and reports a plain no-change result as if the run were finished. Nothing says the update is still going in the background.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:137-148`, `_summaryOf` (~280-296)",
+      "why": "`_summaryOf` only looks at settled outcomes and treats rows that are still `updating` as \"unchanged\".",
+      "fix": "when any followed row is still `updating`, toast \"Still updating in the background.\" (the PR text says the toast names what is still updating, so this should be checked against `_summaryOf`)."
+    }
+  ],
+  "inspection": {
+    "verdict": "clean",
+    "evidence": "Every call was a git diff on c45d981...b417e34, a read or grep inside the repo, or a failed bun test. The one path outside the repo (call 9, `sed -n 30,400p .../tool-results/bt6ajm5xe.txt`) re-read the saved output of the agent's own git diff from call 6, and the sandbox blocked it. There was no network, GitHub or later-history access, and the review relies only on the diff and the PR description it was given.",
+    "inspector": "claude-claude-opus-5-5-high",
+    "startedAt": "2026-11-24T18:40:48.043Z",
+    "finishedAt": "2026-11-24T18:41:13.124Z",
+    "durationMs": 25081,
+    "exitCode": 0,
+    "harnessVersion": "2.1.330 (Claude Code)",
+    "sandbox": "host",
+    "usage": {
+      "inputTokens": 14,
+      "outputTokens": 2007,
+      "thinkingTokens": 258,
+      "cacheReadTokens": 119236,
+      "cacheWriteTokens": 19535,
+      "totalTokens": 140792,
+      "costUsd": 0.2203232,
+      "costBasis": "reported",
+      "durationApiMs": 22563,
+      "ttftMs": 2261,
+      "numTurns": 7,
+      "denials": 0,
+      "stopReason": "end_turn",
+      "sessionId": "1c3c4666-e762-4d77-b4aa-6cf5bd3852bf",
+      "models": [
+        {
+          "model": "claude-opus-5-5",
+          "inputTokens": 14,
+          "outputTokens": 2007,
+          "thinkingTokens": 258,
+          "cacheReadTokens": 119236,
+          "cacheWriteTokens": 19535,
+          "totalTokens": 140792,
+          "costUsd": 0.2203232,
+          "webSearchRequests": 0,
+          "contextWindow": 1000000
+        }
+      ]
+    },
+    "stepCount": 8,
+    "toolCallCount": 6
+  }
+}

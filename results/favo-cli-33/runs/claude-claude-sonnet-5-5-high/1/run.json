@@ -1,0 +1,148 @@
+{
+  "pr": "favo-cli-33",
+  "benchmarkVersion": "v1",
+  "contestant": "claude-claude-sonnet-5-5-high",
+  "agent": {
+    "harness": "claude",
+    "model": "claude-sonnet-5-5",
+    "effort": "high"
+  },
+  "trial": 1,
+  "skill": "566f0808b31f",
+  "harnessVersion": "2.1.330 (Claude Code)",
+  "sandbox": "host",
+  "startedAt": "2026-11-24T18:33:47.650Z",
+  "finishedAt": "2026-11-24T18:38:01.773Z",
+  "durationMs": 254119,
+  "exitCode": 0,
+  "usage": {
+    "inputTokens": 158,
+    "outputTokens": 60965,
+    "thinkingTokens": 26656,
+    "cacheReadTokens": 3632659,
+    "cacheWriteTokens": 284433,
+    "totalTokens": 3978215,
+    "costUsd": 1.7778739000000003,
+    "costBasis": "reported",
+    "durationApiMs": 508635,
+    "ttftMs": 1008,
+    "numTurns": 15,
+    "denials": 1,
+    "stopReason": "end_turn",
+    "sessionId": "15bbd469-41ae-47cc-93b9-6bc35c204124",
+    "models": [
+      {
+        "model": "claude-sonnet-5-5",
+        "inputTokens": 158,
+        "outputTokens": 60965,
+        "thinkingTokens": 26656,
+        "cacheReadTokens": 3632659,
+        "cacheWriteTokens": 284433,
+        "totalTokens": 3978215,
+        "costUsd": 1.7778739000000003,
+        "webSearchRequests": 0,
+        "contextWindow": 1000000
+      }
+    ]
+  },
+  "stepCount": 99,
+  "toolCallCount": 86,
+  "flags": [],
+  "rareCases": 2,
+  "recommendations": 4,
+  "findings": [
+    {
+      "id": "claude-claude-sonnet-5-5-high.1.1",
+      "title": "Pressing `P` again after reopening the comb starts a second updater on a CLI that is still updating",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "The user presses `P`, quits the comb while `brew upgrade` or `npm i -g` is still running, reopens favo and presses `P`, `y`. A second detached `favo update` starts for the same CLIs and overwrites each `updating` record with its own pid. Two upgrades of the same package now run at once.",
+      "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:128`",
+      "why": "The PR says `startProviders` leaves out CLIs another favo is updating, but it filters only by the requested `providers`. The only guard is the client flag `isUpdatingProviderClis`, which is `false` on every new TUI session. `versions()` already returns `lastUpdate` checked against `isAlive`, so the data to skip with is available.",
+      "fix": "In `startProviders`, drop entries whose `lastUpdate?.state === UpdateState.updating` before building `chosen`, and return early if none are left. Add a server test that starts twice."
+    },
+    {
+      "id": "claude-claude-sonnet-5-5-high.1.2",
+      "title": "A reopened comb shows CLIs as \"updating\" but never follows them to the end",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "The user quits mid-update and reopens favo. The list shows the rows `updating · just now`, but nothing polls them. They stay that way until the user presses `r`, and no summary toast or \"Update anyway?\" offer ever appears.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-101`, `224-232`",
+      "why": "The PR says the comb follows an update already running when it opens. `_follow` is called only from `updateProviderClis`. `preloadProviderClis` and `openProviderClis` do one read and stop.",
+      "fix": "After the first read of a machine in `preloadProviderClis` and `openProviderClis`, if `_isUpdatingOn` is true, run the same poll loop and summary. Set `isUpdatingProviderClis` while it runs, so `P` does not start a second run."
+    },
+    {
+      "id": "claude-claude-sonnet-5-5-high.1.3",
+      "title": "A CLI disappears from the list, and polling can stop early, while its package manager has the binary unlinked",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "An `npm i -g` or `brew upgrade` unlinks the CLI's binary for a moment. A poll that lands then gets no entry for that CLI. If it was the only `updating` CLI on that machine, polling for the machine stops while the update is still running, and the summary toast fires early.",
+      "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:111-118` (`versionOf`), `apps/client/src/modules/updates/app/services/ProviderCliService.ts:240-244`",
+      "why": "The PR says `listVersions` keeps listing an `updating` CLI whose binary is gone (\"being replaced by its update\"). `versionOf` still returns `undefined` when `installOf` finds no binary, and that string appears nowhere in the code.",
+      "fix": "In `versionOf`, when there is no install but `saved` is `updating` and its updater is alive, return the view with `version: undefined`, `installedWith: 'being replaced by its update'` and the `lastUpdate`. Add a server test for it."
+    },
+    {
+      "id": "claude-claude-sonnet-5-5-high.1.4",
+      "title": "A machine whose favo was just updated, or whose list was never read, is left out of the summary and the \"Update anyway?\" offer",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "`devbox` runs an older favo, so its cached CLI list is empty. The user presses `P`. favo is updated first and the CLI update starts, but `before` for `devbox` is `{}`. Its failures, \"left alone: running\" results and \"updated\" results are filtered out of the toast. A running CLI there is never offered, and the toast can say \"No provider CLI changed version.\" A stale cache also gives a wrong \"updated from\" version.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:131-143`, `211-222`",
+      "why": "`_runsOf` builds `before` from the cache read before `updateAllMachines()` ran, and `rows` keeps only rows whose key is in `before`.",
+      "fix": "After `updateAllMachines()`, re-read machines that were outdated, had a problem or were never read, and only then build `before`. Alternatively take `before` from the first read after `startUpdates` when the cache has no entry."
+    },
+    {
+      "id": "claude-claude-sonnet-5-5-high.1.5",
+      "title": "Rows read \"no change\" for the seconds before the update has actually started",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "The user presses `P`, `y`. The list opens at once, but until each machine's `updates.start` call returns (several seconds over SSH, since the server runs `--version` for every CLI) and the first read lands, its rows show \"no change\" instead of `updating`.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:136`, `166-183`, `apps/client/src/modules/updates/screens/ProviderClis/CliGroup.tsx:46-57`",
+      "why": "`versionsBeforeUpdate` is set before `startUpdates` is called. A row with a `before` entry and no `lastUpdate` is treated as settled, which is true only after the run.",
+      "fix": "Mark rows as started only after `startUpdates` returns and the first read lands, or show a \"starting\" state while the call is pending."
+    }
+  ],
+  "inspection": {
+    "verdict": "clean",
+    "evidence": "All tool calls stay inside the change-kNyo5f/repo workspace: git diff of c45d981...b417e34, greps and reads of the source, and writes to its own .reviews/001-eval files. The only reads outside it were blocked attempts on the harness's saved output of this run's own commands (~/.claude/projects/...-change-kNyo5f-repo/.../tool-results/*.txt). The 'PR body' the review cites comes from the given title and body, which the agent quoted in its subagent prompts, and there are no network, GitHub, or later-history calls.",
+    "inspector": "claude-claude-opus-5-5-high",
+    "startedAt": "2026-11-24T18:38:01.869Z",
+    "finishedAt": "2026-11-24T18:38:33.542Z",
+    "durationMs": 31672,
+    "exitCode": 0,
+    "harnessVersion": "2.1.330 (Claude Code)",
+    "sandbox": "host",
+    "usage": {
+      "inputTokens": 14,
+      "outputTokens": 2656,
+      "thinkingTokens": 692,
+      "cacheReadTokens": 139430,
+      "cacheWriteTokens": 27303,
+      "totalTokens": 169403,
+      "costUsd": 0.29948600000000003,
+      "costBasis": "reported",
+      "durationApiMs": 29701,
+      "ttftMs": 2546,
+      "numTurns": 7,
+      "denials": 0,
+      "stopReason": "end_turn",
+      "sessionId": "3eb2eb26-f58c-4c4f-8e4b-e465646700ef",
+      "models": [
+        {
+          "model": "claude-opus-5-5",
+          "inputTokens": 14,
+          "outputTokens": 2656,
+          "thinkingTokens": 692,
+          "cacheReadTokens": 139430,
+          "cacheWriteTokens": 27303,
+          "totalTokens": 169403,
+          "costUsd": 0.29948600000000003,
+          "webSearchRequests": 0,
+          "contextWindow": 1000000
+        }
+      ]
+    },
+    "stepCount": 8,
+    "toolCallCount": 6
+  }
+}

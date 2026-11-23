@@ -35,6 +35,12 @@ export const Benchmark: BenchmarkConfig = {
     { harness: Harness.Codex, model: 'gpt-6-luna', efforts: CodexEfforts, defaultEffort: 'high' },
     {
       harness: Harness.OpenCode,
+      model: 'zai-coding-plan/glm-5.4',
+      efforts: OpenCodeGlmEfforts,
+      defaultEffort: 'high',
+    },
+    {
+      harness: Harness.OpenCode,
       model: 'zai-coding-plan/glm-5.3',
       efforts: OpenCodeGlmEfforts,
       defaultEffort: 'high',

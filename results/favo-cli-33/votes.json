@@ -1,0 +1,172 @@
+{
+  "c1": {
+    "agy-gemini-4-neon-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/server/src/modules/providers/services/provider-updates.service.ts:111-118 returns `undefined` at line 113 when `installOf(provider)` finds no binary before checking `saved` (`UpdateState.updating` with a live pid), so `versions()` (line 58) drops the CLI and `_isUpdatingOn`/`_follow` at apps/client/src/modules/updates/app/services/ProviderCliService.ts:229-232,240-244 exit polling early while the upgrade is still running."
+    },
+    "claude-claude-opus-5-5-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/server/src/modules/providers/services/provider-updates.service.ts:113 returns undefined whenever Bun.which (bun.process-runner.ts:98) finds no binary, even when the saved record is `updating`. Nothing in the repo implements the claimed 'being replaced by its update' row. So a poll that lands while npm or brew has the binary unlinked drops the row, and ProviderCliService.ts:243 then sees nothing updating and ends the follow early."
+    }
+  },
+  "c2": {
+    "agy-gemini-4-neon-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:77,87-96,224-238 never excludes updating rows from `providerClisBehind` and only runs `_follow` inside `updateProviderClis`, so reopening mid-update leaves spinners stalled without polling, fires the drift toast (`isUpdatingProviderClis` is `false`), and lets `P` launch a duplicate updater via apps/server/src/modules/terminal/services/update.service.ts:59-66."
+    },
+    "claude-claude-opus-5-5-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-96 reads versions once on open and starts no follow loop; `_follow` (:224) runs only from `updateProviderClis`. `providerClisBehind` (:77) still counts rows that are updating, so the 'older' notice fires mid-update, and update.service.ts:60-62 lets the `P` it invites start a second run."
+    }
+  },
+  "c3": {
+    "agy-gemini-4-neon-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:13-14,140-146,229-233,246-260 stops polling after `UpdatePolls` (450) with `problem === undefined`, resets `isUpdatingProviderClis`, and falls through `_summaryOf` (which has no `UpdateState.updating` branch) to the green `No provider CLI changed version.` toast while rows are still updating."
+    },
+    "claude-claude-opus-5-5-xhigh": {
+      "verdict": "later",
+      "evidence": "ProviderCliService.ts:229 stops after 450 polls. `_summaryOf` has no branch for rows still updating, so it falls through to the success toast 'No provider CLI changed version.' (:259). This is true, but it only happens when an update runs longer than 15 minutes."
+    }
+  },
+  "c4": {
+    "agy-gemini-4-neon-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:113,124,194-198 preserves updating `versions` alongside `problem` when a read fails, stopping polling at line 242 while `_machineLineOf` checks `UpdateState.updating` at line 194 before `clis?.problem` at line 198, keeping `updating…` and live spinners at apps/client/src/modules/updates/screens/ProviderClis/CliGroup.tsx:33-38 instead of `could not read`."
+    },
+    "claude-claude-opus-5-5-xhigh": {
+      "verdict": "later",
+      "evidence": "ProviderCliService.ts:194 checks for `updating` rows before the `problem` branch at :198, and readMachineClis keeps the old versions on a failed read (:124). So a machine whose read fails mid-run is labelled 'updating…'. This is true, but it needs a read failure during a run, and the error toast from `_follow` (:141) still shows."
+    }
+  },
+  "c5": {
+    "agy-gemini-4-neon-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:132-143,211-222,246-260 builds `before` only from cached `machineClis` while `updateAllMachines` does not read CLI versions and packages/contracts/src/rpc/updates/start-provider-updates.ts:15 returns `{}`, so outdated or not-yet-preloaded machines are dropped by `key in before` at line 138 (losing diffs, failures, and running-CLI prompts), and `_summaryOf([])` returns a success toast when nothing was baselined or reached."
+    },
+    "claude-claude-opus-5-5-xhigh": {
+      "verdict": "fix",
+      "evidence": "ProviderCliService.ts:215-219 builds `before` from versions read before the run. A machine whose favo was older was never read (versions []), and nothing re-reads it after updateAllMachines (:132; MachineService.ts:85-93 only calls refreshMachine). `updates.start` returns {} (start-provider-updates.ts:15), so :138 and :143 drop that machine's CLIs from the summary, from 'updated from' and from the 'Update anyway?' offer."
+    }
+  },
+  "c6": {
+    "agy-gemini-4-neon-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/server/src/modules/terminal/services/update.service.ts:59-77 filters `this.providerUpdates.versions()` only by `providers` (lines 60-62) without excluding `lastUpdate?.state === UpdateState.updating`, so calling `startProviders` during an active update detaches a second `favo update` and overwrites the live tracking `pid` at lines 72-76."
+    },
+    "claude-claude-opus-5-5-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/server/src/modules/terminal/services/update.service.ts:60-62 filters the installed CLIs only by `providers`, never by a live `updating` record. :66-75 then detaches another favo and overwrites the record's pid. The only guard is the client's in-memory `isUpdatingProviderClis` (ProviderCliService.ts:128), which a reopened or second comb does not have."
+    }
+  },
+  "c7": {
+    "agy-gemini-4-neon-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/client/src/modules/comb/screens/Comb/index.tsx:113-126,207-223 calls `setConfirmation` unconditionally when the async update finishes while other dialogs, focused inputs, confirmations, or `Usage` are open; apps/client/src/shared/components/ConfirmDialog.tsx:17-20 handles `y`/`n`/`escape` globally, and `<Usage isEnabled={!isHelpOpen}>` at line 207 omits `&& !confirmation`, breaking the modal key-isolation rule in .agents/skills/client-jsx-styleguide/SKILL.md:17."
+    },
+    "claude-claude-opus-5-5-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/client/src/modules/comb/screens/Comb/index.tsx:121 calls setConfirmation as soon as the minutes-long run resolves, whatever is open at that moment. ConfirmDialog.tsx:17-20 listens to every key with no enable gate, so a `y` typed into an AddAccount or AddMachine field accepts updating a running CLI, and a confirmation that is already open gets replaced."
+    }
+  },
+  "c8": {
+    "agy-gemini-4-neon-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/client/src/modules/machines/app/services/MachineService.ts:60-70,84 uses `Promise.all` at line 65, so one fast-failing install catches and resolves while sibling `_installMachine` calls remain in `MachinePresence.installing` (`isOnline === false`), causing `_runsOf` at apps/client/src/modules/updates/app/services/ProviderCliService.ts:132-134,214 to skip those healthy machines' provider CLI updates."
+    },
+    "claude-claude-opus-5-5-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/client/src/modules/machines/app/services/MachineService.ts:65 uses Promise.all, so it rejects on the first failed install and updateAllMachines resolves while the other machines are still `installing` (Machine.ts:27 makes isOnline false). ProviderCliService.ts:214 then silently leaves those machines out of the run."
+    }
+  },
+  "c9": {
+    "agy-gemini-4-neon-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:134-143,168-183,224-238 records all planned CLIs into `versionsBeforeUpdate` and `before` before `startUpdates`, so a failed `startUpdates` on a preloaded machine (such as `unknownMethod`) leaves `_groupsOf` marking unsettled rows as `isUnchanged` (`no change`) and line 143 still returning stale `isLeftWhileRunning` rows for `Update anyway?`."
+    },
+    "claude-claude-opus-5-5-xhigh": {
+      "verdict": "later",
+      "evidence": "ProviderCliService.ts:136 records `versionsBeforeUpdate` before `startUpdates` (:227). If the start fails, rows with no lastUpdate count as settled (:169) and show 'no change' (:182), and :143 can return an old leftAlone record. This is true, but it only happens when `updates.start` itself fails, which is rare, and an error toast is shown."
+    }
+  },
+  "c10": {
+    "agy-gemini-4-neon-xhigh": {
+      "verdict": "later",
+      "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:110-126 indeed lacks a per-machine sequence token and captures `versions` at line 113 before `await`, but this predates the PR in untouched `readMachineClis`, pressing `r` mid-update cannot return a pre-update snapshot, and stopping `_follow` early requires an earlier preload read to outlast `P`+`y`+`startUpdates`+the next read and land in the single microtask before `_isUpdatingOn` at line 229."
+    },
+    "claude-claude-opus-5-5-xhigh": {
+      "verdict": "reject",
+      "evidence": "ProviderCliService.ts:229-231 checks `_isUpdatingOn` straight after the loop's own read resolves, with only microtasks in between. A late preload result can therefore only land during the 2-second wait, and the next poll's `finish` (:121) replaces it. The pre-update snapshot shows for up to one poll and does not end the loop in the scenario described."
+    }
+  },
+  "c11": {
+    "agy-gemini-4-neon-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/client/src/__tests__/screens/Comb.test.tsx:639-647 and apps/client/src/__tests__/screens/ProviderClis.test.tsx:79-88 confirm `P`->`y` with real timers and unset `mockDb.providerUpdateOutcomes`, leaving CLIs in `UpdateState.updating` (apps/client/src/modules/updates/app/repositories/TestProviderCliRepository.ts:21-26) so `_follow`'s 2-second timers (apps/client/src/modules/updates/app/services/ProviderCliService.ts:229-232) outlive `dispose()`/`getApp()` and mutate the singleton `useApp` store (apps/client/src/shared/stores/app.ts:29) during later tests."
+    },
+    "claude-claude-opus-5-5-xhigh": {
+      "verdict": "later",
+      "evidence": "Comb.test.tsx:639-647 and ProviderClis.test.tsx:79-88 press P then y without setting providerUpdateOutcomes. Their `_follow` loops (ProviderCliService.ts:229-232) outlive dispose() and wake inside later tests on the shared useApp store, which getApp.ts resets in place. This is real test hygiene, but no test fails because of it today."
+    }
+  },
+  "c12": {
+    "agy-gemini-4-neon-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/client/src/__tests__/screens/Comb.test.tsx:648-654 calls `press('P')` right after `await app.state.refreshMachine('devbox')` without flushing React first; apps/client/src/__tests__/utils/renderApp.tsx:26-32 fires `mockInput.pressKey('P')` before `setup.flush()`, so `onUpdateProviderClis` (apps/client/src/modules/comb/screens/Comb/index.tsx:32,104) can read a stale `machines` closure, violating .agents/skills/client-tests/SKILL.md:18."
+    },
+    "claude-claude-opus-5-5-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/client/src/__tests__/screens/Comb.test.tsx:651-652 calls `refreshMachine('devbox')` and then `press('P')` with no select or flush. That breaks the repo rule at .agents/skills/client-tests/SKILL.md:18 ('After changing the store from a test, use select(key)... or a key may run against the previous render')."
+    }
+  },
+  "c13": {
+    "agy-gemini-4-neon-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:135-137 sets `versionsBeforeUpdate` before `_follow` awaits `startUpdates` (which runs `providerUpdates.versions()` -> `--version` with a 15 s timeout at apps/server/src/modules/terminal/services/update.service.ts:60 and apps/server/src/modules/providers/services/provider-updates.service.ts:33,127) and `readMachineClis` (:227-228), so `_groupsOf` (:169,182) sets `isUnchanged: true` for every row without a prior `lastUpdate` and apps/client/src/modules/updates/screens/ProviderClis/CliGroup.tsx:53-58 renders `no change` until both RPCs resolve (or permanently if `startUpdates` fails); nothing in ProviderCliService.ts ever clears `versionsBeforeUpdate`, leaving settled `updated from`/`no change` labels stale for the rest of the session."
+    },
+    "claude-claude-opus-5-5-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:136 writes `versionsBeforeUpdate` (with the list already open, :130) before `_follow` awaits `startUpdates` and a fresh `readMachineClis` (:227-228). Until then each row still has no `lastUpdate`, so `isSettled` is true at :169 and `isUnchanged` is true at :182, and CliGroup.tsx:53-58 shows `no change` for at least two server `--version` passes plus the round trips (provider-updates.service.ts:127, update.service.ts:60). If the start fails, for example on an older favo, the label stays. Nothing ever clears `versionsBeforeUpdate`."
+    }
+  },
+  "c14": {
+    "claude-claude-opus-5-5-xhigh": {
+      "verdict": "later",
+      "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:136 only ever merges into `versionsBeforeUpdate`, and :169-182 compare that old snapshot with whatever version a later read shows. But a new read only happens on `r` (refreshProviderClis, :105) or a failed read (`_isDue`, :152), and only after the CLI changes version again outside favo. Even then the label is stale rather than false (the CLI really was at 2.1.290 before), so this is a rare cosmetic follow-up."
+    },
+    "agy-gemini-4-neon-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:84,136 only merges into `versionsBeforeUpdate` without ever clearing keys or storing the settled version, and :168-169,181-182 recompute `updatedFrom` and `isUnchanged` on every read when `lastUpdate === undefined`, so any later external or self update followed by `r` (`refreshProviderClis`) renders a stale `updated from` badge in apps/client/src/modules/updates/screens/ProviderClis/CliGroup.tsx:45-58."
+    }
+  },
+  "c15": {
+    "claude-claude-opus-5-5-xhigh": {
+      "verdict": "later",
+      "evidence": "ProviderCliService.ts:229-231 re-reads every 2 s through `listProviderVersions` (ApiProviderCliRepository.ts:13 → terminal.controller.ts:23 → provider-updates.service.ts:56-57), and `installOf` runs `--version` for each installed CLI at :127. That is true, but it costs one round trip and a few spawns per poll, only while an update is running, and nothing breaks. A lighter status read is an efficiency follow-up."
+    },
+    "agy-gemini-4-neon-xhigh": {
+      "verdict": "later",
+      "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:13-14,229-231 polls each still-updating machine every 2s for up to 450 polls (15m) over its existing SSH stdio pipe (`apps/server/src/modules/machines/gateways/ssh.remote-backends.ts:59-68`), and apps/server/src/modules/providers/services/provider-updates.service.ts:56-59,111-136 re-runs `realPath`, `readHead`, and `--version` for every installed CLI on that machine each time, which is a real but small polling cost whose fix (a separate status-only RPC or backoff) would grow this change past its goal."
+    }
+  },
+  "c16": {
+    "claude-claude-opus-5-5-xhigh": {
+      "verdict": "reject",
+      "evidence": "apps/client/src/modules/comb/screens/Comb/index.tsx:105 makes the singular noun `favo` the subject (\"favo on devbox, macbook is older, so it updates first\"), so `is` and `it` agree with it. MachineService.ts:66 uses the same pattern (\"favo X is running on a, b\"). The `isOne` branch at :123 is different: its subject is a list of separate CLIs. No repo rule makes this wrong."
+    },
+    "agy-gemini-4-neon-xhigh": {
+      "verdict": "reject",
+      "evidence": "apps/client/src/modules/comb/screens/Comb/index.tsx:105 has singular subject `favo` (`favo on ${behind.join(', ')} is older, so it updates first.`), matching apps/client/src/modules/machines/app/services/MachineService.ts:66; unlike the compound plural subject in Comb/index.tsx:117-123, changing `is` to `are` would introduce a subject-verb agreement error and clash with `so it updates first`."
+    }
+  },
+  "c17": {
+    "claude-claude-opus-5-5-xhigh": {
+      "verdict": "later",
+      "evidence": "apps/server/test/support/test-server.ts:19,86 sets the server pid to `UpdaterPid = 7000`, and scripted.process-runner.ts:21 starts `nextPid` at 7_000, so `gone.add(FirstPid)` at update.test.ts:217 also marks the server's own pid as gone. The test would still pass if update.service.ts recorded `this.pid` instead of the detached `pid`, and no other test tells the two apart. The production code is correct, so this is a missing-test follow-up."
+    },
+    "agy-gemini-4-neon-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/server/test/support/test-server.ts:19,86 sets the server PID to `UpdaterPid = 7000` while apps/server/src/modules/system/gateways/scripted.process-runner.ts:21,68-71 starts `nextPid` at `7_000`, so in apps/server/test/terminal/update.test.ts:187,214-220 adding `FirstPid` (`7_000`) to `server.processes.gone` kills both PIDs and still passes even if apps/server/src/modules/terminal/services/update.service.ts:74 omits `, pid` and falls back to `this.pid` in apps/server/src/modules/providers/services/provider-updates.service.ts:61."
+    }
+  }
+}

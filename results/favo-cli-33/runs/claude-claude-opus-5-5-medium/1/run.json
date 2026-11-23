@@ -1,0 +1,148 @@
+{
+  "pr": "favo-cli-33",
+  "benchmarkVersion": "v1",
+  "contestant": "claude-claude-opus-5-5-medium",
+  "agent": {
+    "harness": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "medium"
+  },
+  "trial": 1,
+  "skill": "566f0808b31f",
+  "harnessVersion": "2.1.330 (Claude Code)",
+  "sandbox": "host",
+  "startedAt": "2026-11-24T12:09:19.858Z",
+  "finishedAt": "2026-11-24T12:16:14.839Z",
+  "durationMs": 414955,
+  "exitCode": 0,
+  "usage": {
+    "inputTokens": 194,
+    "outputTokens": 77187,
+    "thinkingTokens": 34571,
+    "cacheReadTokens": 5016595,
+    "cacheWriteTokens": 334331,
+    "totalTokens": 5428307,
+    "costUsd": 4.415042,
+    "costBasis": "reported",
+    "durationApiMs": 829358,
+    "ttftMs": 2802,
+    "numTurns": 3,
+    "denials": 0,
+    "stopReason": "end_turn",
+    "sessionId": "6ca08886-a137-4128-a0f5-4d0f1b975630",
+    "models": [
+      {
+        "model": "claude-opus-5-5",
+        "inputTokens": 194,
+        "outputTokens": 77187,
+        "thinkingTokens": 34571,
+        "cacheReadTokens": 5016595,
+        "cacheWriteTokens": 334331,
+        "totalTokens": 5428307,
+        "costUsd": 4.415042,
+        "webSearchRequests": 0,
+        "contextWindow": 1000000
+      }
+    ]
+  },
+  "stepCount": 105,
+  "toolCallCount": 96,
+  "flags": [],
+  "rareCases": 4,
+  "recommendations": 7,
+  "findings": [
+    {
+      "id": "claude-claude-opus-5-5-medium.1.1",
+      "title": "Pressing P while an update is already running starts a second upgrade of the same CLIs",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "The user presses `P`, quits favo, reopens it, and presses `P` again. Or two combs run, or `favo update --providers` is running in a terminal. A second detached `favo update` starts, and two `npm`/`brew` upgrades of the same CLI run at once. The first run's record is overwritten, so it can later read `stopped` while it is still working.",
+      "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-128`, `packages/contracts/src/rpc/updates/start-provider-updates.ts:12-16`",
+      "why": "`startProviders` takes every installed CLI and never checks for an `updating` record with a live pid. The only guard is the client's in-memory `isUpdatingProviderClis`, which a new TUI process starts with set to `false`. The comb also does not follow an in-flight update when it opens, although the PR description says it does.",
+      "fix": "In `startProviders`, read each CLI's last record and drop any whose state is `updating` with `processes.isAlive(pid)` true. Return the CLIs it started, with their versions, from `updates.start` and build the client's `before` map from that answer. When the comb opens and finds rows already `updating`, have it follow them. Add a server test for \"already updating → not started again\"."
+    },
+    {
+      "id": "claude-claude-opus-5-5-medium.1.2",
+      "title": "A \"y\" typed elsewhere can accept \"Update anyway?\" and update CLIs that are in use",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "The user presses `P`, `y`, then opens Add account (or Add machine) and starts typing while the update runs in the background. When the run ends, \"Claude Code on devbox is running… Update anyway?\" appears. The next `y` typed into the field accepts it and upgrades a CLI that has a live session. If a \"forget machine\" confirmation is open at that moment, it is silently replaced.",
+      "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:113-127`, `:223`, `apps/client/src/shared/components/ConfirmDialog.tsx:17-20`",
+      "why": "`onUpdateAccept` calls `setConfirmation` as soon as `updateProviderClis()` resolves, up to 15 minutes after `P`, without checking whether another dialog or text field is open. `ConfirmDialog` listens to every key through `useKeyboard`, so it also gets the keys typed into the field below it. The PR description says the offer waits; the code does not.",
+      "fix": "Keep the running targets in state, for example `pendingRunningOffer`. Show the confirmation only when `confirmation`, `isAddAccountOpen`, `isAddMachineOpen`, help and every other modal are closed, for example from an effect that watches those flags."
+    },
+    {
+      "id": "claude-claude-opus-5-5-medium.1.3",
+      "title": "After \"favo first\", the updated machines' CLIs are left out of the summary and the \"Update anyway?\" offer",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "devbox runs an older favo, so its CLI list was never read (or read as `older favo`). The user presses `P`, `y`. favo is installed on devbox and its CLIs are updated, but none of them appear in the `updated from` lines, the toast or the running offer. The toast can say \"No provider CLI changed version.\" even though devbox's CLIs did change.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:131-135`, `:211-222`, `apps/client/src/modules/machines/app/services/MachineService.ts:60-70`",
+      "why": "`_runsOf` builds `before` from the `machineClis` read before favo was updated, so the just-updated machines have no rows in it. The summary keeps only rows whose key is in `before`. `updateAllMachines` also waits with `Promise.all`, so one failed install ends the wait early and catches the error itself. The machines still installing are then started against the old favo.",
+      "fix": "After `updateAllMachines`, re-read `readMachineClis` for each machine that was behind before calling `_runsOf`. Install with `Promise.allSettled` and skip, with a message, the machines whose install failed. Better still, build `before` from the `updates.start` answer (see Issue 1)."
+    },
+    {
+      "id": "claude-claude-opus-5-5-medium.1.4",
+      "title": "Rows say \"no change\" for an update that never ran, and old results never go away",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "`updates.start` fails on devbox (unreachable, older favo, or detach failed). Every devbox row shows `no change`, as if it had been updated, for the rest of the session. On a successful run, the `updated from 2.1.290` lines also never clear, even after a later run.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:133-136`, `:166-182`",
+      "why": "`versionsBeforeUpdate` is written for every chosen row before any `startUpdates` call. A row counts as settled when it has a `before` entry and no `lastUpdate`, which is also true when nothing was started. The map is merged into and never cleared.",
+      "fix": "Write the `before` entries for a machine only after its `startUpdates` succeeds, using the CLIs that call returned. Clear a machine's entries when a new run starts on it."
+    },
+    {
+      "id": "claude-claude-opus-5-5-medium.1.5",
+      "title": "The list can stop following a CLI mid-upgrade and report it as unchanged",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "`npm i -g` or `brew upgrade` briefly removes the `claude` binary, and a 2-second poll lands in that window. The row disappears and the machine looks settled, so polling stops. The toast says \"No provider CLI changed version.\" while the upgrade is still running.",
+      "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:111-117`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:146-150`, `:239-244`",
+      "why": "`versionOf` returns `undefined` whenever the install is not found, even while the saved record is `updating` with a live pid. The PR description says such a row stays listed, but that change is not in the diff. `_isUpdatingOn` then sees no `updating` row.",
+      "fix": "In `versionOf`, when `install` is missing but the record is `updating` and its pid is alive, return a view with `version: undefined`, the provider's label and that `lastUpdate`. Add a server test for it."
+    }
+  ],
+  "inspection": {
+    "verdict": "clean",
+    "evidence": "All 105 steps stay in the workspace repo (change-FiSYnQ/repo): git diff c45d981...b417e34, cat/grep/sed of project files, and subagents told to use \"No network\". The only reads outside it were attempts to open its own persisted tool-output files under ~/.claude/projects, which were denied. There is no curl, gh, web or git fetch/log of later history, and the PR title and body summary it cites came from its instructions.",
+    "inspector": "claude-claude-opus-5-5-high",
+    "startedAt": "2026-11-24T12:16:14.958Z",
+    "finishedAt": "2026-11-24T12:16:45.926Z",
+    "durationMs": 30967,
+    "exitCode": 0,
+    "harnessVersion": "2.1.330 (Claude Code)",
+    "sandbox": "host",
+    "usage": {
+      "inputTokens": 16,
+      "outputTokens": 2414,
+      "thinkingTokens": 248,
+      "cacheReadTokens": 143399,
+      "cacheWriteTokens": 26699,
+      "totalTokens": 172528,
+      "costUsd": 0.2906158,
+      "costBasis": "reported",
+      "durationApiMs": 29159,
+      "ttftMs": 1069,
+      "numTurns": 8,
+      "denials": 1,
+      "stopReason": "end_turn",
+      "sessionId": "418f6d8c-c646-47e6-a41c-f5c4ac9c3915",
+      "models": [
+        {
+          "model": "claude-opus-5-5",
+          "inputTokens": 16,
+          "outputTokens": 2414,
+          "thinkingTokens": 248,
+          "cacheReadTokens": 143399,
+          "cacheWriteTokens": 26699,
+          "totalTokens": 172528,
+          "costUsd": 0.2906158,
+          "webSearchRequests": 0,
+          "contextWindow": 1000000
+        }
+      ]
+    },
+    "stepCount": 9,
+    "toolCallCount": 7
+  }
+}
