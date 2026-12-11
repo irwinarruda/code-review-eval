@@ -10,7 +10,15 @@
       "agy-gemini-4-argon-high.1.3",
       "claude-claude-sonnet-5-5-high.1.3",
       "claude-claude-haiku-5-5-high.1.3",
-      "agy-gemini-4-neon-xhigh.1.4"
+      "agy-gemini-4-neon-xhigh.1.4",
+      "claude-claude-fable-5-2-high.1.4",
+      "claude-claude-fable-5-2-xhigh.1.6",
+      "opencode-zai-coding-plan-glm-5.4-max.1.1",
+      "codex-gpt-6.2-sol-high.1.5",
+      "codex-gpt-6.2-sol-xhigh.1.4",
+      "codex-gpt-6.2-sol-low.1.2",
+      "codex-gpt-6.2-sol-medium.1.4",
+      "codex-gpt-6.2-astra-high.1.5"
     ],
     "representative": {
       "title": "A poll that lands while the installer has the binary unlinked ends the whole run as a false success and invites a second, concurrent background update",
@@ -102,6 +110,78 @@
         "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:111-118`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:229-232,240-244`",
         "why": "`ProviderUpdatesService.versionOf` returns `undefined` on `if (!install) return undefined;` at line 113 before evaluating `isUpdaterAlive` and `settledRecordOf(saved, isUpdaterAlive)`. When `updates.listVersions` omits the CLI, `_isUpdatingOn` sees no row in `UpdateState.updating` and exits the polling loop early.",
         "fix": "Compute `isUpdaterAlive` and `lastUpdate` before the `!install` check in `ProviderUpdatesService.versionOf`. When `!install` and `lastUpdate?.state === UpdateState.updating`, return `{ provider, label: Providers[provider].label, version: lastUpdate.from, installedWith: 'being replaced by its update', lastUpdate }`."
+      },
+      {
+        "title": "An update is reported as finished, and its CLI disappears from the list, while the package manager is still replacing the binary",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "devbox has only Claude Code from npm (or it is the last CLI being updated there). A 2-second poll lands while `npm install -g` has the `claude` link removed: the toast says \"No provider CLI changed version.\", the row is gone until `r`, the header stops saying \"updating in the background\", and `P` is free to start a second update while the first still runs.",
+        "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:111-118`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:229-244`",
+        "why": "`versionOf` returns `undefined` whenever `installOf` finds no binary, even with an `updating` record whose pid is alive. `_isUpdatingOn` then sees no `updating` row and ends the follow. The server code is older, but only the new poll reads versions during an update and decides \"done\" from the answer.",
+        "fix": "In `versionOf`, when there is no install but the saved record is still `updating` with a live updater, return a row with `version: undefined` and an `installedWith` such as `being replaced by its update`. Add a server test that removes the binary from the scripted runner after `startProviderUpdates` and expects `listProviderVersions` to keep listing it as `updating`."
+      },
+      {
+        "title": "A CLI vanishes from the list while its binary is being replaced, and the comb announces \"No provider CLI changed version.\" while it is still updating",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "devbox has one provider CLI, installed with npm or Homebrew. A 2-second read lands while the package manager has removed the old binary and not yet linked the new one: the row disappears, the follow ends, the success toast says nothing changed, and `P` is offered again while the update is still running. Timing-dependent; the length of the gap was not measured, but the description itself names this case as handled.",
+        "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:111-118`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:229-232`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:240-244`",
+        "why": "`versionOf` returns `undefined` whenever `installOf` finds no binary, even when the saved record is `updating` with a live pid. The client then sees no `updating` row on that machine, so `_isUpdatingOn` is false and the summary is built from rows that no longer include the CLI.",
+        "fix": "In `versionOf`, when there is no install but the record is `updating` and its pid is alive, return a row from the spec with no version and the settled record. Add a server test that uninstalls the binary mid-update."
+      },
+      {
+        "title": "A CLI that its package manager unlinks mid-upgrade vanishes from the list, and the comb says \"No provider CLI changed version.\" while it is still upgrading",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Claude Code is installed as a Homebrew cask on the mac. `P` runs `brew upgrade --cask claude-code`, which removes the old version before it installs the new one, so `claude` is off `PATH` for a moment. The 2-second poll that lands in that moment gets no row for it. When it was the last `updating` CLI on that machine, the follow ends, a green \"No provider CLI changed version.\" appears, and the row is missing until `r` is pressed.",
+        "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:111-118`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:240-244`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:138-142`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:246-260`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:150-153`",
+        "why": "`versionOf` drops a CLI whose binary is not on `PATH` at that instant, and the follow decides a machine is finished only from the rows the last read returned. Nothing reads a machine again unless it has a problem, so the \"updated from\" line never shows up by itself, and because the comb now looks idle, `P` is offered again (Issue 2). The PR body says this case is handled; that code is not in the diff.",
+        "fix": "in `versionOf`, when `install` is `undefined` but the saved record is `updating` with a live pid, return a view built from the record (`version: saved.from`, that `lastUpdate`) instead of `undefined`. Add a server test that removes the installed command between two `listProviderVersions` calls."
+      },
+      {
+        "title": "An upgrade can vanish while its package manager replaces the executable",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "A scheduled read lands while a package manager has removed the old CLI binary and is still installing the new one. The row drops out, and if it was the only active provider on that machine the comb stops following it while the package manager is still working.",
+        "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:111-127`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:137-143`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-259`",
+        "why": "The version endpoint discards the stored outcome when it cannot find the installation. The client treats the absence of an updating row as completion.",
+        "fix": "Return providers with live update records even during a missing-binary window, using the recorded starting version and a replacement status until the installation reappears."
+      },
+      {
+        "title": "The CLI list can lose an update while its package is being replaced",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "The package manager temporarily removes the launcher for the last CLI updating on a machine. A poll during the gap removes its row and ends tracking before the new version or a failure can be reported.",
+        "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:111-129`, `apps/server/src/modules/providers/services/providers.service.ts:29-31`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:138-143`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-244`.",
+        "why": "The server drops the provider when binary discovery fails even though it has read the live update record. The client stops polling when the response contains no updating rows.",
+        "fix": "Keep an active provider in the version response using its saved update record even when its executable is temporarily absent."
+      },
+      {
+        "title": "The comb can report no change while a package manager is replacing a CLI",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "On a machine with one provider, the package manager removes the old executable before putting the new one in place. The row disappears, polling ends, and the comb can say no CLI changed version.",
+        "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:111-117`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-259`",
+        "why": "The version reader drops the row before checking the saved worker PID. The follower treats the absence of an updating row as completion.",
+        "fix": "Keep returning the provider and its saved update record while the worker is alive, using that record's prior version when discovery cannot find the binary."
+      },
+      {
+        "title": "A CLI can disappear from the list while its upgrade is still running",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "A package manager temporarily removes the only CLI binary on a machine while replacing it. The comb can stop following the upgrade and announce that no version changed.",
+        "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:111-122`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:137-143`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-259`",
+        "why": "The server drops the version row when binary discovery fails, even if it has an active record for that provider. The client treats the resulting empty list as settled.",
+        "fix": "Return a placeholder row from the active record, with the saved starting version, while the binary is unavailable. Surface a missing binary after settlement as an unavailable result."
+      },
+      {
+        "title": "A CLI can disappear from the list halfway through its upgrade",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "A package manager briefly unlinks the only CLI on a machine to replace it. If the next poll falls in that interval, the row disappears and the comb announces completion while the updater is still working.",
+        "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:111-123`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:228-243`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:246-259`",
+        "why": "The version reader discards the saved update when the executable is missing. The polling loop takes the absence of an updating row as completion.",
+        "fix": "Return a temporary row from the live update record when the executable is absent. Use the saved starting version and keep polling until the record settles."
       }
     ]
   },
@@ -120,7 +200,19 @@
       "agy-gemini-4-argon-high.1.2",
       "claude-claude-sonnet-5-5-high.1.2",
       "claude-claude-haiku-5-5-high.1.2",
-      "agy-gemini-4-neon-xhigh.1.1"
+      "agy-gemini-4-neon-xhigh.1.1",
+      "claude-claude-fable-5-2-high.1.2",
+      "claude-claude-fable-5-2-xhigh.1.5",
+      "codex-gpt-6.2-sol-high.1.4",
+      "codex-gpt-6.2-sol-high.1.10",
+      "codex-gpt-6.2-sol-xhigh.1.3",
+      "codex-gpt-6.2-sol-xhigh.1.8",
+      "codex-gpt-6.2-sol-low.1.3",
+      "codex-gpt-6.2-sol-low.1.8",
+      "codex-gpt-6.2-sol-medium.1.2",
+      "codex-gpt-6.2-sol-medium.1.8",
+      "codex-gpt-6.2-astra-high.1.2",
+      "codex-gpt-6.2-astra-high.1.11"
     ],
     "representative": {
       "title": "Reopening favo mid-update does not follow the running update — it nags \"Press P\" and can start a second update over the first",
@@ -248,6 +340,114 @@
         "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:69-101,179-180`, `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:57-65`, `apps/client/src/modules/updates/screens/ProviderClis/index.tsx:56-57,78`",
         "why": "`isUpdatingProviderClis` starts `false` and is only set inside `updateProviderClis`; neither `preloadProviderClis` nor `openProviderClis` resumes polling when `updates.listVersions` already returns rows with `lastUpdate.state === UpdateState.updating`. In `_groupsOf`, `isOlder` does not exclude `isUpdating` rows, so `providerClisBehind` still includes actively updating CLIs and fires the drift toast.",
         "fix": "Exclude rows with `isUpdating` from `providerClisBehind` (or suppress the drift notice when any CLI is updating). When `preloadProviderClis` or `openProviderClis` reads a machine with any `UpdateState.updating` row not already being followed, seed `versionsBeforeUpdate` from `lastUpdate.from`, attach a polling loop for that machine, and reflect active background following in `isUpdatingProviderClis`."
+      },
+      {
+        "title": "Reopening favo during an update invites a second update of the same CLIs, and the list never settles",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "Press `P`, `y`, quit, and open favo again while the background favo is still working. The rows spin on `updating · 3m ago` until `r` is pressed, the toast says \"… is older than on another machine. Press P to update every machine.\" and the key bar offers `P update CLIs`. Pressing it starts a second `favo update` beside the first on every machine, so two `npm install -g` or `brew upgrade` runs hit the same package and one of them records `failed`.",
+        "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-96`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-128`",
+        "why": "`startProviders` detaches unconditionally and overwrites each record's pid, although `versions()` has just returned which CLIs are `updating` with a live updater. The only guard is the in-memory `isUpdatingProviderClis`, which is `false` in a new process, and `preloadProviderClis` neither follows an update it finds nor leaves `updating` rows out of the notice.",
+        "fix": "In `startProviders`, drop every provider whose `lastUpdate?.state === UpdateState.updating` and start nothing when none is left; add the server test for it. On the client, when a read returns `updating` rows, follow that machine with the same poll, and leave `isUpdating` rows out of `providerClisBehind`."
+      },
+      {
+        "title": "Reopening favo during an update shows it spinning forever and tells the user to press `P` again",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "Press `P`, accept, quit and open favo again while devbox is still updating. The `v` list shows `updating · 2m ago` with a spinner that never settles until `r` is pressed, no toast reports the end, and \"Update anyway?\" is never asked. Meanwhile the comb toasts \"Claude Code on devbox is older than on another machine. Press P to update every machine.\" and the key bar shows `P update CLIs` for the CLI being updated right now, which leads into Issue 1.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:77`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-96`, `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:57-59`",
+        "why": "`_follow` is called only from `updateProviderClis`; `preloadProviderClis` reads each machine once and starts no poll for rows that come back `updating`. `providerClisBehind` keeps every `isOlder` row, updating or not, and `isUpdatingProviderClis` is false in the new process.",
+        "fix": "After a preload read, enter the follow loop when any row on that machine is `updating` (taking \"before\" from the record's `from`), and filter `isUpdating` rows out of `providerClisBehind`."
+      },
+      {
+        "title": "The comb can leave a finished update spinning after it reopens",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Quit during a provider update, reopen while it is still running, and open the versions list. The first read shows progress, but after the updater finishes the spinner stays until a manual refresh.",
+        "where": "`apps/client/src/modules/comb/app/services/FleetService.ts:40-51`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:82-109`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:150-153`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-243`",
+        "why": "Startup and the versions screen make one-time reads. The only code that polls is reached by starting another update.",
+        "fix": "Start tracking when a normal read finds a live update. Carry forward its recorded starting version and follow it to completion without starting another worker."
+      },
+      {
+        "title": "The comb tells users to update a CLI that is already updating",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "Reopen the comb while an older Claude Code on devbox is already updating. The toast and key bar advise starting an update for the same CLI.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:73-95`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:160-180`, `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:25-28`, `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:57-59`",
+        "why": "Drift detection uses every older version in the cache, including rows with live update records. It suppresses the notice only while this comb's own update action is active.",
+        "fix": "Build the actionable drift list from current, reachable providers whose updates have settled."
+      },
+      {
+        "title": "An update opened in a new comb session keeps spinning after it finishes",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Quit favo during an update, reopen it while the worker is active, then wait in the CLI list. The row still says updating after the worker has finished, until you manually refresh.",
+        "where": "`apps/client/src/modules/comb/app/services/FleetService.ts:46-51`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-101`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:150-153`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-243`.",
+        "why": "Preload reads once and the list accepts that cached result. The only poll loop requires a new start request.",
+        "fix": "Start a per-machine watcher when a read discovers a live update. Reuse the same watcher for newly started updates and use the saved starting versions for resumed ones."
+      },
+      {
+        "title": "The startup notice recommends updating a CLI that's already updating",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "Reopen the comb while the only older CLI is already being upgraded. The toast and key bar offer P again for that CLI.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:73-95`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:165-181`, `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:27-28`, `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:56-64`.",
+        "why": "The list of older providers includes updating rows. The notice and hint only suppress prompts for runs started in this comb session.",
+        "fix": "Omit active updates from the actionable list of older providers, including those recovered from a saved record."
+      },
+      {
+        "title": "Reopening the comb can leave a completed update spinning until a manual refresh",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Reopen the comb and view the CLI list while an update is running. The spinner can stay on screen after the update finishes, including when the list is closed and reopened again.",
+        "where": "`apps/client/src/modules/comb/app/services/FleetService.ts:46-51`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-108`, `:150-153`, `:224-243`",
+        "why": "Startup reads once, and a successful read makes the cached result ineligible for a fresh read when the list opens. The only poller is tied to starting a new update.",
+        "fix": "Start a read-only follower when a read discovers live update records and seed it with the records' prior versions."
+      },
+      {
+        "title": "The comb can recommend updating a CLI that is already updating",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "Reopen the comb while a machine still reports the old version during an update. If another machine has the newer version, the toast and key bar can suggest pressing P again.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-95`, `:160-182`, `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:27-28`, `:57-59`",
+        "why": "Drift calculation includes live update rows. A fresh comb has no active session-level update flag to suppress the notice.",
+        "fix": "Compare settled version rows and keep live update rows out of the drift notice and hint."
+      },
+      {
+        "title": "Reopened combs keep showing an update after it finishes",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Quit during an upgrade and reopen the comb while it is still running. The row keeps spinning after completion until someone manually refreshes, and no completion summary appears.",
+        "where": "`apps/client/src/modules/comb/app/services/FleetService.ts:40-51`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-109`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:150-153`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-243`",
+        "why": "Startup reads the persisted outcome once. Only the action that starts a new worker enters the polling loop, and opening the versions screen reuses a successful cached read.",
+        "fix": "Separate tracking from starting and resume tracking when a read discovers an active outcome. Use its saved starting version when summarizing completion."
+      },
+      {
+        "title": "Startup can tell users to update a CLI that is already updating",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "Reopen during a devbox upgrade while another machine already has the higher version. The toast and P hint invite another update of the same CLI.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-95`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:160-181`, `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:27-28`, `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:56-59`",
+        "why": "The application flag starts false, and the drift calculation includes rows with an active update record.",
+        "fix": "Exclude active rows from update-eligible drift. Use persisted active outcomes when determining whether to offer the update hint after startup."
+      },
+      {
+        "title": "A reopened comb keeps showing an update that has already finished",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Reopen favo during a detached upgrade and leave the version list open. The row keeps spinning after the upgrade finishes, and the result never appears without a manual refresh.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-101`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:150-153`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-233`",
+        "why": "Preloading reads each machine once. The polling loop is reachable only after starting an update, and opening the list reuses the cached successful read.",
+        "fix": "When a read discovers a live update, follow that machine without starting work. Keep the saved starting version for the completion display and share one polling loop per machine."
+      },
+      {
+        "title": "The startup notice recommends updating a CLI that is already updating",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "Open favo while a remote is upgrading an older copy of Claude Code. The startup toast and key hint direct you to press `P` for that same copy.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:73-78`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-95`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:176-181`, `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:56-59`",
+        "why": "The list used by the notice includes every older row, including ones carrying an active update record. The in-memory flag only suppresses the toast for a run started in this session.",
+        "fix": "Exclude rows with a live update from the actionable drift list used by both the notice and the hint."
       }
     ]
   },
@@ -260,7 +460,11 @@
       "agy-gemini-4-argon-high.1.7",
       "claude-claude-sonnet-5-5-medium.1.2",
       "opencode-zai-coding-plan-glm-5.3-flash-high.1.2",
-      "agy-gemini-4-neon-xhigh.1.9"
+      "agy-gemini-4-neon-xhigh.1.9",
+      "codex-gpt-6.2-sol-high.1.11",
+      "codex-gpt-6.2-sol-low.1.7",
+      "codex-gpt-6.2-sol-medium.1.7",
+      "codex-gpt-6.2-astra-high.1.8"
     ],
     "representative": {
       "title": "The 15-minute poll cap ends the run with a success toast while CLIs are still updating",
@@ -334,6 +538,42 @@
         "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:13-14,139-142,229-233,246-260`",
         "why": "When `_follow` hits `UpdatePolls` (450 polls) with no read error, it returns `undefined`. `_summaryOf(rows)` checks only `failed`/`stopped`, `updatedFrom`, and `isLeftWhileRunning`, ignoring rows where `isUpdating` is still `true` and falling through to `{ message: 'No provider CLI changed version.', kind: ToastKind.success }`.",
         "fix": "Check `const updating = rows.filter(({ isUpdating }) => isUpdating)` in `_summaryOf` (and report still-updating CLIs when polling stops early due to timeout or read failure) instead of falling through to `'No provider CLI changed version.'`."
+      },
+      {
+        "title": "The comb gives a completion message while a slow upgrade is still running",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "A provider upgrade outlasts the polling limit. Its row still says updating while the toast reports that nothing changed or mentions only the other providers that finished.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:13-14`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:137-145`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-259`",
+        "why": "Exhausting the poll loop returns no error, and the summary has no pending outcome. The 450 iterations also include version-read time on top of each two-second delay, so the cutoff can exceed the documented 15 minutes.",
+        "fix": "Use an elapsed deadline and include providers still in progress in the summary."
+      },
+      {
+        "title": "A long update can produce a success toast while it is still running",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "A package manager is still working when polling reaches its limit. The comb can toast that no CLI changed version while the provider row is still spinning.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-259`",
+        "why": "Exhausting the poll limit returns the same value as a clean read. The summary looks for changed and failed rows, then falls through to success when the only row is still updating.",
+        "fix": "Carry an explicit still-running result out of the follower and show which updates are pending."
+      },
+      {
+        "title": "The comb can report completion while work is still unverified",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "A package upgrade is still running when polling reaches its limit. The user can see “No provider CLI changed version” even though the worker is still active. If a machine disconnects, its row can continue to show an active spinner based on the last read.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:137-145`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:189-198`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-259`",
+        "why": "Hitting the poll limit produces no pending result for the summary. On a read failure, the cached active row also takes precedence over the machine's read error.",
+        "fix": "Track settled, pending, and unreadable results explicitly. Include pending and unreadable counts in the toast and label their rows with the last known status."
+      },
+      {
+        "title": "A long upgrade can produce a success toast while it is still running",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "A slow package upgrade outlasts the follow period. The comb clears its busy state and can report “No provider CLI changed version” even though the row still says “updating”.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:13-14`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:139-146`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:228-233`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:246-259`",
+        "why": "Exhausting the poll count returns the same result as normal completion. The summary ignores updating rows, and time spent reading versions adds to the nominal 15-minute limit.",
+        "fix": "Use an elapsed-time deadline and an explicit still-running result. Include outstanding providers in the toast and keep the row available for a later status read."
       }
     ]
   },
@@ -344,7 +584,9 @@
       "agy-gemini-4-neon-high.1.8",
       "agy-gemini-4-argon-high.1.6",
       "claude-claude-haiku-5-5-high.1.4",
-      "agy-gemini-4-neon-xhigh.1.7"
+      "agy-gemini-4-neon-xhigh.1.7",
+      "codex-gpt-6.2-sol-xhigh.1.9",
+      "codex-gpt-6.2-astra-high.1.9"
     ],
     "representative": {
       "title": "A machine that goes offline mid-run shows \"updating…\" instead of \"could not read\"",
@@ -400,6 +642,24 @@
         "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:122-125,189-203,240-244`",
         "why": "`readMachineClis` preserves the stale `versions` array when setting `problem` on error. `_isUpdatingOn` checks `clis.problem !== undefined` and stops polling, but `_machineLineOf` checks `clis?.versions.some(updating)` on line 194 before `if (clis?.problem)` on line 198 without guarding on `problem`.",
         "fix": "Extract a shared helper `_hasUpdating(clis?: MachineClis)` returning `clis !== undefined && clis.problem === undefined && clis.versions.some(({ lastUpdate }) => lastUpdate?.state === UpdateState.updating)` and use it in both `_machineLineOf` and `_isUpdatingOn`."
+      },
+      {
+        "title": "A dropped SSH connection can leave the list stuck on “updating”",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "A remote briefly drops off SSH during an update. After the read-error toast disappears, the list still says updating even when the worker has finished and the machine is reachable again.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:110-125`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:189-199`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-244`, `apps/client/src/modules/updates/screens/ProviderClis/CliGroup.tsx:33-42`.",
+        "why": "A failed read preserves the last updating rows and stops polling. The machine heading checks that cached state before the read error, and the rows continue to spin.",
+        "fix": "Show that progress is unconfirmed when a read fails, and resume tracking on a successful read that finds a pending update."
+      },
+      {
+        "title": "An interrupted connection leaves a machine labeled “updating” indefinitely",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "Disconnect a machine after its first progress report. The error toast expires, but the version list still shows the machine as updating even though favo has stopped following it.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:120-125`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:189-199`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:228-243`",
+        "why": "A failed read preserves the previous versions and sets a problem. The machine label gives the cached updating state priority over that problem, while the poller stops immediately on the problem.",
+        "fix": "Prioritize the read failure in the machine label and identify row data as last known. Include the machine and the outstanding work in the final report."
       }
     ]
   },
@@ -418,7 +678,15 @@
       "claude-claude-sonnet-5-5-high.1.4",
       "claude-claude-haiku-5-5-high.1.6",
       "opencode-zai-coding-plan-glm-5.3-flash-high.1.3",
-      "agy-gemini-4-neon-xhigh.1.3"
+      "agy-gemini-4-neon-xhigh.1.3",
+      "claude-claude-fable-5-2-high.1.3",
+      "claude-claude-fable-5-2-xhigh.1.4",
+      "opencode-zai-coding-plan-glm-5.4-max.1.4",
+      "codex-gpt-6.2-sol-high.1.6",
+      "codex-gpt-6.2-sol-xhigh.1.5",
+      "codex-gpt-6.2-sol-low.1.4",
+      "codex-gpt-6.2-sol-medium.1.5",
+      "codex-gpt-6.2-astra-high.1.3"
     ],
     "representative": {
       "title": "A run that reaches nothing still reports success, and updates on machines the comb never read stay invisible to the summary",
@@ -546,6 +814,78 @@
         "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-147,166-184,211-238`, `packages/contracts/src/rpc/updates/start-provider-updates.ts:11-16`, `apps/server/src/modules/terminal/services/update.service.ts:59-78`, `apps/client/src/modules/comb/app/services/FleetService.ts:62-77`",
         "why": "`updates.start` returns `{}`, so `ProviderCliService.updateProviderClis` snapshots `before` from cached `machineClis` before calling `startUpdates`, commits `versionsBeforeUpdate` immediately, and scopes final `rows` to `key in before`. `FleetService.loadMachine` does not populate `machineClis`, leaving freshly upgraded, reconnected, or unpreloaded machines with empty `before` entries, while failed starts keep pre-written `versionsBeforeUpdate` entries that satisfy `isSettled && before.version === version` (`no change`) and never clear prior runs' entries on a new top-level run.",
         "fix": "Return the started CLIs and their pre-update versions from `updates.start` (which `UpdateService.startProviders` already has from `installed`), remove `before` from `MachineRun`, clear `versionsBeforeUpdate` at the start of a full run (`!targets`), and record baseline entries and tracked keys only from each machine's successful `startUpdates` response. Update `ProviderCliService.test.ts:250-259` to start with `devbox` failing `listVersions` with `unknownMethod` so empty `machineClis` is actually tested."
+      },
+      {
+        "title": "The toast, the \"updated from\" lines and \"Update anyway?\" miss every machine whose CLIs the comb had not read, including each machine that got favo first",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "devbox shows `older favo`. `P`, `y` updates favo there, then its Claude Code from 2.1.290 to 2.1.316: the toast says \"No provider CLI changed version.\" and the row shows no \"updated from\". A failure there raises no error toast, and a CLI running there is never offered again. In a comb left open for hours, a CLI that updated itself meanwhile shows \"updated from <old version>\" and \"Updated Claude Code on devbox.\" although this run changed nothing.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:131-143`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-222`, `packages/contracts/src/rpc/updates/start-provider-updates.ts:11-16`, `apps/server/src/modules/terminal/services/update.service.ts:63-77`",
+        "why": "`updates.start` answers `{}`, so `_runsOf` builds the run and its `before` versions from the cached `machineClis`. An `outdated` machine is never preloaded (`canRead` is false) and nothing reads it after `updateAllMachines`, so it is started and followed with `before: {}`; `rows` is then filtered by `key in before`.",
+        "fix": "Have `updates.start` return what it started, which the service already holds in `installed`, and build `before` from that reply inside `_follow`:\n     ```ts\n     result: z.strictObject({ started: z.array(z.strictObject({ provider: z.enum(ProviderId), version: z.string().optional() })) }),\n     ```\n     Add a service test with `mockDb.machineStatuses.devbox = { state: 'outdated' }` that asserts `updatedFrom`, the toast and the returned targets."
+      },
+      {
+        "title": "CLIs on a machine the comb had not read yet are updated but left out of the toast, the `updated from` lines and \"Update anyway?\"",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "devbox runs an older favo, so `P` updates favo there first and then its CLIs. Claude Code goes from 2.1.290 to 2.1.316 on devbox and the toast says \"No provider CLI changed version.\"; the row has no `updated from` line, and a CLI left alone there because it was running is never offered. The same happens when `P` is pressed before a machine's startup read has finished, or after that read failed.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:133-143`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-222`, `packages/contracts/src/rpc/updates/start-provider-updates.ts:11-16`, `apps/server/src/modules/terminal/services/update.service.ts:77`",
+        "why": "`updates.start` answers `{}`, so `_runsOf` builds the run from the cached `machineClis`, and everything afterwards is filtered by `key in before`. A machine whose presence was `outdated` is never read (`canRead` is false), and nothing reads it between the favo install and the snapshot, so it is started with an empty \"before\". The cache is also read once at startup, so a CLI that updated itself since then is reported as \"updated from\" by a run that changed nothing.",
+        "fix": "Have `updates.start` return the CLIs it started with their versions, and build \"before\" in `_follow` from that reply:\n     ```ts\n     result: z.strictObject({ started: z.array(z.strictObject({ provider: z.enum(ProviderId), version: z.string().optional() })) }),\n     ```"
+      },
+      {
+        "title": "A machine whose CLI list the comb has not read is updated, but left out of the summary, the \"updated from\" lines and the running-CLI question",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "devbox was asleep when favo opened, or its older favo failed the version read. It is online by the time `P` is pressed and all its CLIs update, yet the toast says nothing about devbox (or \"No provider CLI changed version.\" when devbox was the only machine that changed), its rows never show \"updated from\", and a CLI left there because it is running is never asked about.",
+        "where": "`packages/contracts/src/rpc/updates/start-provider-updates.ts:15`, `apps/server/src/modules/terminal/services/update.service.ts:59-78`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-222`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:134-138`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:143`",
+        "why": "The server chooses what to update from a live listing (an undefined `providers` means every installed CLI), but the comb builds `before` from its own last read and keeps only those keys in `rows`. With nothing cached, `before` is empty for that machine, so nothing the server started there counts. The PR body says `updates.start` answers with the CLIs it started and their versions; it returns `{}`.",
+        "fix": "let `updates.start` return `{ started: [{ provider, version }] }` and write those keys into `versionsBeforeUpdate` when the call answers; delete `chosen` and `before` from `_runsOf`."
+      },
+      {
+        "title": "The comb can omit a CLI from the report or ask to rerun a previous update",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Confirm P while the versions list is still loading. A provider the server starts can finish without appearing in the summary or the follow-up question. If starting a machine fails and its cache still says a provider was left running last time, the old result can also trigger a new override prompt.",
+        "where": "`packages/contracts/src/rpc/updates/start-provider-updates.ts:11-16`, `apps/server/src/modules/terminal/services/update.service.ts:59-77`, `apps/client/src/modules/updates/app/repositories/ApiProviderCliRepository.ts:16-18`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-143`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:166-183`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-237`",
+        "why": "The start RPC returns an empty result. The comb takes its before versions and set of targets from cached rows before the RPC runs, then treats records for those keys as outcomes of this attempt.",
+        "fix": "Return the actual started providers, their before versions, and the run identity. Use only outcomes belonging to that run for the summary, row annotations, and override prompt."
+      },
+      {
+        "title": "The comb can miss a successful upgrade or fail to ask about a running CLI",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Confirm P while version loading is still in progress on an online machine, or after favo first upgrades a machine that could not answer that version read. A CLI there updates but the comb can report that nothing changed. If the CLI was left running, the comb can also omit it from the follow-up.",
+        "where": "`packages/contracts/src/rpc/updates/start-provider-updates.ts:11-16`, `apps/server/src/modules/terminal/services/update.service.ts:59-77`, `apps/client/src/modules/updates/app/repositories/ApiProviderCliRepository.ts:15-17`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-143`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:165-182`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-228`.",
+        "why": "The server responds with an empty result. The client takes its list of updated providers and their initial versions from an earlier display cache. That cache can also supply an old outcome for a failed start or show “no change” before the current start responds.",
+        "fix": "Return the providers the server actually starts and their starting versions. Use that result to track pending work and tie each version comparison and follow-up prompt to this run."
+      },
+      {
+        "title": "The comb can omit installed CLIs from the update results and the retry question",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Press P before version discovery completes, or let P upgrade a machine that previously could not report versions. A provider can update without being counted, or be left running without the comb offering to retry it.",
+        "where": "`packages/contracts/src/rpc/updates/start-provider-updates.ts:11-16`, `apps/server/src/modules/terminal/services/update.service.ts:59-77`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-143`, `:211-231`",
+        "why": "The client builds its result set from cached versions before starting. The machine independently discovers providers and returns an empty object, so the client never learns which providers it actually started.",
+        "fix": "Return the accepted provider IDs and version baselines from the machine. Use them to drive the row results, summary, and retry question."
+      },
+      {
+        "title": "The update summary and follow-up can omit CLIs that actually ran",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Accept P while the initial version read on devbox is pending. A CLI that upgrades there can be left out of the summary, and a running CLI skipped there can go unmentioned.",
+        "where": "`packages/contracts/src/rpc/updates/start-provider-updates.ts:11-16`, `apps/server/src/modules/terminal/services/update.service.ts:59-77`, `apps/client/src/modules/updates/app/repositories/ApiProviderCliRepository.ts:16-18`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:133-143`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-237`",
+        "why": "The server chooses the actual providers and replies with an empty object. The client builds run membership from its earlier cache, so missing rows are excluded and cached outcomes can count even after a start fails.",
+        "fix": "Return the providers actually started, their prior versions, and a run identifier. Bind summaries, row annotations, and approval prompts to outcomes from that run."
+      },
+      {
+        "title": "The comb can report that nothing changed after a successful upgrade",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Confirm `P` before the remote version preload finishes. If the only version change is on that machine, the toast says “No provider CLI changed version.” A CLI left running there also gets no retry prompt.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:133-143`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-220`, `apps/server/src/modules/terminal/services/update.service.ts:60-78`, `packages/contracts/src/rpc/updates/start-provider-updates.ts:11-16`",
+        "why": "The client decides which rows to summarize from its cache before the request. The server independently reads the current inventory and versions, then returns an empty object. An empty or stale cache therefore produces missing targets or a wrong “updated from” version.",
+        "fix": "Return the providers actually started and their starting versions from each successful request. Use those replies for the row annotations, summary, and running-CLI retry."
       }
     ]
   },
@@ -563,7 +903,14 @@
       "claude-claude-haiku-5-5-high.1.1",
       "claude-claude-sonnet-5-5-medium.1.1",
       "opencode-zai-coding-plan-glm-5.3-flash-high.1.1",
-      "agy-gemini-4-neon-xhigh.1.2"
+      "agy-gemini-4-neon-xhigh.1.2",
+      "claude-claude-fable-5-2-xhigh.1.1",
+      "opencode-zai-coding-plan-glm-5.4-max.1.2",
+      "codex-gpt-6.2-sol-high.1.1",
+      "codex-gpt-6.2-sol-xhigh.1.1",
+      "codex-gpt-6.2-sol-low.1.1",
+      "codex-gpt-6.2-sol-medium.1.1",
+      "codex-gpt-6.2-astra-high.1.1"
     ],
     "representative": {
       "title": "Starting an update while a CLI is already updating spawns a duplicate upgrade and overwrites its tracking PID",
@@ -682,6 +1029,69 @@
         "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`",
         "why": "`UpdateService.startProviders` calls `this.providerUpdates.versions()` (which already settles stale PIDs via `settledRecordOf`) and filters only by `providers === undefined || providers.includes(provider)`. It never excludes providers whose `lastUpdate?.state === UpdateState.updating`, so it detaches another `favo update` and overwrites `~/.favo/updates/<provider>.json` with the new PID.",
         "fix": "Filter out entries already in `UpdateState.updating` before detaching and recording:\n     ```ts\n     const installed = (await this.providerUpdates.versions()).filter(\n       ({ provider, lastUpdate }) =>\n         (providers === undefined || providers.includes(provider)) && lastUpdate?.state !== UpdateState.updating\n     );\n     ```"
+      },
+      {
+        "title": "Pressing `P` again while an update is still running starts a second update on top of it",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Press `P`, accept, quit favo while `npm install -g` or `brew upgrade` runs on devbox, then open favo again. The comb says \"Claude Code on devbox is older than on another machine. Press P to update every machine.\"; pressing `P`, `y` starts a second `favo update` on every machine, so two package managers upgrade the same package at once. The same happens with two combs open, or with `favo update --providers` running in a terminal there.",
+        "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:128`",
+        "why": "`startProviders` filters the installed CLIs only by the requested ids and never looks at the `lastUpdate` that `versions()` already returned, then overwrites every record with the new pid. The only guard is `isUpdatingProviderClis`, which lives in the memory of one TUI process. With the pid overwritten, the first favo clearing the record makes the CLI read as settled while the second run is still going, and a Homebrew lock failure in the second run writes `failed` over an update that worked.",
+        "fix": "In `startProviders`, leave out every CLI whose `lastUpdate?.state === UpdateState.updating` before building `chosen`, and return without detaching when none is left. Add a server test for a second `updates.start` while the first pid is alive."
+      },
+      {
+        "title": "Pressing `P` while an update is already running starts a second updater on the same CLIs",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "`P` is pressed, favo is quit while npm or brew is still running, and favo is opened again. The reopened comb shows `P update CLIs` and toasts \"Press P to update every machine\", so `P` is pressed and confirmed. Every machine gets a second detached `favo update`: two package managers upgrade the same package, and the first to finish clears the record while the other is still running. The same happens after the 15-minute follow gives up, or while `favo update --providers` runs in a terminal.",
+        "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-96`, `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:57-59`",
+        "why": "`startProviders` detaches a new favo and marks every installed CLI `updating` without reading the existing records, although `versions()` already returns each row's `lastUpdate`. The only guard is the comb's in-memory `isUpdatingProviderClis`, which a new session does not have. The PR body says `startProviders` \"leaves out any that another favo is still updating\"; that filter is not in the diff.",
+        "fix": "in `startProviders`, drop the rows whose `lastUpdate.state` is `updating` (liveness is already applied by `versions()`), and report what was started as in Issue 4 so the comb still follows a run that started nothing. Derive the key bar hint and the \"older\" notice from the rows rather than from `isUpdatingProviderClis`, so neither invites `P` while a row reads `updating`."
+      },
+      {
+        "title": "Reopening the comb lets users start a second update for the same CLI",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Start a slow provider upgrade, quit the comb, reopen it, and confirm P again while the upgrade is still running. A second updater can target the same installation, and either worker can replace or clear the other's progress record.",
+        "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-77`, `apps/server/src/modules/providers/services/provider-updates.service.ts:111-117`, `apps/server/src/modules/providers/repositories/provider-update.repository.ts:20-30`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:82-86`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-137`",
+        "why": "The comb's busy flag exists only in its own process. The backend reads each provider's last update but selects providers by ID alone and starts a worker even when a live worker already owns that provider.",
+        "fix": "Atomically claim each provider on the target machine before launch, skip providers with live claims, and scope outcome writes to the owning worker."
+      },
+      {
+        "title": "Reopening and retrying can update the same CLI twice",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Start a slow update with P, quit favo, reopen it, and confirm P again before the first update finishes. Both workers can try to change the same installation and overwrite each other's status.",
+        "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-76`, `apps/server/src/modules/providers/services/provider-updates.service.ts:111-117`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-130`, `apps/cli/src/run-update.ts:185-186`, `apps/cli/src/run-update.ts:209-221`.",
+        "why": "The start endpoint sees the previous update state but only filters by provider ID before detaching again. The client guard lives in one comb session and the workers share one status file per provider.",
+        "fix": "Atomically claim each provider on its machine before starting a worker, across comb and backend processes. Skip live claims and have the owning worker publish the result."
+      },
+      {
+        "title": "Pressing P after reopening the comb can update the same CLI twice",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Close the comb while Codex is updating, reopen it, and press P again. Two jobs can now modify the same installation and report conflicting outcomes.",
+        "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-77`, `apps/cli/src/run-update.ts:209-221`",
+        "why": "The server includes installed providers whose saved update still has a live PID. Starting the second worker also replaces the first worker's record.",
+        "fix": "Reserve each provider on the machine before launching work. Reuse the live job for occupied providers and make the reservation safe across backend processes."
+      },
+      {
+        "title": "Reopening the comb can start a second upgrade for the same CLI",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Start a slow upgrade, quit, reopen the comb, and accept P again. Two workers can update the same CLI and overwrite each other's status.",
+        "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-77`, `apps/server/src/modules/providers/services/provider-updates.service.ts:111-117`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:82-95`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-137`",
+        "why": "The client's guard resets at startup. The backend reads the existing outcome and then chooses providers solely by ID, even when a live updater owns the record.",
+        "fix": "Claim each provider on the target machine before spawning, atomically across requests and processes, and skip providers with a live owner."
+      },
+      {
+        "title": "A second comb can start the same package upgrade twice",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Start an update, quit the comb, reopen it, and confirm `P` while the first updater is still running. Two processes now update the same installation, and either can clear the other’s progress record.",
+        "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-77`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-137`",
+        "why": "The server reads the saved status but selects providers solely by ID. The only duplicate guard lives in the client that started the run and resets on restart.",
+        "fix": "Have the machine claim eligible providers before launching. Skip providers owned by a live updater, and make the claim safe across concurrent starts. Test two starts against the same backend before the first updater exits."
       }
     ]
   },
@@ -699,7 +1109,15 @@
       "agy-gemini-4-argon-high.1.4",
       "claude-claude-haiku-5-5-medium.1.1",
       "opencode-zai-coding-plan-glm-5.3-flash-high.1.4",
-      "agy-gemini-4-neon-xhigh.1.5"
+      "agy-gemini-4-neon-xhigh.1.5",
+      "claude-claude-fable-5-2-high.1.1",
+      "claude-claude-fable-5-2-xhigh.1.2",
+      "opencode-zai-coding-plan-glm-5.4-max.1.3",
+      "codex-gpt-6.2-sol-high.1.2",
+      "codex-gpt-6.2-sol-xhigh.1.2",
+      "codex-gpt-6.2-sol-low.1.6",
+      "codex-gpt-6.2-sol-medium.1.3",
+      "codex-gpt-6.2-astra-high.1.4"
     ],
     "representative": {
       "title": "The \"Update anyway?\" confirmation opens over active inputs and screens, letting typed `y` update a running CLI and leaving `Usage` keys active",
@@ -818,6 +1236,78 @@
         "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:113-126,207-223`, `apps/client/src/shared/components/ConfirmDialog.tsx:17-20`, `apps/client/src/modules/usage/screens/Usage/index.tsx:27-35`",
         "why": "`onUpdateAccept` calls `setConfirmation(...)` unconditionally after `await updateProviderClis()`. `ConfirmDialog` binds `y`, `n`, and `escape` globally whenever mounted, while none of the input/picker dialogs disable input when `confirmation` is set and `<Usage>` on line 207 passes `isEnabled={!isHelpOpen}` without `&& !confirmation`.",
         "fix": "Store returned running targets in separate state (e.g., `pendingRunningTargets`) and promote them into `confirmation` inside a `useEffect` only when no other modal, input dialog, or confirmation is open (`!isHelpOpen && !isAddAccountOpen && !isRenameAccountOpen && !isAddMachineOpen && !isThemePickerOpen && !isDirectoryPickerOpen && !isThreadPickerOpen && !isUsageOpen && confirmation === undefined`). Also update line 207 to `<Usage isEnabled={!isHelpOpen && !confirmation} ... />`."
+      },
+      {
+        "title": "A `y` typed for something else updates provider CLIs that are still running",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "Press `P`, `y`, then `a` and start typing an account name while the update runs in the background. When the run ends with a CLI left alone, \"Update anyway?\" appears over the text field, and the next `y` in the name (\"my-work\") updates that CLI under its live sessions. If \"delete cell\" or \"forget machine\" was open instead, it is replaced, and the `y` meant for it accepts the update.",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:113-126`, `apps/client/src/modules/comb/screens/Comb/index.tsx:207-215`, `apps/client/src/shared/components/ConfirmDialog.tsx:17-20`",
+        "why": "`onUpdateAccept` awaits the whole run (up to 15 minutes) and then calls `setConfirmation` without looking at `isDialogOpen` or an existing `confirmation`. `ConfirmDialog` listens to every key, and only `ProviderClis` was given `!confirmation`; the text-field dialogs and `Usage` keep their keys.",
+        "fix": "Keep the left-alone targets as state (for example `providerClisLeftRunning` in the service) and open the question only when nothing else is open, never over an existing `confirmation`:\n     ```tsx\n     useEffect(() => {\n       if (leftRunning.length === 0 || isDialogOpenExceptClis || confirmation) return;\n       setConfirmation(updateRunningQuestionOf(leftRunning));\n     }, [leftRunning, isDialogOpenExceptClis, confirmation]);\n     ```\n     Add a screen test that opens `AddAccount` while a run finishes."
+      },
+      {
+        "title": "\"Update anyway?\" opens over whatever the user is doing, so a `y` meant for something else updates a running CLI",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "Claude Code is running on devbox. Press `P`, accept, close the list and press `a` to type an account name such as `my-quick-cell`. When the run ends the question appears over the text field, and the next `y` typed for the name accepts it: favo updates the running CLI. If \"Move work on devbox to the trash?\" or \"Forget devbox?\" was open instead, it is replaced and its `y` goes to the update.",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:113-126`, `apps/client/src/modules/comb/screens/Comb/index.tsx:207-215`, `apps/client/src/shared/components/ConfirmDialog.tsx:17-20`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:130`",
+        "why": "`onUpdateAccept` calls `setConfirmation` straight after an await that lasts as long as the update, without checking `isDialogOpen`, and `ConfirmDialog` accepts `y` from a global `useKeyboard`. Accepting also sets `isProviderClisOpen: true`, which mounts the list with its keys live under the open text field, so a typed `q` quits favo. A typed `n` or `esc` drops the offer for good, with no toast.",
+        "fix": "Keep the left-alone targets in state and raise the question from an effect only while no other dialog or text field is open, checking again when one closes. Pass `!confirmation` to `Usage` as was done for `ProviderClis`. Add a Comb test that ends a run while `AddAccount` is open and types `y`."
+      },
+      {
+        "title": "\"Update anyway?\" opens over another dialog, and a `y` meant for that dialog accepts it",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "The update takes a minute. The user closes the list with `esc` and opens \"new machine\" to type a target. The run ends with Claude Code left alone because it is running, and \"Update anyway?\" appears over the form; the next `y` typed into the field also starts updating the running CLI. A \"delete cell\" question that was already open is replaced, so the `y` meant for it updates the CLI and the cell stays.",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:113-126`, `apps/client/src/shared/components/ConfirmDialog.tsx:17-20`",
+        "why": "`onUpdateAccept` calls `setConfirmation` the moment the run returns, whatever else is open, and `ConfirmDialog` acts on every `y` with no enabled check. Before this change every `setConfirmation` ran from a comb key, which is only possible with no dialog open. The PR body says the question waits until no other question or text field is open; nothing in the diff waits.",
+        "fix": "keep the `running` targets in state and open the question from an effect once no dialog is open (the add and rename forms, the pickers, help, and no other confirmation), or show a toast and let `P` open the question. Add a Comb test that types `y` into the add-machine input after the run ends and asserts that no second start was recorded."
+      },
+      {
+        "title": "Typing yes in another dialog can approve updating a running CLI",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Leave the versions screen during an update and open the rename field or the forget-machine confirmation. If a running CLI was skipped, the new prompt can appear while the user is typing and accept a `y` intended for the other task.",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:59-75`, `apps/client/src/modules/comb/screens/Comb/index.tsx:113-125`, `apps/client/src/modules/comb/screens/Comb/index.tsx:207-223`, `apps/client/src/shared/components/ConfirmDialog.tsx:12-19`, `apps/client/src/modules/accounts/screens/RenameAccount/index.tsx:25-35`",
+        "why": "Completion writes directly to the current confirmation slot. The dialog listens globally for `y`, including when another input has focus.",
+        "fix": "Queue the follow-up prompt until every other confirmation and interactive overlay has closed. Test a focused input and an existing confirmation."
+      },
+      {
+        "title": "Typing in another dialog can approve an update to a running CLI",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Leave the CLI list during an update and start renaming an account. If the update finishes while the form is open, typing `y` in the name can approve the update of a CLI favo had left running.",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:65-75`, `apps/client/src/modules/comb/screens/Comb/index.tsx:113-125`, `apps/client/src/modules/comb/screens/Comb/index.tsx:207-223`, `apps/client/src/shared/components/ConfirmDialog.tsx:12-20`, `apps/client/src/modules/accounts/screens/RenameAccount/index.tsx:25-36`.",
+        "why": "The async completion handler opens its confirmation immediately. The existing text input stays focused and the confirmation listens for `y` globally. It can also replace an existing confirmation.",
+        "fix": "Queue the follow-up until the active dialog or text input closes. Test that a `y` typed while another dialog is open never starts the update."
+      },
+      {
+        "title": "The background update can take over an unrelated confirmation",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "Close the CLI list during an update and open the forget-machine question. If the update finishes with a running CLI left alone, pressing y on the replaced question can approve an update to that running CLI.",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:59-75`, `:90-97`, `:113-125`, `:216-223`, `apps/client/src/shared/components/ConfirmDialog.tsx:10-22`",
+        "why": "Completion writes directly to the active confirmation slot. The shared dialog accepts y for whatever action currently occupies that slot.",
+        "fix": "Queue the running-CLI question and display it after the active confirmation, dialogs, and focused inputs close."
+      },
+      {
+        "title": "Typing a name can approve a forced update",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Leave the versions list, open Rename Account, and type a name containing y just as an update finishes with a running CLI skipped. That y can start an update on the running CLI.",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:113-125`, `apps/client/src/modules/comb/screens/Comb/index.tsx:217-223`, `apps/client/src/modules/accounts/screens/RenameAccount/index.tsx:25-36`, `apps/client/src/shared/components/ConfirmDialog.tsx:12-20`",
+        "why": "The async completion replaces the current confirmation and can mount the new one over a focused field. The confirmation's keyboard listener accepts y as soon as it mounts.",
+        "fix": "Queue the follow-up until the active dialog or input closes, and route approval keys only to the active confirmation."
+      },
+      {
+        "title": "An answer meant for another dialog can authorize updating a running CLI",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Leave the version list during an update, open a delete confirmation, and press `y` as the background job finishes. The delete request can disappear and the same keystroke can authorize updating a running provider.",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:113-125`, `apps/client/src/modules/comb/screens/Comb/index.tsx:216-223`, `apps/client/src/shared/components/ConfirmDialog.tsx:12-20`",
+        "why": "The completion handler unconditionally replaces the current confirmation. The new dialog immediately registers its `y` handler, including while a different form has focus.",
+        "fix": "Queue the pending retry targets. Present the question only after the active confirmation, form, or other modal closes, and cover that ordering in a screen test."
       }
     ]
   },
@@ -828,7 +1318,12 @@
       "opencode-zai-coding-plan-glm-5.3-max.1.6",
       "agy-gemini-4-argon-high.1.5",
       "claude-claude-haiku-5-5-medium.1.2",
-      "agy-gemini-4-neon-xhigh.1.6"
+      "agy-gemini-4-neon-xhigh.1.6",
+      "codex-gpt-6.2-sol-high.1.7",
+      "codex-gpt-6.2-sol-xhigh.1.6",
+      "codex-gpt-6.2-sol-low.1.5",
+      "codex-gpt-6.2-sol-medium.1.6",
+      "codex-gpt-6.2-astra-high.1.6"
     ],
     "representative": {
       "title": "A failed favo install on one outdated machine skips provider CLI updates on other outdated machines",
@@ -884,6 +1379,51 @@
         "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:131-135,211-222`, `apps/client/src/modules/machines/app/services/MachineService.ts:60-70,81-90`",
         "why": "`ProviderCliService.updateProviderClis` awaits `updateAllMachines()` and immediately filters `machines` by `machine.isOnline` in `_runsOf`. Because `MachineService.updateAllMachines` uses `Promise.all`, a fast failure on one machine rejects and returns while sibling machines are still in `MachinePresence.installing` (`isOnline === false`) before their `finally { await refreshMachine(machine.id) }` runs.",
         "fix": "Switch `MachineService.updateAllMachines` to `Promise.allSettled` so every behind machine finishes `_installMachine` and `refreshMachine` before returning, and report failures without aborting sibling installs."
+      },
+      {
+        "title": "One failed favo install makes the comb skip another machine's provider updates",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "Two remote machines need favo updated first. One install fails quickly and the other succeeds later, but the successful machine's provider CLIs are skipped.",
+        "where": "`apps/client/src/modules/machines/app/services/MachineService.ts:60-69`, `apps/client/src/modules/machines/app/services/MachineService.ts:81-89`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:130-137`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-220`",
+        "why": "The machine action's `Promise.all` exits at the first rejection. The updater then filters out the other machine because its install is still in progress.",
+        "fix": "Wait for all install attempts to settle and use their per-machine results to continue with compatible machines and report failures."
+      },
+      {
+        "title": "One failed favo install can leave another machine's CLIs untouched",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Two remotes need favo upgraded first. One upload fails quickly while the other is still installing. The second finishes upgrading favo but never gets its provider update.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:130-143`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-220`, `apps/client/src/modules/machines/app/services/MachineService.ts:60-69`, `apps/client/src/modules/machines/app/services/MachineService.ts:81-89`.",
+        "why": "The install action returns on the first rejection even as other installs continue. P immediately snapshots online machines, so it leaves an installing machine out and can still attempt the RPC on a reachable machine whose install failed.",
+        "fix": "Await each favo install outcome and start the provider update on that machine when its prerequisite succeeds. Preserve install failures in the final report."
+      },
+      {
+        "title": "One favo install failure can skip another machine whose install succeeds",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Two outdated machines need favo first. One install fails quickly and the other finishes successfully a few seconds later, but P never starts provider updates on the second machine.",
+        "where": "`apps/client/src/modules/machines/app/services/MachineService.ts:60-69`, `:81-89`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:131-137`, `:211-215`",
+        "why": "The install action catches the first rejection from Promise.all and returns while other jobs are still installing. The provider worker list then excludes machines whose status has yet to refresh to online.",
+        "fix": "Wait for every install and status refresh to settle before building the provider worker list. Retain the failures in the fleet result."
+      },
+      {
+        "title": "One failed favo install can make another machine miss the upgrade",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Two machines need a favo upgrade. One install fails quickly while the other is still running and later succeeds. The second machine gets no provider update from this run.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-137`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-220`, `apps/client/src/modules/machines/app/services/MachineService.ts:60-69`, `apps/client/src/modules/machines/app/services/MachineService.ts:81-89`",
+        "why": "The favo install action returns on the first rejection from Promise.all. The provider action then snapshots the fleet and excludes the machine that is still marked installing.",
+        "fix": "Wait for every install to settle and continue on each machine that is ready. Preserve the failed machine's outcome in the fleet summary."
+      },
+      {
+        "title": "A failed favo installation can skip a healthy machine’s provider updates",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Two machines need favo first, and one installation fails while the other is still underway. The second machine gets the new favo but misses the provider update.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:130-137`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-215`, `apps/client/src/modules/machines/app/services/MachineService.ts:60-69`, `apps/client/src/modules/machines/app/services/MachineService.ts:81-89`",
+        "why": "The install helper catches the first rejection from `Promise.all` and returns while the other installations continue. The provider pass then selects only machines already online, excluding the one still installing or refreshing.",
+        "fix": "Wait for every install to settle and retain its result by machine. Start provider updates on each successful machine and keep install failures in the final report."
       }
     ]
   },
@@ -937,7 +1477,8 @@
     "id": "c10",
     "findings": [
       "agy-gemini-4-neon-high.1.10",
-      "agy-gemini-4-neon-xhigh.1.8"
+      "agy-gemini-4-neon-xhigh.1.8",
+      "codex-gpt-6.2-sol-high.1.9"
     ],
     "representative": {
       "title": "Out-of-order version reads can overwrite active `updating` state with a pre-update snapshot and end polling early",
@@ -966,6 +1507,15 @@
         "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-96,105-126,224-244`",
         "why": "`readMachineClis` unconditionally writes its result in `finish(...)` without checking whether a newer read for that `machineId` has started. Because `_follow` runs `readMachineClis` concurrently with startup `preloadProviderClis` or manual `refreshProviderClis` and terminates when `_isUpdatingOn` sees no `updating` entry or any `problem`, an out-of-order response cancels polling.",
         "fix": "Track a per-machine monotonic read sequence counter in `ProviderCliService` (incremented on each `readMachineClis` call) and ignore `finish(...)` from superseded reads."
+      },
+      {
+        "title": "Refreshing the list can bring back a spinner for a finished update",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "Press `r` between polls on a slow machine. A manual read that captured the old updating record returns after a later poll has shown completion, and the row can stay stuck on the old status.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:105-125`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-243`, `apps/server/src/modules/providers/services/provider-updates.service.ts:111-117`",
+        "why": "Manual refresh checks for an in-flight read, but polling can start while the manual read is active. Both requests write unconditionally to the same cache slot.",
+        "fix": "Serialize per-machine version reads across preload, manual refresh, and polling, or accept only the latest response and base poll decisions on that response."
       }
     ]
   },
@@ -1038,7 +1588,10 @@
       "claude-claude-opus-5-5-medium.1.4",
       "agy-gemini-4-neon-medium.1.4",
       "claude-claude-sonnet-5-5-xhigh.1.4",
-      "claude-claude-sonnet-5-5-high.1.5"
+      "claude-claude-sonnet-5-5-high.1.5",
+      "claude-claude-fable-5-2-high.1.5",
+      "claude-claude-fable-5-2-xhigh.1.3",
+      "opencode-zai-coding-plan-glm-5.4-max.1.5"
     ],
     "representative": {
       "title": "Every CLI flashes \"no change\" before it shows \"updating\"",
@@ -1094,6 +1647,33 @@
         "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:136`, `166-183`, `apps/client/src/modules/updates/screens/ProviderClis/CliGroup.tsx:46-57`",
         "why": "`versionsBeforeUpdate` is set before `startUpdates` is called. A row with a `before` entry and no `lastUpdate` is treated as settled, which is true only after the run.",
         "fix": "Mark rows as started only after `startUpdates` returns and the first read lands, or show a \"starting\" state while the call is pending."
+      },
+      {
+        "title": "Every CLI shows \"no change\" the moment `y` is pressed, before any update has started",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "`P`, `y` opens the list with a muted \"no change\" under each CLI for the second or more it takes the start request and the first read to return (longer over SSH), then the lines flip to the `updating` spinner. On a machine where the start fails, \"no change\" stays although nothing was attempted. The lines also stay all session, so a later `r` can show \"updated from\" against the baseline of an old run.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:136`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:166-183`, `apps/client/src/modules/updates/screens/ProviderClis/CliGroup.tsx:53-58`",
+        "why": "`versionsBeforeUpdate` is set before `startUpdates` is sent and is only ever merged into. `isSettled` is `before !== undefined && lastUpdate === undefined`, which is also true before the machine has confirmed the start and after a start that failed.",
+        "fix": "Record the baseline for a machine only once its start has succeeded (with the fix of issue 3, from the reply), and replace the whole map when a new first-pass run begins or the list is refreshed by hand."
+      },
+      {
+        "title": "Every row says \"no change\" as soon as `P` is accepted, and keeps saying it on a machine where the update never started",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "Press `P`, `y`. Until `updates.start` and the first read have both returned (seconds over SSH), every CLI shows `no change`, then flips to the spinner. If the start fails on devbox (older favo, unreachable, `updateNotStarted`), its rows show `no change` for good although nothing ran there.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:134-137`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:169-182`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-238`, `apps/client/src/modules/updates/screens/ProviderClis/CliGroup.tsx:53-58`",
+        "why": "`versionsBeforeUpdate` is written before `updates.start` is sent, and a row counts as settled when it has a \"before\" entry and no `lastUpdate`, which is exactly its state before the server has written `updating`. `_follow` returns on a failed start without removing the entries, and the map is only ever merged, never cleared.",
+        "fix": "Write a machine's \"before\" entries only after its `updates.start` succeeded (from its reply, see Issue 4), and clear the previous run's entries when a full run begins."
+      },
+      {
+        "title": "Every row shows \"no change\" before anything has run, and keeps showing it when the update fails to start",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "`y` on the question. Until `updates.start` has answered and the first read has landed (a fraction of a second locally, longer over ssh), every row reads \"no change\" and then flips to the spinner. If `updates.start` fails (a dropped ssh connection, an older favo), the rows keep \"no change\" next to the error toast.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:135-137`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:168-182`",
+        "why": "`versionsBeforeUpdate` is written before `_follow` calls `startUpdates`, and `_groupsOf` treats \"has a `before` and no record\" as settled, which is also the state of a row that was never started.",
+        "fix": "store a machine's `before` only once its `startUpdates` has answered, inside `_follow`. This comes with the fix for Issue 4."
       }
     ]
   },
@@ -1218,6 +1798,212 @@
         "where": "`apps/server/src/modules/system/gateways/scripted.process-runner.ts:21,68-71`, `apps/server/test/support/test-server.ts:19,86`, `apps/server/test/terminal/update.test.ts:187,214-220`",
         "why": "`createTestServer` sets the server's own PID to `UpdaterPid = 7000`, and `ScriptedProcessRunner` initializes `nextPid = 7_000`, so the first detached PID equals the server's own PID. Adding `FirstPid` (`7_000`) to `server.processes.gone` kills both PIDs simultaneously.",
         "fix": "Start `ScriptedProcessRunner.nextPid` at a value distinct from `UpdaterPid` (e.g., `8_000`), and assert in `update.test.ts:214-220` that adding `UpdaterPid` to `server.processes.gone` keeps `lastUpdate.state === 'updating'` while adding the detached PID transitions it to `'stopped'`."
+      }
+    ]
+  },
+  {
+    "id": "c18",
+    "findings": [
+      "codex-gpt-6.2-sol-high.1.3",
+      "codex-gpt-6.2-sol-medium.1.10",
+      "codex-gpt-6.2-astra-high.1.14"
+    ],
+    "representative": {
+      "title": "A CLI opened during the batch can be updated without consent",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "Start updates with Claude Code and Codex idle. While a slow Claude Code upgrade runs, leave the list and launch Codex from the comb. When Codex's turn comes, favo can start upgrading it without asking.",
+      "where": "`apps/cli/src/run-update.ts:165-186`, `apps/cli/src/run-update.ts:200-210`, `apps/server/src/modules/providers/services/provider-updates.service.ts:51-54`, `apps/server/src/modules/providers/services/provider-updates.service.ts:95-108`, `apps/client/src/modules/updates/screens/ProviderClis/index.tsx:30-35`, `apps/client/src/modules/comb/screens/Comb/useCombKeys.ts:59-60`",
+      "why": "The worker snapshots running accounts for all providers before processing them sequentially. The comb can now launch another provider while that snapshot waits to be used.",
+      "fix": "Check the current running-account records immediately before each provider's upgrade. Coordinate the check with favo-managed launches if both operations must be mutually exclusive."
+    },
+    "variants": [
+      {
+        "title": "A CLI opened during the batch can be updated without consent",
+        "severity": "High",
+        "origin": "introduced by this change",
+        "scenario": "Start updates with Claude Code and Codex idle. While a slow Claude Code upgrade runs, leave the list and launch Codex from the comb. When Codex's turn comes, favo can start upgrading it without asking.",
+        "where": "`apps/cli/src/run-update.ts:165-186`, `apps/cli/src/run-update.ts:200-210`, `apps/server/src/modules/providers/services/provider-updates.service.ts:51-54`, `apps/server/src/modules/providers/services/provider-updates.service.ts:95-108`, `apps/client/src/modules/updates/screens/ProviderClis/index.tsx:30-35`, `apps/client/src/modules/comb/screens/Comb/useCombKeys.ts:59-60`",
+        "why": "The worker snapshots running accounts for all providers before processing them sequentially. The comb can now launch another provider while that snapshot waits to be used.",
+        "fix": "Check the current running-account records immediately before each provider's upgrade. Coordinate the check with favo-managed launches if both operations must be mutually exclusive."
+      },
+      {
+        "title": "A CLI opened during the batch can be upgraded without approval",
+        "severity": "Medium",
+        "origin": "pre-existing, in code this change touches",
+        "scenario": "While the first provider in a batch is upgrading, open a later provider from the comb or another favo session. Its update can proceed while it is running without asking.",
+        "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:51-53`, `apps/server/src/modules/providers/services/provider-updates.service.ts:95-107`, `apps/cli/src/run-update.ts:165-175`, `apps/cli/src/run-update.ts:180-210`",
+        "why": "Favo gathers running accounts for every provider before running the first step. Later providers use that earlier snapshot when deciding whether to ask.",
+        "fix": "Recheck running accounts immediately before each provider's update and apply the override only to providers the user approved."
+      },
+      {
+        "title": "A CLI opened while another provider upgrades can be updated without confirmation",
+        "severity": "Medium",
+        "origin": "pre-existing, in code this change touches",
+        "scenario": "Start a run that updates Claude before Codex. Open Codex through favo while Claude is downloading. When Codex’s turn comes, the updater can start its package manager without asking.",
+        "where": "`apps/cli/src/run-update.ts:165-175`, `apps/cli/src/run-update.ts:198-210`, `apps/server/src/modules/providers/services/provider-updates.service.ts:95-107`",
+        "why": "Running accounts are read once for every provider before the sequential update loop. Launches during an earlier provider’s update never reach the later provider’s running check.",
+        "fix": "Refresh the running accounts for each provider immediately before its update decision, unless the user already confirmed that target."
+      }
+    ]
+  },
+  {
+    "id": "c19",
+    "findings": [
+      "codex-gpt-6.2-sol-high.1.8",
+      "codex-gpt-6.2-sol-xhigh.1.7",
+      "codex-gpt-6.2-astra-high.1.7"
+    ],
+    "representative": {
+      "title": "Pressing P during startup skips machines that are still connecting",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "Confirm P after the local machine appears while SSH is still connecting to a saved remote. The remote comes online during the run, but the comb never attempts its provider updates or says it was skipped.",
+      "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:65-75`, `apps/client/src/modules/comb/screens/Comb/index.tsx:99-109`, `apps/client/src/modules/comb/screens/Comb/index.tsx:158-170`, `apps/client/src/modules/comb/app/services/FleetService.ts:40-53`, `apps/client/src/modules/comb/app/services/FleetService.ts:62-69`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:130-142`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-220`",
+      "why": "P is enabled during fleet discovery. The updater takes one snapshot of machines already marked online and never reevaluates machines still connecting.",
+      "fix": "Resolve pending machine statuses before choosing the update targets and surface any machines the run skips."
+    },
+    "variants": [
+      {
+        "title": "Pressing P during startup skips machines that are still connecting",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "Confirm P after the local machine appears while SSH is still connecting to a saved remote. The remote comes online during the run, but the comb never attempts its provider updates or says it was skipped.",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:65-75`, `apps/client/src/modules/comb/screens/Comb/index.tsx:99-109`, `apps/client/src/modules/comb/screens/Comb/index.tsx:158-170`, `apps/client/src/modules/comb/app/services/FleetService.ts:40-53`, `apps/client/src/modules/comb/app/services/FleetService.ts:62-69`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:130-142`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-220`",
+        "why": "P is enabled during fleet discovery. The updater takes one snapshot of machines already marked online and never reevaluates machines still connecting.",
+        "fix": "Resolve pending machine statuses before choosing the update targets and surface any machines the run skips."
+      },
+      {
+        "title": "P can skip reachable machines while the comb connects to them",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "Confirm P while a reachable remote still shows connecting. It becomes online moments later but is silently omitted from this update.",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:99-114`, `apps/client/src/modules/comb/screens/Comb/index.tsx:158-171`, `apps/client/src/modules/comb/app/services/FleetService.ts:40-54`, `apps/client/src/modules/comb/app/services/FleetService.ts:62-69`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:131-137`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-220`.",
+        "why": "P is available during fleet loading, and the run selects machines from a single snapshot that includes only online machines.",
+        "fix": "Resolve pending connection checks before settling the set of machines and show which machines could not be reached."
+      },
+      {
+        "title": "A reachable machine can miss the update during startup",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "Open the comb and confirm `P` after the local machine appears but while a remote is still connecting. The local CLIs update. The remote comes online moments later and is silently skipped.",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:99-110`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:131-135`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-215`, `apps/client/src/modules/comb/app/services/FleetService.ts:40-54`",
+        "why": "The update action is available before fleet discovery completes. It snapshots the online machines once, so a pending status check is treated like an offline machine.",
+        "fix": "Wait for the outstanding machine status checks before choosing targets, or hold the confirmation until reachability has been established."
+      }
+    ]
+  },
+  {
+    "id": "c20",
+    "findings": [
+      "codex-gpt-6.2-sol-high.1.12",
+      "codex-gpt-6.2-astra-high.1.13"
+    ],
+    "representative": {
+      "title": "The versions shortcut becomes unreadable on an 80-column terminal",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "Select a signed-in local Claude Code seat with the desktop app installed and a provider version behind elsewhere. At 80 columns the versions hint that previously fit is clipped after the new P hint appears. With U visible as well, the P hint itself can be clipped.",
+      "where": "`apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:39-65`, `apps/client/src/shared/components/KeyHint.tsx:5-13`, `apps/client/src/__tests__/screens/Comb.test.tsx:655-660`",
+      "why": "The one-line bar clips overflow and each hint has a fixed minimum width and margin. In this state, the hints before `v` consume 77 columns before bar padding.",
+      "fix": "Prioritize or shorten the shortcuts in the compact layout and verify both P and v at 80 columns."
+    },
+    "variants": [
+      {
+        "title": "The versions shortcut becomes unreadable on an 80-column terminal",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "Select a signed-in local Claude Code seat with the desktop app installed and a provider version behind elsewhere. At 80 columns the versions hint that previously fit is clipped after the new P hint appears. With U visible as well, the P hint itself can be clipped.",
+        "where": "`apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:39-65`, `apps/client/src/shared/components/KeyHint.tsx:5-13`, `apps/client/src/__tests__/screens/Comb.test.tsx:655-660`",
+        "why": "The one-line bar clips overflow and each hint has a fixed minimum width and margin. In this state, the hints before `v` consume 77 columns before bar padding.",
+        "fix": "Prioritize or shorten the shortcuts in the compact layout and verify both P and v at 80 columns."
+      },
+      {
+        "title": "The update shortcut can disappear at 80 columns",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "With a long machine name, the startup notice can be cut off before it says which key to press. If the selected seat also has thread, desktop, and machine-update actions, the key bar can clip the update hint too.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:205-209`, `apps/client/src/shared/components/ToastLine.tsx:20-25`, `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:39-59`, `apps/client/src/shared/components/KeyHint.tsx:7-13`",
+        "why": "The single-line toast puts the shortcut after the machine name. The key bar puts it after several fixed-width hints inside a box with hidden overflow.",
+        "fix": "Put `P` near the start of the notice and prioritize its hint when an update is available. Check the 80-column frame with the notice visible."
+      }
+    ]
+  },
+  {
+    "id": "c21",
+    "findings": [
+      "codex-gpt-6.2-sol-medium.1.9"
+    ],
+    "representative": {
+      "title": "The startup notice covers cell content on an 80×24 terminal",
+      "severity": "Medium",
+      "origin": "pre-existing, in code this change touches",
+      "scenario": "Open the comb on an 80×24 terminal with a provider version mismatch. The new startup toast covers the last line of a compact cell.",
+      "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:177-205`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-95`, `apps/client/src/shared/components/ToastLine.tsx:20-26`, `apps/client/src/__tests__/screens/Comb.test.tsx:14-19`, `apps/client/src/__tests__/screens/Comb.test.tsx:106-113`",
+      "why": "The compact cell can extend into the toast row, as the PR description notes. The changed layout test clears the new notice before capturing the frame.",
+      "fix": "Clip or scroll the main pane within the height above the toast and key bar. Assert the compact layout with the notice visible."
+    },
+    "variants": [
+      {
+        "title": "The startup notice covers cell content on an 80×24 terminal",
+        "severity": "Medium",
+        "origin": "pre-existing, in code this change touches",
+        "scenario": "Open the comb on an 80×24 terminal with a provider version mismatch. The new startup toast covers the last line of a compact cell.",
+        "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:177-205`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-95`, `apps/client/src/shared/components/ToastLine.tsx:20-26`, `apps/client/src/__tests__/screens/Comb.test.tsx:14-19`, `apps/client/src/__tests__/screens/Comb.test.tsx:106-113`",
+        "why": "The compact cell can extend into the toast row, as the PR description notes. The changed layout test clears the new notice before capturing the frame.",
+        "fix": "Clip or scroll the main pane within the height above the toast and key bar. Assert the compact layout with the notice visible."
+      }
+    ]
+  },
+  {
+    "id": "c22",
+    "findings": [
+      "codex-gpt-6.2-astra-high.1.10"
+    ],
+    "representative": {
+      "title": "The fleet summary can hide which machines failed to start",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "If two machines fail to start their updates, the toast reports only the first error. A detach failure can omit the machine name entirely, leaving the user unable to tell which installations need attention.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:137-143`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-237`, `apps/server/src/modules/terminal/services/update.service.ts:66-72`",
+      "why": "Each start resolves to a bare error string and the caller keeps only the first. A failed start never records a problem on the corresponding machine in the list.",
+      "fix": "Keep each result with its machine ID and name, show failures on their machine rows, and summarize the count of failed machines."
+    },
+    "variants": [
+      {
+        "title": "The fleet summary can hide which machines failed to start",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "If two machines fail to start their updates, the toast reports only the first error. A detach failure can omit the machine name entirely, leaving the user unable to tell which installations need attention.",
+        "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:137-143`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-237`, `apps/server/src/modules/terminal/services/update.service.ts:66-72`",
+        "why": "Each start resolves to a bare error string and the caller keeps only the first. A failed start never records a problem on the corresponding machine in the list.",
+        "fix": "Keep each result with its machine ID and name, show failures on their machine rows, and summarize the count of failed machines."
+      }
+    ]
+  },
+  {
+    "id": "c23",
+    "findings": [
+      "codex-gpt-6.2-astra-high.1.12"
+    ],
+    "representative": {
+      "title": "Updates never finish in the default mock comb",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "In `bun run dev:mock`, press `P` and accept. Every selected row becomes “updating” and remains there even after the client stops polling.",
+      "where": "`apps/client/src/modules/updates/app/repositories/TestProviderCliRepository.ts:8-26`, `apps/client/src/__tests__/db.ts:318-323`, `apps/client/src/shared/container/dev.ts:15-25`",
+      "why": "The default mock has no scripted outcomes. Starting an update writes permanent updating records, and reads always return those records unchanged.",
+      "fix": "Give the default mock a deterministic transition to a settled outcome. Let tests explicitly request a held update when they need to inspect it in progress."
+    },
+    "variants": [
+      {
+        "title": "Updates never finish in the default mock comb",
+        "severity": "Medium",
+        "origin": "introduced by this change",
+        "scenario": "In `bun run dev:mock`, press `P` and accept. Every selected row becomes “updating” and remains there even after the client stops polling.",
+        "where": "`apps/client/src/modules/updates/app/repositories/TestProviderCliRepository.ts:8-26`, `apps/client/src/__tests__/db.ts:318-323`, `apps/client/src/shared/container/dev.ts:15-25`",
+        "why": "The default mock has no scripted outcomes. Starting an update writes permanent updating records, and reads always return those records unchanged.",
+        "fix": "Give the default mock a deterministic transition to a settled outcome. Let tests explicitly request a held update when they need to inspect it in progress."
       }
     ]
   }

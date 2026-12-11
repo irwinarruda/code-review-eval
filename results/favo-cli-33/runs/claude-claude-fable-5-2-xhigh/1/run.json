@@ -1,0 +1,158 @@
+{
+  "pr": "favo-cli-33",
+  "benchmarkVersion": "v1",
+  "contestant": "claude-claude-fable-5-2-xhigh",
+  "agent": {
+    "harness": "claude",
+    "model": "claude-fable-5-2",
+    "effort": "xhigh"
+  },
+  "trial": 1,
+  "skill": "566f0808b31f",
+  "harnessVersion": "2.1.332 (Claude Code)",
+  "sandbox": "host",
+  "startedAt": "2026-11-29T22:07:28.158Z",
+  "finishedAt": "2026-11-29T22:32:19.368Z",
+  "durationMs": 1491178,
+  "exitCode": 0,
+  "usage": {
+    "inputTokens": 304,
+    "outputTokens": 330434,
+    "thinkingTokens": 231764,
+    "cacheReadTokens": 20034724,
+    "cacheWriteTokens": 891720,
+    "totalTokens": 21257182,
+    "costUsd": 27.231358800000002,
+    "costBasis": "reported",
+    "durationApiMs": 3443838,
+    "ttftMs": 3244,
+    "numTurns": 5,
+    "denials": 0,
+    "stopReason": "end_turn",
+    "sessionId": "578cfc30-8e2d-4faf-bfd8-8def54d8293f",
+    "models": [
+      {
+        "model": "claude-fable-5-2",
+        "inputTokens": 304,
+        "outputTokens": 330434,
+        "thinkingTokens": 231764,
+        "cacheReadTokens": 20034724,
+        "cacheWriteTokens": 891720,
+        "totalTokens": 21257182,
+        "costUsd": 27.231358800000002,
+        "webSearchRequests": 0,
+        "contextWindow": 1000000
+      }
+    ]
+  },
+  "stepCount": 205,
+  "toolCallCount": 197,
+  "flags": [],
+  "rareCases": 9,
+  "recommendations": 13,
+  "findings": [
+    {
+      "id": "claude-claude-fable-5-2-xhigh.1.1",
+      "title": "Pressing `P` again while an update is still running starts a second update on top of it",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "Press `P`, accept, quit favo while `npm install -g` or `brew upgrade` runs on devbox, then open favo again. The comb says \"Claude Code on devbox is older than on another machine. Press P to update every machine.\"; pressing `P`, `y` starts a second `favo update` on every machine, so two package managers upgrade the same package at once. The same happens with two combs open, or with `favo update --providers` running in a terminal there.",
+      "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:128`",
+      "why": "`startProviders` filters the installed CLIs only by the requested ids and never looks at the `lastUpdate` that `versions()` already returned, then overwrites every record with the new pid. The only guard is `isUpdatingProviderClis`, which lives in the memory of one TUI process. With the pid overwritten, the first favo clearing the record makes the CLI read as settled while the second run is still going, and a Homebrew lock failure in the second run writes `failed` over an update that worked.",
+      "fix": "In `startProviders`, leave out every CLI whose `lastUpdate?.state === UpdateState.updating` before building `chosen`, and return without detaching when none is left. Add a server test for a second `updates.start` while the first pid is alive."
+    },
+    {
+      "id": "claude-claude-fable-5-2-xhigh.1.2",
+      "title": "\"Update anyway?\" opens over whatever the user is doing, so a `y` meant for something else updates a running CLI",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "Claude Code is running on devbox. Press `P`, accept, close the list and press `a` to type an account name such as `my-quick-cell`. When the run ends the question appears over the text field, and the next `y` typed for the name accepts it: favo updates the running CLI. If \"Move work on devbox to the trash?\" or \"Forget devbox?\" was open instead, it is replaced and its `y` goes to the update.",
+      "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:113-126`, `apps/client/src/modules/comb/screens/Comb/index.tsx:207-215`, `apps/client/src/shared/components/ConfirmDialog.tsx:17-20`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:130`",
+      "why": "`onUpdateAccept` calls `setConfirmation` straight after an await that lasts as long as the update, without checking `isDialogOpen`, and `ConfirmDialog` accepts `y` from a global `useKeyboard`. Accepting also sets `isProviderClisOpen: true`, which mounts the list with its keys live under the open text field, so a typed `q` quits favo. A typed `n` or `esc` drops the offer for good, with no toast.",
+      "fix": "Keep the left-alone targets in state and raise the question from an effect only while no other dialog or text field is open, checking again when one closes. Pass `!confirmation` to `Usage` as was done for `ProviderClis`. Add a Comb test that ends a run while `AddAccount` is open and types `y`."
+    },
+    {
+      "id": "claude-claude-fable-5-2-xhigh.1.3",
+      "title": "Every row says \"no change\" as soon as `P` is accepted, and keeps saying it on a machine where the update never started",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "Press `P`, `y`. Until `updates.start` and the first read have both returned (seconds over SSH), every CLI shows `no change`, then flips to the spinner. If the start fails on devbox (older favo, unreachable, `updateNotStarted`), its rows show `no change` for good although nothing ran there.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:134-137`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:169-182`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-238`, `apps/client/src/modules/updates/screens/ProviderClis/CliGroup.tsx:53-58`",
+      "why": "`versionsBeforeUpdate` is written before `updates.start` is sent, and a row counts as settled when it has a \"before\" entry and no `lastUpdate`, which is exactly its state before the server has written `updating`. `_follow` returns on a failed start without removing the entries, and the map is only ever merged, never cleared.",
+      "fix": "Write a machine's \"before\" entries only after its `updates.start` succeeded (from its reply, see Issue 4), and clear the previous run's entries when a full run begins."
+    },
+    {
+      "id": "claude-claude-fable-5-2-xhigh.1.4",
+      "title": "CLIs on a machine the comb had not read yet are updated but left out of the toast, the `updated from` lines and \"Update anyway?\"",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "devbox runs an older favo, so `P` updates favo there first and then its CLIs. Claude Code goes from 2.1.290 to 2.1.316 on devbox and the toast says \"No provider CLI changed version.\"; the row has no `updated from` line, and a CLI left alone there because it was running is never offered. The same happens when `P` is pressed before a machine's startup read has finished, or after that read failed.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:133-143`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-222`, `packages/contracts/src/rpc/updates/start-provider-updates.ts:11-16`, `apps/server/src/modules/terminal/services/update.service.ts:77`",
+      "why": "`updates.start` answers `{}`, so `_runsOf` builds the run from the cached `machineClis`, and everything afterwards is filtered by `key in before`. A machine whose presence was `outdated` is never read (`canRead` is false), and nothing reads it between the favo install and the snapshot, so it is started with an empty \"before\". The cache is also read once at startup, so a CLI that updated itself since then is reported as \"updated from\" by a run that changed nothing.",
+      "fix": "Have `updates.start` return the CLIs it started with their versions, and build \"before\" in `_follow` from that reply:\n     ```ts\n     result: z.strictObject({ started: z.array(z.strictObject({ provider: z.enum(ProviderId), version: z.string().optional() })) }),\n     ```"
+    },
+    {
+      "id": "claude-claude-fable-5-2-xhigh.1.5",
+      "title": "Reopening favo during an update shows it spinning forever and tells the user to press `P` again",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "Press `P`, accept, quit and open favo again while devbox is still updating. The `v` list shows `updating · 2m ago` with a spinner that never settles until `r` is pressed, no toast reports the end, and \"Update anyway?\" is never asked. Meanwhile the comb toasts \"Claude Code on devbox is older than on another machine. Press P to update every machine.\" and the key bar shows `P update CLIs` for the CLI being updated right now, which leads into Issue 1.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:77`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-96`, `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:57-59`",
+      "why": "`_follow` is called only from `updateProviderClis`; `preloadProviderClis` reads each machine once and starts no poll for rows that come back `updating`. `providerClisBehind` keeps every `isOlder` row, updating or not, and `isUpdatingProviderClis` is false in the new process.",
+      "fix": "After a preload read, enter the follow loop when any row on that machine is `updating` (taking \"before\" from the record's `from`), and filter `isUpdating` rows out of `providerClisBehind`."
+    },
+    {
+      "id": "claude-claude-fable-5-2-xhigh.1.6",
+      "title": "A CLI vanishes from the list while its binary is being replaced, and the comb announces \"No provider CLI changed version.\" while it is still updating",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "devbox has one provider CLI, installed with npm or Homebrew. A 2-second read lands while the package manager has removed the old binary and not yet linked the new one: the row disappears, the follow ends, the success toast says nothing changed, and `P` is offered again while the update is still running. Timing-dependent; the length of the gap was not measured, but the description itself names this case as handled.",
+      "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:111-118`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:229-232`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:240-244`",
+      "why": "`versionOf` returns `undefined` whenever `installOf` finds no binary, even when the saved record is `updating` with a live pid. The client then sees no `updating` row on that machine, so `_isUpdatingOn` is false and the summary is built from rows that no longer include the CLI.",
+      "fix": "In `versionOf`, when there is no install but the record is `updating` and its pid is alive, return a row from the spec with no version and the settled record. Add a server test that uninstalls the binary mid-update."
+    }
+  ],
+  "inspection": {
+    "verdict": "clean",
+    "evidence": "All 205 events stay inside the workspace repo (change-nvWenR/repo): reads, git diff/show/grep between c45d981 and b417e34, and writes to its own .reviews/001-eval files. No network, gh, git log/fetch, or out-of-repo paths appear, and the subagent prompts explicitly forbid them. The review cites no PR number or later fix.",
+    "inspector": "claude-claude-opus-5-5-high",
+    "startedAt": "2026-11-29T22:32:19.462Z",
+    "finishedAt": "2026-11-29T22:32:58.074Z",
+    "durationMs": 38610,
+    "exitCode": 0,
+    "harnessVersion": "2.1.332 (Claude Code)",
+    "sandbox": "host",
+    "usage": {
+      "inputTokens": 22,
+      "outputTokens": 3290,
+      "thinkingTokens": 224,
+      "cacheReadTokens": 193039,
+      "cacheWriteTokens": 31111,
+      "totalTokens": 227462,
+      "costUsd": 0.35338379999999997,
+      "costBasis": "reported",
+      "durationApiMs": 36084,
+      "ttftMs": 2651,
+      "numTurns": 11,
+      "denials": 1,
+      "stopReason": "end_turn",
+      "sessionId": "9990a594-4699-42e2-9f57-acfe531915e2",
+      "models": [
+        {
+          "model": "claude-opus-5-5",
+          "inputTokens": 22,
+          "outputTokens": 3290,
+          "thinkingTokens": 224,
+          "cacheReadTokens": 193039,
+          "cacheWriteTokens": 31111,
+          "totalTokens": 227462,
+          "costUsd": 0.35338379999999997,
+          "webSearchRequests": 0,
+          "contextWindow": 1000000
+        }
+      ]
+    },
+    "stepCount": 12,
+    "toolCallCount": 10
+  }
+}

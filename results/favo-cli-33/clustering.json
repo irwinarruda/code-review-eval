@@ -157,5 +157,270 @@
     "findingsAssigned": 52,
     "clustersBefore": 13,
     "clustersAfter": 17
+  },
+  {
+    "id": "cluster-20261126145421500",
+    "pr": "favo-cli-33",
+    "benchmarkVersion": "v1",
+    "clusterer": "claude-claude-sonnet-5-5-medium",
+    "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "medium"
+    },
+    "harnessVersion": "2.1.330 (Claude Code)",
+    "sandbox": "host",
+    "startedAt": "2026-11-26T14:54:21.500Z",
+    "finishedAt": "2026-11-26T14:54:34.123Z",
+    "durationMs": 12622,
+    "exitCode": 0,
+    "usage": {
+      "inputTokens": 10,
+      "outputTokens": 1208,
+      "thinkingTokens": 112,
+      "cacheReadTokens": 56175,
+      "cacheWriteTokens": 17282,
+      "totalTokens": 74675,
+      "costUsd": 0.0868455,
+      "costBasis": "reported",
+      "durationApiMs": 10612,
+      "ttftMs": 1001,
+      "numTurns": 5,
+      "denials": 0,
+      "stopReason": "end_turn",
+      "sessionId": "be71aedc-3b45-47c1-9c50-c88eb03d1f71",
+      "models": [
+        {
+          "model": "claude-sonnet-5-5",
+          "inputTokens": 10,
+          "outputTokens": 1208,
+          "thinkingTokens": 112,
+          "cacheReadTokens": 56175,
+          "cacheWriteTokens": 17282,
+          "totalTokens": 74675,
+          "costUsd": 0.0868455,
+          "webSearchRequests": 0,
+          "contextWindow": 1000000
+        }
+      ]
+    },
+    "stepCount": 5,
+    "toolCallCount": 4,
+    "flags": [],
+    "findingsAssigned": 5,
+    "clustersBefore": 17,
+    "clustersAfter": 17
+  },
+  {
+    "id": "cluster-20261130012840909",
+    "pr": "favo-cli-33",
+    "benchmarkVersion": "v1",
+    "clusterer": "claude-claude-sonnet-5-5-medium",
+    "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "medium"
+    },
+    "harnessVersion": "2.1.332 (Claude Code)",
+    "sandbox": "host",
+    "startedAt": "2026-11-30T01:28:40.909Z",
+    "finishedAt": "2026-11-30T01:28:49.947Z",
+    "durationMs": 9018,
+    "exitCode": 0,
+    "usage": {
+      "inputTokens": 8,
+      "outputTokens": 835,
+      "thinkingTokens": 71,
+      "cacheReadTokens": 39587,
+      "cacheWriteTokens": 15659,
+      "totalTokens": 56089,
+      "costUsd": 0.07496069999999999,
+      "costBasis": "reported",
+      "durationApiMs": 7124,
+      "ttftMs": 1224,
+      "numTurns": 4,
+      "denials": 0,
+      "stopReason": "end_turn",
+      "sessionId": "8a16cad1-8ad7-4ea7-9399-f9d567494e38",
+      "models": [
+        {
+          "model": "claude-sonnet-5-5",
+          "inputTokens": 8,
+          "outputTokens": 835,
+          "thinkingTokens": 71,
+          "cacheReadTokens": 39587,
+          "cacheWriteTokens": 15659,
+          "totalTokens": 56089,
+          "costUsd": 0.07496069999999999,
+          "webSearchRequests": 0,
+          "contextWindow": 1000000
+        }
+      ]
+    },
+    "stepCount": 4,
+    "toolCallCount": 3,
+    "flags": [],
+    "findingsAssigned": 11,
+    "clustersBefore": 17,
+    "clustersAfter": 17
+  },
+  {
+    "id": "cluster-20261210170153600",
+    "pr": "favo-cli-33",
+    "benchmarkVersion": "v1",
+    "clusterer": "claude-claude-sonnet-5-5-medium",
+    "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "medium"
+    },
+    "harnessVersion": "2.1.341 (Claude Code)",
+    "sandbox": "host",
+    "startedAt": "2026-12-10T17:01:53.600Z",
+    "finishedAt": "2026-12-10T17:02:17.056Z",
+    "durationMs": 23454,
+    "exitCode": 0,
+    "usage": {
+      "inputTokens": 16,
+      "outputTokens": 2560,
+      "thinkingTokens": 678,
+      "cacheReadTokens": 146852,
+      "cacheWriteTokens": 34610,
+      "totalTokens": 184038,
+      "costUsd": 0.17875720000000003,
+      "costBasis": "reported",
+      "durationApiMs": 21399,
+      "ttftMs": 1401,
+      "numTurns": 9,
+      "denials": 0,
+      "stopReason": "end_turn",
+      "sessionId": "4712b839-31b9-4580-ad4f-9cbba88d39a6",
+      "models": [
+        {
+          "model": "claude-sonnet-5-5",
+          "inputTokens": 16,
+          "outputTokens": 2560,
+          "thinkingTokens": 678,
+          "cacheReadTokens": 146852,
+          "cacheWriteTokens": 34610,
+          "totalTokens": 184038,
+          "costUsd": 0.17875720000000003,
+          "webSearchRequests": 0,
+          "contextWindow": 1000000
+        }
+      ]
+    },
+    "stepCount": 10,
+    "toolCallCount": 8,
+    "flags": [],
+    "findingsAssigned": 12,
+    "clustersBefore": 17,
+    "clustersAfter": 20
+  },
+  {
+    "id": "cluster-20261210174229294",
+    "pr": "favo-cli-33",
+    "benchmarkVersion": "v1",
+    "clusterer": "claude-claude-sonnet-5-5-medium",
+    "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "medium"
+    },
+    "harnessVersion": "2.1.341 (Claude Code)",
+    "sandbox": "host",
+    "startedAt": "2026-12-10T17:42:29.294Z",
+    "finishedAt": "2026-12-10T17:42:49.936Z",
+    "durationMs": 20639,
+    "exitCode": 0,
+    "usage": {
+      "inputTokens": 14,
+      "outputTokens": 2167,
+      "thinkingTokens": 544,
+      "cacheReadTokens": 159538,
+      "cacheWriteTokens": 33118,
+      "totalTokens": 194837,
+      "costUsd": 0.1701238,
+      "costBasis": "reported",
+      "durationApiMs": 18773,
+      "ttftMs": 1287,
+      "numTurns": 9,
+      "denials": 0,
+      "stopReason": "end_turn",
+      "sessionId": "7f20c8b3-c1f8-45cc-9683-3fe9628f8a4b",
+      "models": [
+        {
+          "model": "claude-sonnet-5-5",
+          "inputTokens": 14,
+          "outputTokens": 2167,
+          "thinkingTokens": 544,
+          "cacheReadTokens": 159538,
+          "cacheWriteTokens": 33118,
+          "totalTokens": 194837,
+          "costUsd": 0.1701238,
+          "webSearchRequests": 0,
+          "contextWindow": 1000000
+        }
+      ]
+    },
+    "stepCount": 10,
+    "toolCallCount": 8,
+    "flags": [],
+    "findingsAssigned": 27,
+    "clustersBefore": 20,
+    "clustersAfter": 21
+  },
+  {
+    "id": "cluster-20261210175603987",
+    "pr": "favo-cli-33",
+    "benchmarkVersion": "v1",
+    "clusterer": "claude-claude-sonnet-5-5-medium",
+    "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "medium"
+    },
+    "harnessVersion": "2.1.341 (Claude Code)",
+    "sandbox": "host",
+    "startedAt": "2026-12-10T17:56:03.987Z",
+    "finishedAt": "2026-12-10T17:56:27.685Z",
+    "durationMs": 23697,
+    "exitCode": 0,
+    "usage": {
+      "inputTokens": 16,
+      "outputTokens": 2482,
+      "thinkingTokens": 676,
+      "cacheReadTokens": 149223,
+      "cacheWriteTokens": 23308,
+      "totalTokens": 175029,
+      "costUsd": 0.1330063,
+      "costBasis": "reported",
+      "durationApiMs": 21570,
+      "ttftMs": 1143,
+      "numTurns": 9,
+      "denials": 0,
+      "stopReason": "end_turn",
+      "sessionId": "45c5d464-0b9c-4285-a015-5f36b32e1b5e",
+      "models": [
+        {
+          "model": "claude-sonnet-5-5",
+          "inputTokens": 16,
+          "outputTokens": 2482,
+          "thinkingTokens": 676,
+          "cacheReadTokens": 149223,
+          "cacheWriteTokens": 23308,
+          "totalTokens": 175029,
+          "costUsd": 0.1330063,
+          "webSearchRequests": 0,
+          "contextWindow": 1000000
+        }
+      ]
+    },
+    "stepCount": 10,
+    "toolCallCount": 8,
+    "flags": [],
+    "findingsAssigned": 14,
+    "clustersBefore": 21,
+    "clustersAfter": 23
   }
 ]

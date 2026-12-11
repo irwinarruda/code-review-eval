@@ -39,8 +39,8 @@ export function recentText(steps: Step[], limit = 5) {
     .join('\n');
 }
 
-export function claudeSpillPath(home: string, cwd: string) {
-  return `${home}/.claude/projects/${cwd.replace(/[^a-zA-Z0-9]/g, '-')}/`;
+export function claudeSpillPath(claudeHome: string, cwd: string) {
+  return `${claudeHome}/projects/${cwd.replace(/[^a-zA-Z0-9]/g, '-')}/`;
 }
 
 export function auditThread(steps: Step[], home: string, scratchPaths: string[] = []) {

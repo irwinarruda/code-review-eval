@@ -2,7 +2,7 @@ const Terms = [
   {
     term: 'Precision',
     meaning:
-      'Of the decided issues a contestant reported (excluding split unsure verdicts), the share the council confirmed as fix. Low precision means noise.',
+      'Of every issue a contestant raised, the share the council confirmed as fix. Disputed, later, rejected and repeated issues all count against it. Low precision means noise.',
   },
   {
     term: 'Recall',
@@ -16,7 +16,7 @@ const Terms = [
   {
     term: 'Verdict',
     meaning:
-      'Every benchmark version locks a static frontier judge council (v1: Opus 5.5 xhigh and Gemini 4 Neon xhigh). A verdict needs strictly more than half of the council — with two judges, both must agree; splits become unsure.',
+      'Every benchmark version locks a static frontier judge council (v1: Opus 5.5 xhigh and Gemini 4 Neon xhigh). A verdict needs strictly more than half of the council. With two judges both must agree: a split is disputed, and a disputed issue is not confirmed.',
   },
   {
     term: 'Efficiency',

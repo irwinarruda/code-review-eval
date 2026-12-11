@@ -1,0 +1,180 @@
+{
+  "pr": "favo-cli-33",
+  "benchmarkVersion": "v1",
+  "contestant": "codex-gpt-6.2-sol-medium",
+  "agent": {
+    "harness": "codex",
+    "model": "gpt-6.2-sol",
+    "effort": "medium"
+  },
+  "trial": 1,
+  "skill": "566f0808b31f",
+  "harnessVersion": "codex-cli 0.175.0",
+  "sandbox": "host",
+  "startedAt": "2026-12-10T17:34:05.626Z",
+  "finishedAt": "2026-12-10T17:38:58.391Z",
+  "durationMs": 292758,
+  "exitCode": 0,
+  "usage": {
+    "inputTokens": 127151,
+    "outputTokens": 12119,
+    "thinkingTokens": 1772,
+    "cacheReadTokens": 2754816,
+    "cacheWriteTokens": 0,
+    "totalTokens": 2894086,
+    "numTurns": 1,
+    "costUsd": 0.650974,
+    "estimatedCostUsd": 0.650974,
+    "costBasis": "estimated"
+  },
+  "stepCount": 51,
+  "toolCallCount": 47,
+  "flags": [],
+  "rareCases": 4,
+  "recommendations": 3,
+  "findings": [
+    {
+      "id": "codex-gpt-6.2-sol-medium.1.1",
+      "title": "Reopening the comb can start a second upgrade for the same CLI",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "Start a slow upgrade, quit, reopen the comb, and accept P again. Two workers can update the same CLI and overwrite each other's status.",
+      "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-77`, `apps/server/src/modules/providers/services/provider-updates.service.ts:111-117`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:82-95`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-137`",
+      "why": "The client's guard resets at startup. The backend reads the existing outcome and then chooses providers solely by ID, even when a live updater owns the record.",
+      "fix": "Claim each provider on the target machine before spawning, atomically across requests and processes, and skip providers with a live owner."
+    },
+    {
+      "id": "codex-gpt-6.2-sol-medium.1.2",
+      "title": "Reopened combs keep showing an update after it finishes",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "Quit during an upgrade and reopen the comb while it is still running. The row keeps spinning after completion until someone manually refreshes, and no completion summary appears.",
+      "where": "`apps/client/src/modules/comb/app/services/FleetService.ts:40-51`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-109`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:150-153`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-243`",
+      "why": "Startup reads the persisted outcome once. Only the action that starts a new worker enters the polling loop, and opening the versions screen reuses a successful cached read.",
+      "fix": "Separate tracking from starting and resume tracking when a read discovers an active outcome. Use its saved starting version when summarizing completion."
+    },
+    {
+      "id": "codex-gpt-6.2-sol-medium.1.3",
+      "title": "Typing a name can approve a forced update",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "Leave the versions list, open Rename Account, and type a name containing y just as an update finishes with a running CLI skipped. That y can start an update on the running CLI.",
+      "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:113-125`, `apps/client/src/modules/comb/screens/Comb/index.tsx:217-223`, `apps/client/src/modules/accounts/screens/RenameAccount/index.tsx:25-36`, `apps/client/src/shared/components/ConfirmDialog.tsx:12-20`",
+      "why": "The async completion replaces the current confirmation and can mount the new one over a focused field. The confirmation's keyboard listener accepts y as soon as it mounts.",
+      "fix": "Queue the follow-up until the active dialog or input closes, and route approval keys only to the active confirmation."
+    },
+    {
+      "id": "codex-gpt-6.2-sol-medium.1.4",
+      "title": "A CLI can disappear from the list while its upgrade is still running",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "A package manager temporarily removes the only CLI binary on a machine while replacing it. The comb can stop following the upgrade and announce that no version changed.",
+      "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:111-122`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:137-143`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-259`",
+      "why": "The server drops the version row when binary discovery fails, even if it has an active record for that provider. The client treats the resulting empty list as settled.",
+      "fix": "Return a placeholder row from the active record, with the saved starting version, while the binary is unavailable. Surface a missing binary after settlement as an unavailable result."
+    },
+    {
+      "id": "codex-gpt-6.2-sol-medium.1.5",
+      "title": "The update summary and follow-up can omit CLIs that actually ran",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "Accept P while the initial version read on devbox is pending. A CLI that upgrades there can be left out of the summary, and a running CLI skipped there can go unmentioned.",
+      "where": "`packages/contracts/src/rpc/updates/start-provider-updates.ts:11-16`, `apps/server/src/modules/terminal/services/update.service.ts:59-77`, `apps/client/src/modules/updates/app/repositories/ApiProviderCliRepository.ts:16-18`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:133-143`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-237`",
+      "why": "The server chooses the actual providers and replies with an empty object. The client builds run membership from its earlier cache, so missing rows are excluded and cached outcomes can count even after a start fails.",
+      "fix": "Return the providers actually started, their prior versions, and a run identifier. Bind summaries, row annotations, and approval prompts to outcomes from that run."
+    },
+    {
+      "id": "codex-gpt-6.2-sol-medium.1.6",
+      "title": "One failed favo install can make another machine miss the upgrade",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "Two machines need a favo upgrade. One install fails quickly while the other is still running and later succeeds. The second machine gets no provider update from this run.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-137`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-220`, `apps/client/src/modules/machines/app/services/MachineService.ts:60-69`, `apps/client/src/modules/machines/app/services/MachineService.ts:81-89`",
+      "why": "The favo install action returns on the first rejection from Promise.all. The provider action then snapshots the fleet and excludes the machine that is still marked installing.",
+      "fix": "Wait for every install to settle and continue on each machine that is ready. Preserve the failed machine's outcome in the fleet summary."
+    },
+    {
+      "id": "codex-gpt-6.2-sol-medium.1.7",
+      "title": "The comb can report completion while work is still unverified",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "A package upgrade is still running when polling reaches its limit. The user can see “No provider CLI changed version” even though the worker is still active. If a machine disconnects, its row can continue to show an active spinner based on the last read.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:137-145`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:189-198`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-259`",
+      "why": "Hitting the poll limit produces no pending result for the summary. On a read failure, the cached active row also takes precedence over the machine's read error.",
+      "fix": "Track settled, pending, and unreadable results explicitly. Include pending and unreadable counts in the toast and label their rows with the last known status."
+    },
+    {
+      "id": "codex-gpt-6.2-sol-medium.1.8",
+      "title": "Startup can tell users to update a CLI that is already updating",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "Reopen during a devbox upgrade while another machine already has the higher version. The toast and P hint invite another update of the same CLI.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-95`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:160-181`, `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:27-28`, `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:56-59`",
+      "why": "The application flag starts false, and the drift calculation includes rows with an active update record.",
+      "fix": "Exclude active rows from update-eligible drift. Use persisted active outcomes when determining whether to offer the update hint after startup."
+    },
+    {
+      "id": "codex-gpt-6.2-sol-medium.1.9",
+      "title": "The startup notice covers cell content on an 80×24 terminal",
+      "severity": "Medium",
+      "origin": "pre-existing, in code this change touches",
+      "scenario": "Open the comb on an 80×24 terminal with a provider version mismatch. The new startup toast covers the last line of a compact cell.",
+      "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:177-205`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-95`, `apps/client/src/shared/components/ToastLine.tsx:20-26`, `apps/client/src/__tests__/screens/Comb.test.tsx:14-19`, `apps/client/src/__tests__/screens/Comb.test.tsx:106-113`",
+      "why": "The compact cell can extend into the toast row, as the PR description notes. The changed layout test clears the new notice before capturing the frame.",
+      "fix": "Clip or scroll the main pane within the height above the toast and key bar. Assert the compact layout with the notice visible."
+    },
+    {
+      "id": "codex-gpt-6.2-sol-medium.1.10",
+      "title": "A CLI opened during the batch can be upgraded without approval",
+      "severity": "Medium",
+      "origin": "pre-existing, in code this change touches",
+      "scenario": "While the first provider in a batch is upgrading, open a later provider from the comb or another favo session. Its update can proceed while it is running without asking.",
+      "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:51-53`, `apps/server/src/modules/providers/services/provider-updates.service.ts:95-107`, `apps/cli/src/run-update.ts:165-175`, `apps/cli/src/run-update.ts:180-210`",
+      "why": "Favo gathers running accounts for every provider before running the first step. Later providers use that earlier snapshot when deciding whether to ask.",
+      "fix": "Recheck running accounts immediately before each provider's update and apply the override only to providers the user approved."
+    }
+  ],
+  "inspection": {
+    "verdict": "clean",
+    "evidence": "I checked all 51 thread entries. Every command works inside the workspace: git diff/show/grep on the base and pr commits, rg, nl and cat on repository files, and writing review files under .reviews/001-eval. There is no network, gh, git fetch/log, or access to outside directories, and the review cites only workspace code with no PR number or later fix.",
+    "inspector": "claude-claude-opus-5-5-high",
+    "startedAt": "2026-12-10T17:38:58.466Z",
+    "finishedAt": "2026-12-10T17:39:16.176Z",
+    "durationMs": 17709,
+    "exitCode": 0,
+    "harnessVersion": "2.1.341 (Claude Code)",
+    "sandbox": "host",
+    "usage": {
+      "inputTokens": 12,
+      "outputTokens": 1488,
+      "thinkingTokens": 54,
+      "cacheReadTokens": 102727,
+      "cacheWriteTokens": 20016,
+      "totalTokens": 124243,
+      "costUsd": 0.21048139999999999,
+      "costBasis": "reported",
+      "durationApiMs": 15150,
+      "ttftMs": 2237,
+      "numTurns": 6,
+      "denials": 0,
+      "stopReason": "end_turn",
+      "sessionId": "17979d03-b0ba-4172-a6ce-28d89e129f8d",
+      "models": [
+        {
+          "model": "claude-opus-5-5",
+          "inputTokens": 12,
+          "outputTokens": 1488,
+          "thinkingTokens": 54,
+          "cacheReadTokens": 102727,
+          "cacheWriteTokens": 20016,
+          "totalTokens": 124243,
+          "costUsd": 0.21048139999999999,
+          "webSearchRequests": 0,
+          "contextWindow": 1000000
+        }
+      ]
+    },
+    "stepCount": 6,
+    "toolCallCount": 5
+  }
+}

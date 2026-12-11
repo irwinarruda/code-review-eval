@@ -40,11 +40,21 @@ export function isClustered(pr: ScoredPullRequest) {
   return pr.runs.every((run) => run.findings.every((finding) => clustered.has(finding.id)));
 }
 
+function isVoted(pr: ScoredPullRequest, cluster: Cluster, council: string[]) {
+  return council.every((judge) => pr.votes[cluster.id]?.[judge] !== undefined);
+}
+
 export function isJudged(pr: ScoredPullRequest, council: string[]) {
-  return (
-    isClustered(pr) &&
-    pr.clusters.every((cluster) => council.every((judge) => pr.votes[cluster.id]?.[judge] !== undefined))
-  );
+  return isClustered(pr) && pr.clusters.every((cluster) => isVoted(pr, cluster, council));
+}
+
+export function judgedSoFar(pr: ScoredPullRequest, council: string[]): ScoredPullRequest {
+  const clusters = pr.clusters.filter((cluster) => isVoted(pr, cluster, council));
+  if (clusters.length === 0 && !isJudged(pr, council)) {
+    return { ...pr, runs: [], clusters };
+  }
+  const judged = new Set(clusters.flatMap((cluster) => cluster.findings));
+  return { ...pr, clusters, runs: pr.runs.filter((run) => run.findings.every((finding) => judged.has(finding.id))) };
 }
 
 export function clusterVerdicts(pr: ScoredPullRequest, council: string[]) {
@@ -110,7 +120,7 @@ function ratio(numerator: number, denominator: number) {
 }
 
 function precision(tally: Tally) {
-  return ratio(tally.confirmed, tally.issues - tally.unsure);
+  return ratio(tally.confirmed, tally.issues);
 }
 
 function recall(tally: Tally) {

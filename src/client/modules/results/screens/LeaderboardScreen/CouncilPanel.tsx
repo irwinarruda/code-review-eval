@@ -1,9 +1,11 @@
+import { VerdictBadge } from '~/client/modules/results/components/VerdictBadge';
 import type { RankedScore } from '~/client/modules/results/parsers/Leaderboard';
+import { Disputed, type VotePattern } from '~/client/modules/results/parsers/Problems';
 import { ContestantLabel } from '~/client/shared/components/ContestantLabel';
 import { Badge } from '~/client/shared/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/client/shared/components/ui/table';
 import type { ContestantIndex } from '~/client/shared/utils/Contestant';
-import { formatCompact, formatCost, formatDuration, formatPercent } from '~/client/shared/utils/Format';
+import { formatCompact, formatCost, formatCount, formatDuration, formatPercent } from '~/client/shared/utils/Format';
 import type { JudgeDTO } from '~/contracts/http/results/site';
 
 export function CouncilPanel({
@@ -11,6 +13,7 @@ export function CouncilPanel({
   council,
   index,
   judges,
+  patterns,
   problems,
   scores,
   unanimous,
@@ -19,6 +22,7 @@ export function CouncilPanel({
   council: string[];
   index: ContestantIndex;
   judges: JudgeDTO[];
+  patterns: VotePattern[];
   problems: number;
   scores: RankedScore[];
   unanimous?: number;
@@ -26,6 +30,9 @@ export function CouncilPanel({
   const hasTelemetry = judges.some(
     (judge) => judge.durationMs !== undefined || judge.totalTokens !== undefined || judge.costUsd !== undefined
   );
+  const disputed = patterns
+    .filter((pattern) => pattern.verdict === Disputed)
+    .reduce((sum, pattern) => sum + pattern.problems, 0);
 
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">
@@ -43,11 +50,48 @@ export function CouncilPanel({
           <p className="m-0 text-muted-foreground text-sm">
             <span className="font-semibold text-foreground">{formatPercent(unanimous, 0)}</span> unanimous across{' '}
             {problems} problems
+            {disputed > 0 && (
+              <>
+                , <span className="font-semibold text-foreground">{formatCount(disputed)}</span> disputed
+              </>
+            )}
           </p>
         )}
       </div>
-      {judges.length > 0 && (
+      {patterns.length > 0 && (
         <Table>
+          <TableHeader>
+            <TableRow>
+              {council.map((judge) => (
+                <TableHead key={judge}>
+                  <ContestantLabel index={index} isCompact slug={judge} />
+                </TableHead>
+              ))}
+              <TableHead>Council verdict</TableHead>
+              <TableHead className="text-right">Problems</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {patterns.map((pattern) => (
+              <TableRow key={pattern.votes.join('/')}>
+                {pattern.votes.map((vote, position) => (
+                  <TableCell key={council[position]}>
+                    <VerdictBadge verdict={vote} />
+                  </TableCell>
+                ))}
+                <TableCell>
+                  <VerdictBadge verdict={pattern.verdict} />
+                </TableCell>
+                <TableCell className="text-right font-medium text-foreground tabular-nums">
+                  {formatCount(pattern.problems)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+      {judges.length > 0 && (
+        <Table className="border-border border-t">
           <TableHeader>
             <TableRow>
               <TableHead>Confirm rate on findings from</TableHead>

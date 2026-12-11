@@ -11,6 +11,7 @@ import { exec } from '~/server/shared/utils/exec';
 
 export type CliAgentRunnerOptions = {
   home: string;
+  claudeHome: string;
   temp: string;
   privatePaths: string[];
   scratchPaths: string[];
@@ -58,7 +59,7 @@ export class CliAgentRunner implements AgentRunner {
         steps,
         flags: auditThread(steps, this.options.home, [
           ...this.options.scratchPaths,
-          claudeSpillPath(this.options.home, options.cwd),
+          claudeSpillPath(this.options.claudeHome, options.cwd),
         ]),
         sandbox: SandboxMode.Host,
         stderr: stderr || undefined,

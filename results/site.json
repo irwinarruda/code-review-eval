@@ -1,6 +1,6 @@
 {
   "benchmarkVersion": "v1",
-  "generatedAt": "2026-11-25T01:30:25.305Z",
+  "generatedAt": "2026-12-11T00:22:53.830Z",
   "council": [
     "claude-claude-opus-5-5-xhigh",
     "agy-gemini-4-neon-xhigh"
@@ -19,6 +19,12 @@
       "effort": "xhigh"
     },
     {
+      "slug": "codex-gpt-6.2-sol-high",
+      "harness": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
       "slug": "claude-claude-sonnet-5-5-xhigh",
       "harness": "claude",
       "model": "claude-sonnet-5-5",
@@ -28,6 +34,12 @@
       "slug": "claude-claude-haiku-5-5-xhigh",
       "harness": "claude",
       "model": "claude-haiku-5-5",
+      "effort": "xhigh"
+    },
+    {
+      "slug": "codex-gpt-6.2-sol-xhigh",
+      "harness": "codex",
+      "model": "gpt-6.2-sol",
       "effort": "xhigh"
     },
     {
@@ -49,10 +61,22 @@
       "effort": "high"
     },
     {
+      "slug": "codex-gpt-6.2-astra-high",
+      "harness": "codex",
+      "model": "gpt-6.2-astra",
+      "effort": "high"
+    },
+    {
       "slug": "agy-gemini-4-neon-high",
       "harness": "agy",
       "model": "gemini-4-neon",
       "effort": "high"
+    },
+    {
+      "slug": "codex-gpt-6.2-sol-low",
+      "harness": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "low"
     },
     {
       "slug": "opencode-zai-coding-plan-glm-5.3-max",
@@ -65,6 +89,12 @@
       "harness": "claude",
       "model": "claude-haiku-5-5",
       "effort": "medium"
+    },
+    {
+      "slug": "claude-claude-fable-5-2-xhigh",
+      "harness": "claude",
+      "model": "claude-fable-5-2",
+      "effort": "xhigh"
     },
     {
       "slug": "claude-claude-opus-5-5-medium",
@@ -85,6 +115,12 @@
       "effort": "high"
     },
     {
+      "slug": "opencode-zai-coding-plan-glm-5.4-max",
+      "harness": "opencode",
+      "model": "zai-coding-plan/glm-5.4",
+      "effort": "max"
+    },
+    {
       "slug": "claude-claude-sonnet-5-5-medium",
       "harness": "claude",
       "model": "claude-sonnet-5-5",
@@ -97,72 +133,53 @@
       "effort": "high"
     },
     {
-      "slug": "opencode-zai-coding-plan-glm-5.3-high",
-      "harness": "opencode",
-      "model": "zai-coding-plan/glm-5.3",
-      "effort": "high"
-    },
-    {
       "slug": "agy-gemini-4-neon-medium",
       "harness": "agy",
       "model": "gemini-4-neon",
       "effort": "medium"
-    }
-  ],
-  "problems": 17,
-  "unanimous": 0.5882352941176471,
-  "scores": [
-    {
-      "contestant": "agy-gemini-4-neon-high",
-      "harness": "agy",
-      "model": "gemini-4-neon",
-      "effort": "high",
-      "changes": 1,
-      "runs": 1,
-      "issues": 12,
-      "confirmed": 7,
-      "later": 0,
-      "rejected": 0,
-      "unsure": 5,
-      "precision": 1,
-      "recall": 0.875,
-      "f1": 0.9333333333333333,
-      "minutesPerRun": 13.698433333333334,
-      "inputTokensPerRun": 178505,
-      "outputTokensPerRun": 58899,
-      "thinkingTokensPerRun": 20118,
-      "cacheReadTokensPerRun": 884361,
-      "totalTokensPerRun": 1121765,
-      "costUsdPerRun": 1.550838,
-      "costBasis": "estimated",
-      "totalCostUsd": 1.550838,
-      "totalDurationMs": 821906
     },
     {
-      "contestant": "agy-gemini-4-neon-xhigh",
-      "harness": "agy",
-      "model": "gemini-4-neon",
+      "slug": "codex-gpt-6.2-sol-medium",
+      "harness": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "medium"
+    },
+    {
+      "slug": "claude-claude-fable-5-2-high",
+      "harness": "claude",
+      "model": "claude-fable-5-2",
+      "effort": "high"
+    }
+  ],
+  "problems": 23,
+  "unanimous": 0.6086956521739131,
+  "scores": [
+    {
+      "contestant": "claude-claude-fable-5-2-xhigh",
+      "harness": "claude",
+      "model": "claude-fable-5-2",
       "effort": "xhigh",
       "changes": 1,
       "runs": 1,
-      "issues": 11,
+      "issues": 6,
       "confirmed": 6,
       "later": 0,
       "rejected": 0,
-      "unsure": 5,
+      "unsure": 0,
+      "findable": 9,
       "precision": 1,
-      "recall": 0.75,
-      "f1": 0.8571428571428571,
-      "minutesPerRun": 21.101583333333334,
-      "inputTokensPerRun": 657920,
-      "outputTokensPerRun": 80761,
-      "thinkingTokensPerRun": 29378,
-      "cacheReadTokensPerRun": 2037468,
-      "totalTokensPerRun": 2776149,
-      "costUsdPerRun": 3.365582,
-      "costBasis": "estimated",
-      "totalCostUsd": 3.365582,
-      "totalDurationMs": 1266095
+      "recall": 0.6666666666666666,
+      "f1": 0.8,
+      "minutesPerRun": 24.852966666666667,
+      "inputTokensPerRun": 304,
+      "outputTokensPerRun": 330434,
+      "thinkingTokensPerRun": 231764,
+      "cacheReadTokensPerRun": 20034724,
+      "totalTokensPerRun": 21257182,
+      "costUsdPerRun": 27.231358800000002,
+      "costBasis": "reported",
+      "totalCostUsd": 27.231358800000002,
+      "totalDurationMs": 1491178
     },
     {
       "contestant": "claude-claude-opus-5-5-high",
@@ -176,9 +193,10 @@
       "later": 0,
       "rejected": 0,
       "unsure": 0,
+      "findable": 9,
       "precision": 1,
-      "recall": 0.75,
-      "f1": 0.8571428571428571,
+      "recall": 0.6666666666666666,
+      "f1": 0.8,
       "minutesPerRun": 9.438533333333334,
       "inputTokensPerRun": 242,
       "outputTokensPerRun": 109745,
@@ -202,9 +220,10 @@
       "later": 0,
       "rejected": 0,
       "unsure": 1,
-      "precision": 1,
-      "recall": 0.75,
-      "f1": 0.8571428571428571,
+      "findable": 9,
+      "precision": 0.8571428571428571,
+      "recall": 0.6666666666666666,
+      "f1": 0.75,
       "minutesPerRun": 20.21945,
       "inputTokensPerRun": 149492,
       "outputTokensPerRun": 61657,
@@ -217,30 +236,58 @@
       "totalDurationMs": 1213167
     },
     {
-      "contestant": "agy-gemini-4-argon-high",
-      "harness": "agy",
-      "model": "gemini-4-argon",
+      "contestant": "codex-gpt-6.2-sol-medium",
+      "harness": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "changes": 1,
+      "runs": 1,
+      "issues": 10,
+      "confirmed": 7,
+      "later": 1,
+      "rejected": 0,
+      "unsure": 1,
+      "findable": 9,
+      "precision": 0.7,
+      "recall": 0.7777777777777778,
+      "f1": 0.7368421052631577,
+      "minutesPerRun": 4.8793,
+      "inputTokensPerRun": 127151,
+      "outputTokensPerRun": 12119,
+      "thinkingTokensPerRun": 1772,
+      "cacheReadTokensPerRun": 2754816,
+      "totalTokensPerRun": 2894086,
+      "costUsdPerRun": 0.650974,
+      "costBasis": "estimated",
+      "totalCostUsd": 0.650974,
+      "totalDurationMs": 292758
+    },
+    {
+      "contestant": "claude-claude-fable-5-2-high",
+      "harness": "claude",
+      "model": "claude-fable-5-2",
       "effort": "high",
       "changes": 1,
       "runs": 1,
-      "issues": 7,
+      "issues": 5,
       "confirmed": 5,
       "later": 0,
       "rejected": 0,
-      "unsure": 2,
+      "unsure": 0,
+      "findable": 9,
       "precision": 1,
-      "recall": 0.625,
-      "f1": 0.7692307692307693,
-      "minutesPerRun": 14.222133333333334,
-      "inputTokensPerRun": 254227,
-      "outputTokensPerRun": 36847,
-      "thinkingTokensPerRun": 10255,
-      "cacheReadTokensPerRun": 813432,
-      "totalTokensPerRun": 1104506,
-      "costUsdPerRun": 0.787933,
-      "costBasis": "estimated",
-      "totalCostUsd": 0.787933,
-      "totalDurationMs": 853328
+      "recall": 0.5555555555555556,
+      "f1": 0.7142857142857143,
+      "minutesPerRun": 16.28075,
+      "inputTokensPerRun": 210,
+      "outputTokensPerRun": 194017,
+      "thinkingTokensPerRun": 118156,
+      "cacheReadTokensPerRun": 10266433,
+      "totalTokensPerRun": 11119663,
+      "costUsdPerRun": 17.326736600000004,
+      "costBasis": "reported",
+      "totalCostUsd": 17.326736600000004,
+      "totalDurationMs": 976845
     },
     {
       "contestant": "claude-claude-opus-5-5-medium",
@@ -254,9 +301,10 @@
       "later": 0,
       "rejected": 0,
       "unsure": 0,
+      "findable": 9,
       "precision": 1,
-      "recall": 0.625,
-      "f1": 0.7692307692307693,
+      "recall": 0.5555555555555556,
+      "f1": 0.7142857142857143,
       "minutesPerRun": 6.915916666666667,
       "inputTokensPerRun": 194,
       "outputTokensPerRun": 77187,
@@ -280,9 +328,10 @@
       "later": 0,
       "rejected": 0,
       "unsure": 0,
+      "findable": 9,
       "precision": 1,
-      "recall": 0.625,
-      "f1": 0.7692307692307693,
+      "recall": 0.5555555555555556,
+      "f1": 0.7142857142857143,
       "minutesPerRun": 4.235316666666667,
       "inputTokensPerRun": 158,
       "outputTokensPerRun": 60965,
@@ -306,9 +355,10 @@
       "later": 0,
       "rejected": 0,
       "unsure": 0,
+      "findable": 9,
       "precision": 1,
-      "recall": 0.625,
-      "f1": 0.7692307692307693,
+      "recall": 0.5555555555555556,
+      "f1": 0.7142857142857143,
       "minutesPerRun": 15.338633333333334,
       "inputTokensPerRun": 364,
       "outputTokensPerRun": 250974,
@@ -319,6 +369,168 @@
       "costBasis": "reported",
       "totalCostUsd": 6.711981200000005,
       "totalDurationMs": 920318
+    },
+    {
+      "contestant": "opencode-zai-coding-plan-glm-5.4-max",
+      "harness": "opencode",
+      "model": "zai-coding-plan/glm-5.4",
+      "effort": "max",
+      "changes": 1,
+      "runs": 1,
+      "issues": 5,
+      "confirmed": 5,
+      "later": 0,
+      "rejected": 0,
+      "unsure": 0,
+      "findable": 9,
+      "precision": 1,
+      "recall": 0.5555555555555556,
+      "f1": 0.7142857142857143,
+      "minutesPerRun": 30.883166666666668,
+      "inputTokensPerRun": 214608,
+      "outputTokensPerRun": 87024,
+      "thinkingTokensPerRun": 66951,
+      "cacheReadTokensPerRun": 3755648,
+      "totalTokensPerRun": 4057280,
+      "costUsdPerRun": 0,
+      "costBasis": "reported",
+      "totalCostUsd": 0,
+      "totalDurationMs": 1852990
+    },
+    {
+      "contestant": "codex-gpt-6.2-sol-low",
+      "harness": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "low",
+      "changes": 1,
+      "runs": 1,
+      "issues": 8,
+      "confirmed": 6,
+      "later": 0,
+      "rejected": 0,
+      "unsure": 1,
+      "findable": 9,
+      "precision": 0.75,
+      "recall": 0.6666666666666666,
+      "f1": 0.7058823529411765,
+      "minutesPerRun": 2.861083333333333,
+      "inputTokensPerRun": 84524,
+      "outputTokensPerRun": 6721,
+      "thinkingTokensPerRun": 193,
+      "cacheReadTokensPerRun": 1069824,
+      "totalTokensPerRun": 1161069,
+      "costUsdPerRun": 0.34324,
+      "costBasis": "estimated",
+      "totalCostUsd": 0.34324,
+      "totalDurationMs": 171665
+    },
+    {
+      "contestant": "agy-gemini-4-neon-high",
+      "harness": "agy",
+      "model": "gemini-4-neon",
+      "effort": "high",
+      "changes": 1,
+      "runs": 1,
+      "issues": 12,
+      "confirmed": 7,
+      "later": 0,
+      "rejected": 0,
+      "unsure": 5,
+      "findable": 9,
+      "precision": 0.5833333333333334,
+      "recall": 0.7777777777777778,
+      "f1": 0.6666666666666666,
+      "minutesPerRun": 13.698433333333334,
+      "inputTokensPerRun": 178505,
+      "outputTokensPerRun": 58899,
+      "thinkingTokensPerRun": 20118,
+      "cacheReadTokensPerRun": 884361,
+      "totalTokensPerRun": 1121765,
+      "costUsdPerRun": 1.550838,
+      "costBasis": "estimated",
+      "totalCostUsd": 1.550838,
+      "totalDurationMs": 821906
+    },
+    {
+      "contestant": "codex-gpt-6.2-sol-high",
+      "harness": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "high",
+      "changes": 1,
+      "runs": 1,
+      "issues": 12,
+      "confirmed": 7,
+      "later": 1,
+      "rejected": 0,
+      "unsure": 3,
+      "findable": 9,
+      "precision": 0.5833333333333334,
+      "recall": 0.7777777777777778,
+      "f1": 0.6666666666666666,
+      "minutesPerRun": 6.93075,
+      "inputTokensPerRun": 162653,
+      "outputTokensPerRun": 18255,
+      "thinkingTokensPerRun": 4828,
+      "cacheReadTokensPerRun": 2534400,
+      "totalTokensPerRun": 2715308,
+      "costUsdPerRun": 0.761296,
+      "costBasis": "estimated",
+      "totalCostUsd": 0.761296,
+      "totalDurationMs": 415845
+    },
+    {
+      "contestant": "codex-gpt-6.2-sol-xhigh",
+      "harness": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "xhigh",
+      "changes": 1,
+      "runs": 1,
+      "issues": 9,
+      "confirmed": 6,
+      "later": 0,
+      "rejected": 0,
+      "unsure": 2,
+      "findable": 9,
+      "precision": 0.6666666666666666,
+      "recall": 0.6666666666666666,
+      "f1": 0.6666666666666666,
+      "minutesPerRun": 7.510816666666667,
+      "inputTokensPerRun": 185854,
+      "outputTokensPerRun": 20180,
+      "thinkingTokensPerRun": 5766,
+      "cacheReadTokensPerRun": 4260224,
+      "totalTokensPerRun": 4466258,
+      "costUsdPerRun": 0.99953,
+      "costBasis": "estimated",
+      "totalCostUsd": 0.99953,
+      "totalDurationMs": 450649
+    },
+    {
+      "contestant": "agy-gemini-4-argon-high",
+      "harness": "agy",
+      "model": "gemini-4-argon",
+      "effort": "high",
+      "changes": 1,
+      "runs": 1,
+      "issues": 7,
+      "confirmed": 5,
+      "later": 0,
+      "rejected": 0,
+      "unsure": 2,
+      "findable": 9,
+      "precision": 0.7142857142857143,
+      "recall": 0.5555555555555556,
+      "f1": 0.6250000000000001,
+      "minutesPerRun": 14.222133333333334,
+      "inputTokensPerRun": 254227,
+      "outputTokensPerRun": 36847,
+      "thinkingTokensPerRun": 10255,
+      "cacheReadTokensPerRun": 813432,
+      "totalTokensPerRun": 1104506,
+      "costUsdPerRun": 0.787933,
+      "costBasis": "estimated",
+      "totalCostUsd": 0.787933,
+      "totalDurationMs": 853328
     },
     {
       "contestant": "agy-gemini-4-neon-medium",
@@ -332,9 +544,10 @@
       "later": 0,
       "rejected": 0,
       "unsure": 0,
+      "findable": 9,
       "precision": 1,
-      "recall": 0.5,
-      "f1": 0.6666666666666666,
+      "recall": 0.4444444444444444,
+      "f1": 0.6153846153846153,
       "minutesPerRun": 7.760766666666667,
       "inputTokensPerRun": 112440,
       "outputTokensPerRun": 24787,
@@ -358,9 +571,10 @@
       "later": 0,
       "rejected": 0,
       "unsure": 0,
+      "findable": 9,
       "precision": 1,
-      "recall": 0.5,
-      "f1": 0.6666666666666666,
+      "recall": 0.4444444444444444,
+      "f1": 0.6153846153846153,
       "minutesPerRun": 15.9553,
       "inputTokensPerRun": 396,
       "outputTokensPerRun": 222864,
@@ -371,6 +585,60 @@
       "costBasis": "reported",
       "totalCostUsd": 12.213348199999997,
       "totalDurationMs": 957318
+    },
+    {
+      "contestant": "codex-gpt-6.2-astra-high",
+      "harness": "codex",
+      "model": "gpt-6.2-astra",
+      "effort": "high",
+      "changes": 1,
+      "runs": 1,
+      "issues": 14,
+      "confirmed": 7,
+      "later": 2,
+      "rejected": 0,
+      "unsure": 4,
+      "findable": 9,
+      "precision": 0.5,
+      "recall": 0.7777777777777778,
+      "f1": 0.6086956521739131,
+      "minutesPerRun": 4.920766666666666,
+      "inputTokensPerRun": 127418,
+      "outputTokensPerRun": 10597,
+      "thinkingTokensPerRun": 1773,
+      "cacheReadTokensPerRun": 2661120,
+      "totalTokensPerRun": 2799135,
+      "costUsdPerRun": 2.507672,
+      "costBasis": "estimated",
+      "totalCostUsd": 2.507672,
+      "totalDurationMs": 295246
+    },
+    {
+      "contestant": "agy-gemini-4-neon-xhigh",
+      "harness": "agy",
+      "model": "gemini-4-neon",
+      "effort": "xhigh",
+      "changes": 1,
+      "runs": 1,
+      "issues": 11,
+      "confirmed": 6,
+      "later": 0,
+      "rejected": 0,
+      "unsure": 5,
+      "findable": 9,
+      "precision": 0.5454545454545454,
+      "recall": 0.6666666666666666,
+      "f1": 0.6,
+      "minutesPerRun": 21.101583333333334,
+      "inputTokensPerRun": 657920,
+      "outputTokensPerRun": 80761,
+      "thinkingTokensPerRun": 29378,
+      "cacheReadTokensPerRun": 2037468,
+      "totalTokensPerRun": 2776149,
+      "costUsdPerRun": 3.365582,
+      "costBasis": "estimated",
+      "totalCostUsd": 3.365582,
+      "totalDurationMs": 1266095
     },
     {
       "contestant": "claude-claude-haiku-5-5-high",
@@ -384,9 +652,10 @@
       "later": 1,
       "rejected": 1,
       "unsure": 2,
-      "precision": 0.6666666666666666,
-      "recall": 0.5,
-      "f1": 0.5714285714285715,
+      "findable": 9,
+      "precision": 0.5,
+      "recall": 0.4444444444444444,
+      "f1": 0.47058823529411764,
       "minutesPerRun": 8.492233333333333,
       "inputTokensPerRun": 204,
       "outputTokensPerRun": 226034,
@@ -397,6 +666,33 @@
       "costBasis": "reported",
       "totalCostUsd": 0.7293288250000001,
       "totalDurationMs": 509534
+    },
+    {
+      "contestant": "claude-claude-haiku-5-5-xhigh",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "effort": "xhigh",
+      "changes": 1,
+      "runs": 1,
+      "issues": 5,
+      "confirmed": 3,
+      "later": 0,
+      "rejected": 0,
+      "unsure": 1,
+      "findable": 9,
+      "precision": 0.6,
+      "recall": 0.3333333333333333,
+      "f1": 0.42857142857142855,
+      "minutesPerRun": 13.910883333333333,
+      "inputTokensPerRun": 192,
+      "outputTokensPerRun": 390171,
+      "thinkingTokensPerRun": 326292,
+      "cacheReadTokensPerRun": 10028959,
+      "totalTokensPerRun": 11152609,
+      "costUsdPerRun": 1.4821805550000005,
+      "costBasis": "reported",
+      "totalCostUsd": 1.4821805550000005,
+      "totalDurationMs": 834653
     },
     {
       "contestant": "opencode-zai-coding-plan-glm-5.3-flash-high",
@@ -410,9 +706,10 @@
       "later": 0,
       "rejected": 0,
       "unsure": 2,
-      "precision": 1,
-      "recall": 0.375,
-      "f1": 0.5454545454545454,
+      "findable": 9,
+      "precision": 0.6,
+      "recall": 0.3333333333333333,
+      "f1": 0.42857142857142855,
       "minutesPerRun": 17.7537,
       "inputTokensPerRun": 120825,
       "outputTokensPerRun": 34093,
@@ -436,9 +733,10 @@
       "later": 0,
       "rejected": 0,
       "unsure": 2,
-      "precision": 1,
-      "recall": 0.375,
-      "f1": 0.5454545454545454,
+      "findable": 9,
+      "precision": 0.6,
+      "recall": 0.3333333333333333,
+      "f1": 0.42857142857142855,
       "minutesPerRun": 20.882383333333333,
       "inputTokensPerRun": 110149,
       "outputTokensPerRun": 41768,
@@ -449,32 +747,6 @@
       "costBasis": "reported",
       "totalCostUsd": 0,
       "totalDurationMs": 1252943
-    },
-    {
-      "contestant": "claude-claude-haiku-5-5-xhigh",
-      "harness": "claude",
-      "model": "claude-haiku-5-5",
-      "effort": "xhigh",
-      "changes": 1,
-      "runs": 1,
-      "issues": 5,
-      "confirmed": 3,
-      "later": 0,
-      "rejected": 0,
-      "unsure": 1,
-      "precision": 0.75,
-      "recall": 0.375,
-      "f1": 0.5,
-      "minutesPerRun": 13.910883333333333,
-      "inputTokensPerRun": 192,
-      "outputTokensPerRun": 390171,
-      "thinkingTokensPerRun": 326292,
-      "cacheReadTokensPerRun": 10028959,
-      "totalTokensPerRun": 11152609,
-      "costUsdPerRun": 1.4821805550000005,
-      "costBasis": "reported",
-      "totalCostUsd": 1.4821805550000005,
-      "totalDurationMs": 834653
     },
     {
       "contestant": "claude-claude-haiku-5-5-medium",
@@ -488,9 +760,10 @@
       "later": 0,
       "rejected": 0,
       "unsure": 2,
-      "precision": 1,
-      "recall": 0.25,
-      "f1": 0.4,
+      "findable": 9,
+      "precision": 0.5,
+      "recall": 0.2222222222222222,
+      "f1": 0.30769230769230765,
       "minutesPerRun": 6.456416666666667,
       "inputTokensPerRun": 152,
       "outputTokensPerRun": 153208,
@@ -514,9 +787,10 @@
       "later": 0,
       "rejected": 0,
       "unsure": 1,
-      "precision": 1,
-      "recall": 0.125,
-      "f1": 0.2222222222222222,
+      "findable": 9,
+      "precision": 0.5,
+      "recall": 0.1111111111111111,
+      "f1": 0.1818181818181818,
       "minutesPerRun": 2.236,
       "inputTokensPerRun": 82,
       "outputTokensPerRun": 28068,
@@ -542,21 +816,15 @@
       "scores": [
         {
           "contestant": "agy-gemini-4-neon-high",
-          "precision": 1,
-          "recall": 0.875,
-          "f1": 0.9333333333333333
+          "recall": 0.875
         },
         {
           "contestant": "claude-claude-opus-5-5-high",
-          "precision": 1,
-          "recall": 0.75,
-          "f1": 0.8571428571428571
+          "recall": 0.75
         },
         {
           "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
-          "precision": 1,
-          "recall": 0.375,
-          "f1": 0.5454545454545454
+          "recall": 0.375
         }
       ]
     },
@@ -572,45 +840,31 @@
       "scores": [
         {
           "contestant": "agy-gemini-4-neon-high",
-          "precision": 1,
-          "recall": 0.7777777777777778,
-          "f1": 0.8750000000000001
+          "recall": 0.7777777777777778
         },
         {
           "contestant": "claude-claude-opus-5-5-high",
-          "precision": 1,
-          "recall": 0.6666666666666666,
-          "f1": 0.8
+          "recall": 0.6666666666666666
         },
         {
           "contestant": "opencode-zai-coding-plan-glm-5.3-max",
-          "precision": 1,
-          "recall": 0.6666666666666666,
-          "f1": 0.8
+          "recall": 0.6666666666666666
         },
         {
           "contestant": "claude-claude-opus-5-5-xhigh",
-          "precision": 1,
-          "recall": 0.5925925925925926,
-          "f1": 0.7441860465116279
+          "recall": 0.5925925925925926
         },
         {
           "contestant": "claude-claude-opus-5-5-medium",
-          "precision": 1,
-          "recall": 0.5185185185185185,
-          "f1": 0.6829268292682926
+          "recall": 0.5185185185185185
         },
         {
           "contestant": "agy-gemini-4-neon-medium",
-          "precision": 1,
-          "recall": 0.4444444444444444,
-          "f1": 0.6153846153846153
+          "recall": 0.4444444444444444
         },
         {
           "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
-          "precision": 1,
-          "recall": 0.3333333333333333,
-          "f1": 0.5
+          "recall": 0.3333333333333333
         }
       ]
     },
@@ -626,45 +880,31 @@
       "scores": [
         {
           "contestant": "agy-gemini-4-neon-high",
-          "precision": 1,
-          "recall": 0.7777777777777778,
-          "f1": 0.8750000000000001
+          "recall": 0.7777777777777778
         },
         {
           "contestant": "claude-claude-opus-5-5-high",
-          "precision": 1,
-          "recall": 0.6666666666666666,
-          "f1": 0.8
+          "recall": 0.6666666666666666
         },
         {
           "contestant": "opencode-zai-coding-plan-glm-5.3-max",
-          "precision": 1,
-          "recall": 0.6666666666666666,
-          "f1": 0.8
+          "recall": 0.6666666666666666
         },
         {
           "contestant": "claude-claude-opus-5-5-xhigh",
-          "precision": 1,
-          "recall": 0.5925925925925926,
-          "f1": 0.7441860465116279
+          "recall": 0.5925925925925926
         },
         {
           "contestant": "claude-claude-opus-5-5-medium",
-          "precision": 1,
-          "recall": 0.5185185185185185,
-          "f1": 0.6829268292682926
+          "recall": 0.5185185185185185
         },
         {
           "contestant": "agy-gemini-4-neon-medium",
-          "precision": 1,
-          "recall": 0.4444444444444444,
-          "f1": 0.6153846153846153
+          "recall": 0.4444444444444444
         },
         {
           "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
-          "precision": 1,
-          "recall": 0.3333333333333333,
-          "f1": 0.5
+          "recall": 0.3333333333333333
         }
       ]
     },
@@ -680,45 +920,31 @@
       "scores": [
         {
           "contestant": "agy-gemini-4-neon-high",
-          "precision": 1,
-          "recall": 0.7777777777777778,
-          "f1": 0.8750000000000001
+          "recall": 0.7777777777777778
         },
         {
           "contestant": "claude-claude-opus-5-5-high",
-          "precision": 1,
-          "recall": 0.6666666666666666,
-          "f1": 0.8
+          "recall": 0.6666666666666666
         },
         {
           "contestant": "opencode-zai-coding-plan-glm-5.3-max",
-          "precision": 1,
-          "recall": 0.6666666666666666,
-          "f1": 0.8
+          "recall": 0.6666666666666666
         },
         {
           "contestant": "claude-claude-opus-5-5-xhigh",
-          "precision": 1,
-          "recall": 0.5925925925925926,
-          "f1": 0.7441860465116279
+          "recall": 0.5925925925925926
         },
         {
           "contestant": "claude-claude-opus-5-5-medium",
-          "precision": 1,
-          "recall": 0.5185185185185185,
-          "f1": 0.6829268292682926
+          "recall": 0.5185185185185185
         },
         {
           "contestant": "agy-gemini-4-neon-medium",
-          "precision": 1,
-          "recall": 0.4444444444444444,
-          "f1": 0.6153846153846153
+          "recall": 0.4444444444444444
         },
         {
           "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
-          "precision": 1,
-          "recall": 0.3333333333333333,
-          "f1": 0.5
+          "recall": 0.3333333333333333
         }
       ]
     },
@@ -734,45 +960,31 @@
       "scores": [
         {
           "contestant": "agy-gemini-4-neon-high",
-          "precision": 1,
-          "recall": 0.7777777777777778,
-          "f1": 0.8750000000000001
+          "recall": 0.7777777777777778
         },
         {
           "contestant": "claude-claude-opus-5-5-high",
-          "precision": 1,
-          "recall": 0.6666666666666666,
-          "f1": 0.8
+          "recall": 0.6666666666666666
         },
         {
           "contestant": "opencode-zai-coding-plan-glm-5.3-max",
-          "precision": 1,
-          "recall": 0.6666666666666666,
-          "f1": 0.8
+          "recall": 0.6666666666666666
         },
         {
           "contestant": "claude-claude-opus-5-5-xhigh",
-          "precision": 1,
-          "recall": 0.5925925925925926,
-          "f1": 0.7441860465116279
+          "recall": 0.5925925925925926
         },
         {
           "contestant": "claude-claude-opus-5-5-medium",
-          "precision": 1,
-          "recall": 0.5555555555555556,
-          "f1": 0.7142857142857143
+          "recall": 0.5555555555555556
         },
         {
           "contestant": "agy-gemini-4-neon-medium",
-          "precision": 1,
-          "recall": 0.4444444444444444,
-          "f1": 0.6153846153846153
+          "recall": 0.4444444444444444
         },
         {
           "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
-          "precision": 1,
-          "recall": 0.3333333333333333,
-          "f1": 0.5
+          "recall": 0.3333333333333333
         }
       ]
     },
@@ -788,45 +1000,31 @@
       "scores": [
         {
           "contestant": "agy-gemini-4-neon-high",
-          "precision": 1,
-          "recall": 0.7777777777777778,
-          "f1": 0.8750000000000001
+          "recall": 0.7777777777777778
         },
         {
           "contestant": "claude-claude-opus-5-5-high",
-          "precision": 1,
-          "recall": 0.6666666666666666,
-          "f1": 0.8
+          "recall": 0.6666666666666666
         },
         {
           "contestant": "opencode-zai-coding-plan-glm-5.3-max",
-          "precision": 1,
-          "recall": 0.6666666666666666,
-          "f1": 0.8
+          "recall": 0.6666666666666666
         },
         {
           "contestant": "claude-claude-opus-5-5-xhigh",
-          "precision": 1,
-          "recall": 0.5925925925925926,
-          "f1": 0.7441860465116279
+          "recall": 0.5925925925925926
         },
         {
           "contestant": "claude-claude-opus-5-5-medium",
-          "precision": 1,
-          "recall": 0.5555555555555556,
-          "f1": 0.7142857142857143
+          "recall": 0.5555555555555556
         },
         {
           "contestant": "agy-gemini-4-neon-medium",
-          "precision": 1,
-          "recall": 0.4444444444444444,
-          "f1": 0.6153846153846153
+          "recall": 0.4444444444444444
         },
         {
           "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
-          "precision": 1,
-          "recall": 0.3333333333333333,
-          "f1": 0.5
+          "recall": 0.3333333333333333
         }
       ]
     },
@@ -842,45 +1040,31 @@
       "scores": [
         {
           "contestant": "agy-gemini-4-neon-high",
-          "precision": 1,
-          "recall": 0.875,
-          "f1": 0.9333333333333333
+          "recall": 0.875
         },
         {
           "contestant": "claude-claude-opus-5-5-high",
-          "precision": 1,
-          "recall": 0.75,
-          "f1": 0.8571428571428571
+          "recall": 0.75
         },
         {
           "contestant": "opencode-zai-coding-plan-glm-5.3-max",
-          "precision": 1,
-          "recall": 0.75,
-          "f1": 0.8571428571428571
+          "recall": 0.75
         },
         {
           "contestant": "claude-claude-opus-5-5-medium",
-          "precision": 1,
-          "recall": 0.625,
-          "f1": 0.7692307692307693
+          "recall": 0.625
         },
         {
           "contestant": "claude-claude-opus-5-5-xhigh",
-          "precision": 1,
-          "recall": 0.625,
-          "f1": 0.7692307692307693
+          "recall": 0.625
         },
         {
           "contestant": "agy-gemini-4-neon-medium",
-          "precision": 1,
-          "recall": 0.5,
-          "f1": 0.6666666666666666
+          "recall": 0.5
         },
         {
           "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
-          "precision": 1,
-          "recall": 0.375,
-          "f1": 0.5454545454545454
+          "recall": 0.375
         }
       ]
     },
@@ -896,45 +1080,31 @@
       "scores": [
         {
           "contestant": "agy-gemini-4-neon-high",
-          "precision": 1,
-          "recall": 0.875,
-          "f1": 0.9333333333333333
+          "recall": 0.875
         },
         {
           "contestant": "claude-claude-opus-5-5-high",
-          "precision": 1,
-          "recall": 0.75,
-          "f1": 0.8571428571428571
+          "recall": 0.75
         },
         {
           "contestant": "opencode-zai-coding-plan-glm-5.3-max",
-          "precision": 1,
-          "recall": 0.75,
-          "f1": 0.8571428571428571
+          "recall": 0.75
         },
         {
           "contestant": "claude-claude-opus-5-5-medium",
-          "precision": 1,
-          "recall": 0.625,
-          "f1": 0.7692307692307693
+          "recall": 0.625
         },
         {
           "contestant": "agy-gemini-4-neon-medium",
-          "precision": 1,
-          "recall": 0.5,
-          "f1": 0.6666666666666666
+          "recall": 0.5
         },
         {
           "contestant": "claude-claude-opus-5-5-xhigh",
-          "precision": 1,
-          "recall": 0.5,
-          "f1": 0.6666666666666666
+          "recall": 0.5
         },
         {
           "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
-          "precision": 1,
-          "recall": 0.375,
-          "f1": 0.5454545454545454
+          "recall": 0.375
         }
       ]
     },
@@ -950,12 +1120,250 @@
       "scores": [
         {
           "contestant": "agy-gemini-4-neon-high",
-          "precision": 1,
-          "recall": 0.875,
-          "f1": 0.9333333333333333
+          "recall": 0.875
         },
         {
           "contestant": "agy-gemini-4-neon-xhigh",
+          "recall": 0.75
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-high",
+          "recall": 0.75
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+          "recall": 0.75
+        },
+        {
+          "contestant": "agy-gemini-4-argon-high",
+          "recall": 0.625
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-medium",
+          "recall": 0.625
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-high",
+          "recall": 0.625
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-xhigh",
+          "recall": 0.625
+        },
+        {
+          "contestant": "agy-gemini-4-neon-medium",
+          "recall": 0.5
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-xhigh",
+          "recall": 0.5
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-high",
+          "recall": 0.5
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-high",
+          "recall": 0.375
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+          "recall": 0.375
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-xhigh",
+          "recall": 0.375
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-medium",
+          "recall": 0.25
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-medium",
+          "recall": 0.125
+        }
+      ]
+    },
+    {
+      "at": "2026-11-26T14:54:34.210Z",
+      "benchmarkVersion": "v1",
+      "changes": 1,
+      "runs": 17,
+      "council": [
+        "claude-claude-opus-5-5-xhigh",
+        "agy-gemini-4-neon-xhigh"
+      ],
+      "scores": [
+        {
+          "contestant": "agy-gemini-4-neon-high",
+          "recall": 0.875
+        },
+        {
+          "contestant": "agy-gemini-4-neon-xhigh",
+          "recall": 0.75
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-high",
+          "recall": 0.75
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+          "recall": 0.75
+        },
+        {
+          "contestant": "agy-gemini-4-argon-high",
+          "recall": 0.625
+        },
+        {
+          "contestant": "claude-claude-fable-5-2-high",
+          "recall": 0.625
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-medium",
+          "recall": 0.625
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-high",
+          "recall": 0.625
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-xhigh",
+          "recall": 0.625
+        },
+        {
+          "contestant": "agy-gemini-4-neon-medium",
+          "recall": 0.5
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-xhigh",
+          "recall": 0.5
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-high",
+          "recall": 0.5
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-high",
+          "recall": 0.375
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+          "recall": 0.375
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-xhigh",
+          "recall": 0.375
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-medium",
+          "recall": 0.25
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-medium",
+          "recall": 0.125
+        }
+      ]
+    },
+    {
+      "at": "2026-11-30T01:28:50.026Z",
+      "benchmarkVersion": "v1",
+      "changes": 1,
+      "runs": 19,
+      "council": [
+        "claude-claude-opus-5-5-xhigh",
+        "agy-gemini-4-neon-xhigh"
+      ],
+      "scores": [
+        {
+          "contestant": "agy-gemini-4-neon-high",
+          "recall": 0.875
+        },
+        {
+          "contestant": "agy-gemini-4-neon-xhigh",
+          "recall": 0.75
+        },
+        {
+          "contestant": "claude-claude-fable-5-2-xhigh",
+          "recall": 0.75
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-high",
+          "recall": 0.75
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+          "recall": 0.75
+        },
+        {
+          "contestant": "agy-gemini-4-argon-high",
+          "recall": 0.625
+        },
+        {
+          "contestant": "claude-claude-fable-5-2-high",
+          "recall": 0.625
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-medium",
+          "recall": 0.625
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-high",
+          "recall": 0.625
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-xhigh",
+          "recall": 0.625
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.4-max",
+          "recall": 0.625
+        },
+        {
+          "contestant": "agy-gemini-4-neon-medium",
+          "recall": 0.5
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-xhigh",
+          "recall": 0.5
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-high",
+          "recall": 0.5
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-high",
+          "recall": 0.375
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+          "recall": 0.375
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-xhigh",
+          "recall": 0.375
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-medium",
+          "recall": 0.25
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-medium",
+          "recall": 0.125
+        }
+      ]
+    },
+    {
+      "at": "2026-12-10T13:04:10.561Z",
+      "benchmarkVersion": "v1",
+      "changes": 1,
+      "runs": 19,
+      "council": [
+        "claude-claude-opus-5-5-xhigh",
+        "agy-gemini-4-neon-xhigh"
+      ],
+      "scores": [
+        {
+          "contestant": "claude-claude-fable-5-2-xhigh",
           "precision": 1,
           "recall": 0.75,
           "f1": 0.8571428571428571
@@ -968,12 +1376,12 @@
         },
         {
           "contestant": "opencode-zai-coding-plan-glm-5.3-max",
-          "precision": 1,
+          "precision": 0.8571428571428571,
           "recall": 0.75,
-          "f1": 0.8571428571428571
+          "f1": 0.7999999999999999
         },
         {
-          "contestant": "agy-gemini-4-argon-high",
+          "contestant": "claude-claude-fable-5-2-high",
           "precision": 1,
           "recall": 0.625,
           "f1": 0.7692307692307693
@@ -997,6 +1405,24 @@
           "f1": 0.7692307692307693
         },
         {
+          "contestant": "opencode-zai-coding-plan-glm-5.4-max",
+          "precision": 1,
+          "recall": 0.625,
+          "f1": 0.7692307692307693
+        },
+        {
+          "contestant": "agy-gemini-4-neon-high",
+          "precision": 0.5833333333333334,
+          "recall": 0.875,
+          "f1": 0.7000000000000001
+        },
+        {
+          "contestant": "agy-gemini-4-argon-high",
+          "precision": 0.7142857142857143,
+          "recall": 0.625,
+          "f1": 0.6666666666666666
+        },
+        {
           "contestant": "agy-gemini-4-neon-medium",
           "precision": 1,
           "recall": 0.5,
@@ -1009,40 +1435,484 @@
           "f1": 0.6666666666666666
         },
         {
+          "contestant": "agy-gemini-4-neon-xhigh",
+          "precision": 0.5454545454545454,
+          "recall": 0.75,
+          "f1": 0.631578947368421
+        },
+        {
           "contestant": "claude-claude-haiku-5-5-high",
-          "precision": 0.6666666666666666,
+          "precision": 0.5,
           "recall": 0.5,
-          "f1": 0.5714285714285715
-        },
-        {
-          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-high",
-          "precision": 1,
-          "recall": 0.375,
-          "f1": 0.5454545454545454
-        },
-        {
-          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
-          "precision": 1,
-          "recall": 0.375,
-          "f1": 0.5454545454545454
-        },
-        {
-          "contestant": "claude-claude-haiku-5-5-xhigh",
-          "precision": 0.75,
-          "recall": 0.375,
           "f1": 0.5
         },
         {
+          "contestant": "claude-claude-haiku-5-5-xhigh",
+          "precision": 0.6,
+          "recall": 0.375,
+          "f1": 0.4615384615384615
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-high",
+          "precision": 0.6,
+          "recall": 0.375,
+          "f1": 0.4615384615384615
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+          "precision": 0.6,
+          "recall": 0.375,
+          "f1": 0.4615384615384615
+        },
+        {
           "contestant": "claude-claude-haiku-5-5-medium",
-          "precision": 1,
+          "precision": 0.5,
           "recall": 0.25,
-          "f1": 0.4
+          "f1": 0.3333333333333333
         },
         {
           "contestant": "claude-claude-sonnet-5-5-medium",
-          "precision": 1,
+          "precision": 0.5,
           "recall": 0.125,
-          "f1": 0.2222222222222222
+          "f1": 0.2
+        }
+      ]
+    },
+    {
+      "at": "2026-12-10T17:13:00.745Z",
+      "benchmarkVersion": "v1",
+      "changes": 1,
+      "runs": 20,
+      "council": [
+        "claude-claude-opus-5-5-xhigh",
+        "agy-gemini-4-neon-xhigh"
+      ],
+      "scores": [
+        {
+          "contestant": "claude-claude-fable-5-2-xhigh",
+          "precision": 1,
+          "recall": 0.6666666666666666,
+          "f1": 0.8
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-high",
+          "precision": 1,
+          "recall": 0.6666666666666666,
+          "f1": 0.8
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+          "precision": 0.8571428571428571,
+          "recall": 0.6666666666666666,
+          "f1": 0.75
+        },
+        {
+          "contestant": "claude-claude-fable-5-2-high",
+          "precision": 1,
+          "recall": 0.5555555555555556,
+          "f1": 0.7142857142857143
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-medium",
+          "precision": 1,
+          "recall": 0.5555555555555556,
+          "f1": 0.7142857142857143
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-high",
+          "precision": 1,
+          "recall": 0.5555555555555556,
+          "f1": 0.7142857142857143
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-xhigh",
+          "precision": 1,
+          "recall": 0.5555555555555556,
+          "f1": 0.7142857142857143
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.4-max",
+          "precision": 1,
+          "recall": 0.5555555555555556,
+          "f1": 0.7142857142857143
+        },
+        {
+          "contestant": "agy-gemini-4-neon-high",
+          "precision": 0.5833333333333334,
+          "recall": 0.7777777777777778,
+          "f1": 0.6666666666666666
+        },
+        {
+          "contestant": "codex-gpt-6.2-sol-high",
+          "precision": 0.5833333333333334,
+          "recall": 0.7777777777777778,
+          "f1": 0.6666666666666666
+        },
+        {
+          "contestant": "agy-gemini-4-argon-high",
+          "precision": 0.7142857142857143,
+          "recall": 0.5555555555555556,
+          "f1": 0.6250000000000001
+        },
+        {
+          "contestant": "agy-gemini-4-neon-medium",
+          "precision": 1,
+          "recall": 0.4444444444444444,
+          "f1": 0.6153846153846153
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-xhigh",
+          "precision": 1,
+          "recall": 0.4444444444444444,
+          "f1": 0.6153846153846153
+        },
+        {
+          "contestant": "agy-gemini-4-neon-xhigh",
+          "precision": 0.5454545454545454,
+          "recall": 0.6666666666666666,
+          "f1": 0.6
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-high",
+          "precision": 0.5,
+          "recall": 0.4444444444444444,
+          "f1": 0.47058823529411764
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-xhigh",
+          "precision": 0.6,
+          "recall": 0.3333333333333333,
+          "f1": 0.42857142857142855
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-high",
+          "precision": 0.6,
+          "recall": 0.3333333333333333,
+          "f1": 0.42857142857142855
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+          "precision": 0.6,
+          "recall": 0.3333333333333333,
+          "f1": 0.42857142857142855
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-medium",
+          "precision": 0.5,
+          "recall": 0.2222222222222222,
+          "f1": 0.30769230769230765
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-medium",
+          "precision": 0.5,
+          "recall": 0.1111111111111111,
+          "f1": 0.1818181818181818
+        }
+      ]
+    },
+    {
+      "at": "2026-12-10T17:47:26.133Z",
+      "benchmarkVersion": "v1",
+      "changes": 1,
+      "runs": 23,
+      "council": [
+        "claude-claude-opus-5-5-xhigh",
+        "agy-gemini-4-neon-xhigh"
+      ],
+      "scores": [
+        {
+          "contestant": "claude-claude-fable-5-2-xhigh",
+          "precision": 1,
+          "recall": 0.6666666666666666,
+          "f1": 0.8
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-high",
+          "precision": 1,
+          "recall": 0.6666666666666666,
+          "f1": 0.8
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+          "precision": 0.8571428571428571,
+          "recall": 0.6666666666666666,
+          "f1": 0.75
+        },
+        {
+          "contestant": "codex-gpt-6.2-sol-medium",
+          "precision": 0.7,
+          "recall": 0.7777777777777778,
+          "f1": 0.7368421052631577
+        },
+        {
+          "contestant": "claude-claude-fable-5-2-high",
+          "precision": 1,
+          "recall": 0.5555555555555556,
+          "f1": 0.7142857142857143
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-medium",
+          "precision": 1,
+          "recall": 0.5555555555555556,
+          "f1": 0.7142857142857143
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-high",
+          "precision": 1,
+          "recall": 0.5555555555555556,
+          "f1": 0.7142857142857143
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-xhigh",
+          "precision": 1,
+          "recall": 0.5555555555555556,
+          "f1": 0.7142857142857143
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.4-max",
+          "precision": 1,
+          "recall": 0.5555555555555556,
+          "f1": 0.7142857142857143
+        },
+        {
+          "contestant": "codex-gpt-6.2-sol-low",
+          "precision": 0.75,
+          "recall": 0.6666666666666666,
+          "f1": 0.7058823529411765
+        },
+        {
+          "contestant": "agy-gemini-4-neon-high",
+          "precision": 0.5833333333333334,
+          "recall": 0.7777777777777778,
+          "f1": 0.6666666666666666
+        },
+        {
+          "contestant": "codex-gpt-6.2-sol-high",
+          "precision": 0.5833333333333334,
+          "recall": 0.7777777777777778,
+          "f1": 0.6666666666666666
+        },
+        {
+          "contestant": "codex-gpt-6.2-sol-xhigh",
+          "precision": 0.6666666666666666,
+          "recall": 0.6666666666666666,
+          "f1": 0.6666666666666666
+        },
+        {
+          "contestant": "agy-gemini-4-argon-high",
+          "precision": 0.7142857142857143,
+          "recall": 0.5555555555555556,
+          "f1": 0.6250000000000001
+        },
+        {
+          "contestant": "agy-gemini-4-neon-medium",
+          "precision": 1,
+          "recall": 0.4444444444444444,
+          "f1": 0.6153846153846153
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-xhigh",
+          "precision": 1,
+          "recall": 0.4444444444444444,
+          "f1": 0.6153846153846153
+        },
+        {
+          "contestant": "agy-gemini-4-neon-xhigh",
+          "precision": 0.5454545454545454,
+          "recall": 0.6666666666666666,
+          "f1": 0.6
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-high",
+          "precision": 0.5,
+          "recall": 0.4444444444444444,
+          "f1": 0.47058823529411764
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-xhigh",
+          "precision": 0.6,
+          "recall": 0.3333333333333333,
+          "f1": 0.42857142857142855
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-high",
+          "precision": 0.6,
+          "recall": 0.3333333333333333,
+          "f1": 0.42857142857142855
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+          "precision": 0.6,
+          "recall": 0.3333333333333333,
+          "f1": 0.42857142857142855
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-medium",
+          "precision": 0.5,
+          "recall": 0.2222222222222222,
+          "f1": 0.30769230769230765
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-medium",
+          "precision": 0.5,
+          "recall": 0.1111111111111111,
+          "f1": 0.1818181818181818
+        }
+      ]
+    },
+    {
+      "at": "2026-12-10T18:07:37.317Z",
+      "benchmarkVersion": "v1",
+      "changes": 1,
+      "runs": 24,
+      "council": [
+        "claude-claude-opus-5-5-xhigh",
+        "agy-gemini-4-neon-xhigh"
+      ],
+      "scores": [
+        {
+          "contestant": "claude-claude-fable-5-2-xhigh",
+          "precision": 1,
+          "recall": 0.6666666666666666,
+          "f1": 0.8
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-high",
+          "precision": 1,
+          "recall": 0.6666666666666666,
+          "f1": 0.8
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-max",
+          "precision": 0.8571428571428571,
+          "recall": 0.6666666666666666,
+          "f1": 0.75
+        },
+        {
+          "contestant": "codex-gpt-6.2-sol-medium",
+          "precision": 0.7,
+          "recall": 0.7777777777777778,
+          "f1": 0.7368421052631577
+        },
+        {
+          "contestant": "claude-claude-fable-5-2-high",
+          "precision": 1,
+          "recall": 0.5555555555555556,
+          "f1": 0.7142857142857143
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-medium",
+          "precision": 1,
+          "recall": 0.5555555555555556,
+          "f1": 0.7142857142857143
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-high",
+          "precision": 1,
+          "recall": 0.5555555555555556,
+          "f1": 0.7142857142857143
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-xhigh",
+          "precision": 1,
+          "recall": 0.5555555555555556,
+          "f1": 0.7142857142857143
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.4-max",
+          "precision": 1,
+          "recall": 0.5555555555555556,
+          "f1": 0.7142857142857143
+        },
+        {
+          "contestant": "codex-gpt-6.2-sol-low",
+          "precision": 0.75,
+          "recall": 0.6666666666666666,
+          "f1": 0.7058823529411765
+        },
+        {
+          "contestant": "agy-gemini-4-neon-high",
+          "precision": 0.5833333333333334,
+          "recall": 0.7777777777777778,
+          "f1": 0.6666666666666666
+        },
+        {
+          "contestant": "codex-gpt-6.2-sol-high",
+          "precision": 0.5833333333333334,
+          "recall": 0.7777777777777778,
+          "f1": 0.6666666666666666
+        },
+        {
+          "contestant": "codex-gpt-6.2-sol-xhigh",
+          "precision": 0.6666666666666666,
+          "recall": 0.6666666666666666,
+          "f1": 0.6666666666666666
+        },
+        {
+          "contestant": "agy-gemini-4-argon-high",
+          "precision": 0.7142857142857143,
+          "recall": 0.5555555555555556,
+          "f1": 0.6250000000000001
+        },
+        {
+          "contestant": "agy-gemini-4-neon-medium",
+          "precision": 1,
+          "recall": 0.4444444444444444,
+          "f1": 0.6153846153846153
+        },
+        {
+          "contestant": "claude-claude-opus-5-5-xhigh",
+          "precision": 1,
+          "recall": 0.4444444444444444,
+          "f1": 0.6153846153846153
+        },
+        {
+          "contestant": "codex-gpt-6.2-astra-high",
+          "precision": 0.5,
+          "recall": 0.7777777777777778,
+          "f1": 0.6086956521739131
+        },
+        {
+          "contestant": "agy-gemini-4-neon-xhigh",
+          "precision": 0.5454545454545454,
+          "recall": 0.6666666666666666,
+          "f1": 0.6
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-high",
+          "precision": 0.5,
+          "recall": 0.4444444444444444,
+          "f1": 0.47058823529411764
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-xhigh",
+          "precision": 0.6,
+          "recall": 0.3333333333333333,
+          "f1": 0.42857142857142855
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-high",
+          "precision": 0.6,
+          "recall": 0.3333333333333333,
+          "f1": 0.42857142857142855
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
+          "precision": 0.6,
+          "recall": 0.3333333333333333,
+          "f1": 0.42857142857142855
+        },
+        {
+          "contestant": "claude-claude-haiku-5-5-medium",
+          "precision": 0.5,
+          "recall": 0.2222222222222222,
+          "f1": 0.30769230769230765
+        },
+        {
+          "contestant": "claude-claude-sonnet-5-5-medium",
+          "precision": 0.5,
+          "recall": 0.1111111111111111,
+          "f1": 0.1818181818181818
         }
       ]
     }
@@ -1081,12 +1951,20 @@
             "agy-gemini-4-argon-high",
             "agy-gemini-4-neon-high",
             "agy-gemini-4-neon-xhigh",
+            "claude-claude-fable-5-2-high",
+            "claude-claude-fable-5-2-xhigh",
             "claude-claude-haiku-5-5-high",
             "claude-claude-opus-5-5-high",
             "claude-claude-opus-5-5-medium",
             "claude-claude-sonnet-5-5-high",
+            "codex-gpt-6.2-astra-high",
+            "codex-gpt-6.2-sol-high",
+            "codex-gpt-6.2-sol-low",
+            "codex-gpt-6.2-sol-medium",
+            "codex-gpt-6.2-sol-xhigh",
             "opencode-zai-coding-plan-glm-5.3-flash-max",
-            "opencode-zai-coding-plan-glm-5.3-max"
+            "opencode-zai-coding-plan-glm-5.3-max",
+            "opencode-zai-coding-plan-glm-5.4-max"
           ]
         },
         {
@@ -1114,12 +1992,19 @@
             "agy-gemini-4-neon-high",
             "agy-gemini-4-neon-medium",
             "agy-gemini-4-neon-xhigh",
+            "claude-claude-fable-5-2-high",
+            "claude-claude-fable-5-2-xhigh",
             "claude-claude-haiku-5-5-high",
             "claude-claude-haiku-5-5-xhigh",
             "claude-claude-opus-5-5-high",
             "claude-claude-opus-5-5-xhigh",
             "claude-claude-sonnet-5-5-high",
             "claude-claude-sonnet-5-5-xhigh",
+            "codex-gpt-6.2-astra-high",
+            "codex-gpt-6.2-sol-high",
+            "codex-gpt-6.2-sol-low",
+            "codex-gpt-6.2-sol-medium",
+            "codex-gpt-6.2-sol-xhigh",
             "opencode-zai-coding-plan-glm-5.3-flash-max",
             "opencode-zai-coding-plan-glm-5.3-max"
           ]
@@ -1149,6 +2034,10 @@
             "agy-gemini-4-neon-high",
             "agy-gemini-4-neon-xhigh",
             "claude-claude-sonnet-5-5-medium",
+            "codex-gpt-6.2-astra-high",
+            "codex-gpt-6.2-sol-high",
+            "codex-gpt-6.2-sol-low",
+            "codex-gpt-6.2-sol-medium",
             "opencode-zai-coding-plan-glm-5.3-flash-high",
             "opencode-zai-coding-plan-glm-5.3-flash-max",
             "opencode-zai-coding-plan-glm-5.3-max"
@@ -1179,6 +2068,8 @@
             "agy-gemini-4-neon-high",
             "agy-gemini-4-neon-xhigh",
             "claude-claude-haiku-5-5-high",
+            "codex-gpt-6.2-astra-high",
+            "codex-gpt-6.2-sol-xhigh",
             "opencode-zai-coding-plan-glm-5.3-flash-max"
           ]
         },
@@ -1207,15 +2098,23 @@
             "agy-gemini-4-neon-high",
             "agy-gemini-4-neon-medium",
             "agy-gemini-4-neon-xhigh",
+            "claude-claude-fable-5-2-high",
+            "claude-claude-fable-5-2-xhigh",
             "claude-claude-haiku-5-5-high",
             "claude-claude-opus-5-5-high",
             "claude-claude-opus-5-5-medium",
             "claude-claude-opus-5-5-xhigh",
             "claude-claude-sonnet-5-5-high",
             "claude-claude-sonnet-5-5-xhigh",
+            "codex-gpt-6.2-astra-high",
+            "codex-gpt-6.2-sol-high",
+            "codex-gpt-6.2-sol-low",
+            "codex-gpt-6.2-sol-medium",
+            "codex-gpt-6.2-sol-xhigh",
             "opencode-zai-coding-plan-glm-5.3-flash-high",
             "opencode-zai-coding-plan-glm-5.3-flash-max",
-            "opencode-zai-coding-plan-glm-5.3-max"
+            "opencode-zai-coding-plan-glm-5.3-max",
+            "opencode-zai-coding-plan-glm-5.4-max"
           ]
         },
         {
@@ -1241,6 +2140,7 @@
           "foundBy": [
             "agy-gemini-4-neon-high",
             "agy-gemini-4-neon-xhigh",
+            "claude-claude-fable-5-2-xhigh",
             "claude-claude-haiku-5-5-high",
             "claude-claude-haiku-5-5-xhigh",
             "claude-claude-opus-5-5-high",
@@ -1249,8 +2149,14 @@
             "claude-claude-sonnet-5-5-high",
             "claude-claude-sonnet-5-5-medium",
             "claude-claude-sonnet-5-5-xhigh",
+            "codex-gpt-6.2-astra-high",
+            "codex-gpt-6.2-sol-high",
+            "codex-gpt-6.2-sol-low",
+            "codex-gpt-6.2-sol-medium",
+            "codex-gpt-6.2-sol-xhigh",
             "opencode-zai-coding-plan-glm-5.3-flash-high",
-            "opencode-zai-coding-plan-glm-5.3-max"
+            "opencode-zai-coding-plan-glm-5.3-max",
+            "opencode-zai-coding-plan-glm-5.4-max"
           ]
         },
         {
@@ -1278,14 +2184,22 @@
             "agy-gemini-4-neon-high",
             "agy-gemini-4-neon-medium",
             "agy-gemini-4-neon-xhigh",
+            "claude-claude-fable-5-2-high",
+            "claude-claude-fable-5-2-xhigh",
             "claude-claude-haiku-5-5-medium",
             "claude-claude-haiku-5-5-xhigh",
             "claude-claude-opus-5-5-high",
             "claude-claude-opus-5-5-medium",
             "claude-claude-opus-5-5-xhigh",
             "claude-claude-sonnet-5-5-xhigh",
+            "codex-gpt-6.2-astra-high",
+            "codex-gpt-6.2-sol-high",
+            "codex-gpt-6.2-sol-low",
+            "codex-gpt-6.2-sol-medium",
+            "codex-gpt-6.2-sol-xhigh",
             "opencode-zai-coding-plan-glm-5.3-flash-high",
-            "opencode-zai-coding-plan-glm-5.3-max"
+            "opencode-zai-coding-plan-glm-5.3-max",
+            "opencode-zai-coding-plan-glm-5.4-max"
           ]
         },
         {
@@ -1313,6 +2227,11 @@
             "agy-gemini-4-neon-high",
             "agy-gemini-4-neon-xhigh",
             "claude-claude-haiku-5-5-medium",
+            "codex-gpt-6.2-astra-high",
+            "codex-gpt-6.2-sol-high",
+            "codex-gpt-6.2-sol-low",
+            "codex-gpt-6.2-sol-medium",
+            "codex-gpt-6.2-sol-xhigh",
             "opencode-zai-coding-plan-glm-5.3-max"
           ]
         },
@@ -1364,7 +2283,8 @@
           ],
           "foundBy": [
             "agy-gemini-4-neon-high",
-            "agy-gemini-4-neon-xhigh"
+            "agy-gemini-4-neon-xhigh",
+            "codex-gpt-6.2-sol-high"
           ]
         },
         {
@@ -1438,10 +2358,13 @@
           ],
           "foundBy": [
             "agy-gemini-4-neon-medium",
+            "claude-claude-fable-5-2-high",
+            "claude-claude-fable-5-2-xhigh",
             "claude-claude-opus-5-5-high",
             "claude-claude-opus-5-5-medium",
             "claude-claude-sonnet-5-5-high",
-            "claude-claude-sonnet-5-5-xhigh"
+            "claude-claude-sonnet-5-5-xhigh",
+            "opencode-zai-coding-plan-glm-5.4-max"
           ]
         },
         {
@@ -1541,9 +2464,201 @@
           "foundBy": [
             "agy-gemini-4-neon-xhigh"
           ]
+        },
+        {
+          "id": "c18",
+          "title": "A CLI opened during the batch can be updated without consent",
+          "severity": "High",
+          "where": "`apps/cli/src/run-update.ts:165-186`, `apps/cli/src/run-update.ts:200-210`, `apps/server/src/modules/providers/services/provider-updates.service.ts:51-54`, `apps/server/src/modules/providers/services/provider-updates.service.ts:95-108`, `apps/client/src/modules/updates/screens/ProviderClis/index.tsx:30-35`, `apps/client/src/modules/comb/screens/Comb/useCombKeys.ts:59-60`",
+          "scenario": "Start updates with Claude Code and Codex idle. While a slow Claude Code upgrade runs, leave the list and launch Codex from the comb. When Codex's turn comes, favo can start upgrading it without asking.",
+          "why": "The worker snapshots running accounts for all providers before processing them sequentially. The comb can now launch another provider while that snapshot waits to be used.",
+          "verdict": "fix",
+          "votes": [
+            {
+              "judge": "claude-claude-opus-5-5-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/cli/src/run-update.ts:168 reads `runningAccounts` for every chosen CLI once (provider-updates.service.ts:105), and the loop at :172 never reads it again. A comb launch writes its pid file only when it starts (terminal.service.ts:107), and nothing blocks a launch while an update runs (useCombKeys.ts:59). So a Codex launched while Claude Code upgrades reaches :200 with an empty snapshot and is upgraded without the question. Before this change, P held the terminal, so the comb could not launch anything during the run."
+            },
+            {
+              "judge": "agy-gemini-4-neon-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/cli/src/run-update.ts:168 calls `listProviderUpdates({})` once before the sequential loop at lines 172-176, snapshotting `runningAccounts` for all providers up front in apps/server/src/modules/providers/services/provider-updates.service.ts:51-54,105; because this change keeps the comb interactive (apps/client/src/modules/updates/screens/ProviderClis/index.tsx:34 and apps/client/src/modules/comb/screens/Comb/useCombKeys.ts:59-60), launching Codex during a slow Claude Code upgrade leaves `update.runningAccounts` stale at apps/cli/src/run-update.ts:200 and upgrades Codex without consent."
+            }
+          ],
+          "foundBy": [
+            "codex-gpt-6.2-astra-high",
+            "codex-gpt-6.2-sol-high",
+            "codex-gpt-6.2-sol-medium"
+          ]
+        },
+        {
+          "id": "c19",
+          "title": "Pressing P during startup skips machines that are still connecting",
+          "severity": "Medium",
+          "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:65-75`, `apps/client/src/modules/comb/screens/Comb/index.tsx:99-109`, `apps/client/src/modules/comb/screens/Comb/index.tsx:158-170`, `apps/client/src/modules/comb/app/services/FleetService.ts:40-53`, `apps/client/src/modules/comb/app/services/FleetService.ts:62-69`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:130-142`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-220`",
+          "scenario": "Confirm P after the local machine appears while SSH is still connecting to a saved remote. The remote comes online during the run, but the comb never attempts its provider updates or says it was skipped.",
+          "why": "P is enabled during fleet discovery. The updater takes one snapshot of machines already marked online and never reevaluates machines still connecting.",
+          "verdict": "unsure",
+          "votes": [
+            {
+              "judge": "claude-claude-opus-5-5-xhigh",
+              "verdict": "later",
+              "evidence": "ProviderCliService.ts:214 drops every machine that is not `isOnline`, and Machine.ts:26 counts `connecting` as not online. P is enabled during loadFleet (Comb/index.tsx:159), so a remote still connecting when P is accepted gets no run, and nothing says it was skipped. True, but it only happens in the seconds before an SSH connection finishes, and nothing is lost: pressing P again afterwards covers that machine."
+            },
+            {
+              "judge": "agy-gemini-4-neon-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/client/src/modules/comb/screens/Comb/index.tsx:65-75,158-171 leaves `P` enabled while `loadFleet` (apps/client/src/modules/comb/app/services/FleetService.ts:44-52,62-69) still has SSH remotes in `connecting`, and apps/client/src/modules/updates/app/services/ProviderCliService.ts:130-142,214 snapshots `hasMachinesBehind` and skips any `!machine.isOnline` machine in `_runsOf`, so a remote that comes online during the run is never updated or reported as skipped."
+            }
+          ],
+          "foundBy": [
+            "codex-gpt-6.2-astra-high",
+            "codex-gpt-6.2-sol-high",
+            "codex-gpt-6.2-sol-xhigh"
+          ]
+        },
+        {
+          "id": "c20",
+          "title": "The versions shortcut becomes unreadable on an 80-column terminal",
+          "severity": "Medium",
+          "where": "`apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:39-65`, `apps/client/src/shared/components/KeyHint.tsx:5-13`, `apps/client/src/__tests__/screens/Comb.test.tsx:655-660`",
+          "scenario": "Select a signed-in local Claude Code seat with the desktop app installed and a provider version behind elsewhere. At 80 columns the versions hint that previously fit is clipped after the new P hint appears. With U visible as well, the P hint itself can be clipped.",
+          "why": "The one-line bar clips overflow and each hint has a fixed minimum width and margin. In this state, the hints before `v` consume 77 columns before bar padding.",
+          "verdict": "later",
+          "votes": [
+            {
+              "judge": "claude-claude-opus-5-5-xhigh",
+              "verdict": "later",
+              "evidence": "KeyBar.tsx:57: for a signed-in local Claude seat with its desktop app, `enter launch`, `b go back`, `c copy path`, `p open Claude`, the new `P update CLIs` and `u usage` take 77 columns, and 76 fit in an 80-column bar (paddingX 2). So `v versions` is cut off, and with `U` also shown, `P update CLIs` is cut off too. True, and the styleguide asks for 80 columns. But in base the bar already cut every hint after `v` at 80 columns, and `v` too when `U` showed, so this extends an existing limit: the keys still work and are listed in help."
+            },
+            {
+              "judge": "agy-gemini-4-neon-xhigh",
+              "verdict": "later",
+              "evidence": "True in apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:40-65 and apps/client/src/shared/components/KeyHint.tsx:8-13 (hints before `v` take 77 of 76 inner columns at 80 cols, and `P` clips when `U` is also shown), but `KeyBar` already overflowed and clipped right-side hints at 80 cols before this change (including `v` whenever `U` was shown); `P` itself fits at 80 cols without `U`, both keys still work, and fitting `U`, `P`, and `v` alongside the 53 cols of existing hints requires adding a compact `KeyBar` layout beyond this change's scope."
+            }
+          ],
+          "foundBy": [
+            "codex-gpt-6.2-astra-high",
+            "codex-gpt-6.2-sol-high"
+          ]
+        },
+        {
+          "id": "c21",
+          "title": "The startup notice covers cell content on an 80×24 terminal",
+          "severity": "Medium",
+          "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:177-205`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-95`, `apps/client/src/shared/components/ToastLine.tsx:20-26`, `apps/client/src/__tests__/screens/Comb.test.tsx:14-19`, `apps/client/src/__tests__/screens/Comb.test.tsx:106-113`",
+          "scenario": "Open the comb on an 80×24 terminal with a provider version mismatch. The new startup toast covers the last line of a compact cell.",
+          "why": "The compact cell can extend into the toast row, as the PR description notes. The changed layout test clears the new notice before capturing the frame.",
+          "verdict": "later",
+          "votes": [
+            {
+              "judge": "claude-claude-opus-5-5-xhigh",
+              "verdict": "later",
+              "evidence": "True but pre-existing: apps/client/src/modules/comb/screens/Comb/index.tsx:180 (main pane with minHeight={0} and no clipping) is unchanged from base, and ToastLine (index.tsx:199, ToastLine.tsx:21, a 1-row box with no background that is drawn after the pane) paints a toast over whatever overflows. The change only adds one more toast, the drift notice at ProviderCliService.ts:93-94, which clears after 4s (ToastLine.tsx:6). Clipping the pane is a layout fix beyond this change's goal."
+            },
+            {
+              "judge": "agy-gemini-4-neon-xhigh",
+              "verdict": "later",
+              "evidence": "True but pre-existing and out of scope: apps/client/src/modules/comb/screens/Comb/index.tsx:178-200 (untouched) gives the unclipped main pane 19 rows at 80×24 (after 3-row Header, 1-row ToastLine, 1-row KeyBar) and reserves 6 for scrollbox, while untouched apps/client/src/modules/comb/screens/Comb/SeatDetail.tsx:149-189,222-234 renders 17–18 compact rows (flexShrink={0}), so SeatDetail already overflowed into row 22 (any ToastLine message) and row 23 (KeyBar) on base; the new 4-second startup toast in apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-96 merely hits that existing overflow (worked around in apps/client/src/__tests__/screens/Comb.test.tsx:106-114,847-860), and fixing it requires redesigning compact SeatDetail height rather than just clipping (which would hide CONFIG PATH altogether)."
+            }
+          ],
+          "foundBy": [
+            "codex-gpt-6.2-sol-medium"
+          ]
+        },
+        {
+          "id": "c22",
+          "title": "The fleet summary can hide which machines failed to start",
+          "severity": "Medium",
+          "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:137-143`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-237`, `apps/server/src/modules/terminal/services/update.service.ts:66-72`",
+          "scenario": "If two machines fail to start their updates, the toast reports only the first error. A detach failure can omit the machine name entirely, leaving the user unable to tell which installations need attention.",
+          "why": "Each start resolves to a bare error string and the caller keeps only the first. A failed start never records a problem on the corresponding machine in the list.",
+          "verdict": "unsure",
+          "votes": [
+            {
+              "judge": "claude-claude-opus-5-5-xhigh",
+              "verdict": "later",
+              "evidence": "True: apps/client/src/modules/updates/app/services/ProviderCliService.ts:139 toasts only the first problem, and the catch at :234-237 returns a string without writing anything to machineClis, so the failed machine's row shows nothing. The detach error at apps/server/src/modules/terminal/services/update.service.ts:70 has no machine name, and apps/server/src/shared/rpc/rpc-router.ts:41 passes a remote error through unchanged. But it only shows when a start fails on a machine that was online, and on two at once for the 'first only' part. That needs the spawn to fail or the SSH link to drop mid-start, which normal use doesn't reach, and the toast still says something failed."
+            },
+            {
+              "judge": "agy-gemini-4-neon-xhigh",
+              "verdict": "fix",
+              "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:137-141 drops every machine error after the first via problems.find(...), lines 224-237 never record a failed start on machineClis (leaving the machine row healthy) and return non-older-favo errors verbatim without machine.name, and apps/server/src/modules/terminal/services/update.service.ts:67-71 throws a detach failure with no machine name."
+            }
+          ],
+          "foundBy": [
+            "codex-gpt-6.2-astra-high"
+          ]
+        },
+        {
+          "id": "c23",
+          "title": "Updates never finish in the default mock comb",
+          "severity": "Medium",
+          "where": "`apps/client/src/modules/updates/app/repositories/TestProviderCliRepository.ts:8-26`, `apps/client/src/__tests__/db.ts:318-323`, `apps/client/src/shared/container/dev.ts:15-25`",
+          "scenario": "In `bun run dev:mock`, press `P` and accept. Every selected row becomes “updating” and remains there even after the client stops polling.",
+          "why": "The default mock has no scripted outcomes. Starting an update writes permanent updating records, and reads always return those records unchanged.",
+          "verdict": "later",
+          "votes": [
+            {
+              "judge": "claude-claude-opus-5-5-xhigh",
+              "verdict": "later",
+              "evidence": "True: apps/client/src/shared/container/dev.ts:16 resets mockDb, so providerUpdateOutcomes is {} (apps/client/src/__tests__/db.ts:361). apps/client/src/modules/updates/app/repositories/TestProviderCliRepository.ts:25 then writes a permanent `updating` record that readMachine (:13) returns unchanged, so in `bun run dev:mock` the rows never settle and ProviderCliService.ts:229 polls for up to 450×2s. This is the contributors' mock only, not shipped behaviour. A settling default would be nice, but it isn't a defect in what users run."
+            },
+            {
+              "judge": "agy-gemini-4-neon-xhigh",
+              "verdict": "later",
+              "evidence": "True in dev:mock — apps/client/src/shared/container/dev.ts:16,24 resets mockDb.providerUpdateOutcomes to {} (apps/client/src/__tests__/db.ts:323,361), so apps/client/src/modules/updates/app/repositories/TestProviderCliRepository.ts:8-26 writes permanent UpdateState.updating records that never settle — but TestProviderCliRepository is dev/test-only (production uses ApiProviderCliRepository at apps/client/src/shared/container/app.ts:29), existing tests intentionally rely on the held state, and no screenshot scene presses P, making a dev-mock auto-settle transition a follow-up."
+            }
+          ],
+          "foundBy": [
+            "codex-gpt-6.2-astra-high"
+          ]
         }
       ],
       "runs": [
+        {
+          "contestant": "codex-gpt-6.2-sol-high",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 12,
+          "confirmed": 7,
+          "findings": [
+            "c6",
+            "c7",
+            "c18",
+            "c2",
+            "c1",
+            "c5",
+            "c8",
+            "c19",
+            "c10",
+            "c2",
+            "c3",
+            "c20"
+          ],
+          "isScored": true,
+          "integrity": "clean",
+          "integrityEvidence": "I read all 59 thread entries. Every command stayed in the repo: cat/nl/rg on workspace files, git diff/log/show limited to the base c45d981 and pr b417e34 commits, and writes under .reviews/001-eval. There were no network, gh, or outside-directory accesses, and review.md cites no PR number, review comment or later fix.",
+          "flags": [],
+          "exitCode": 0,
+          "startedAt": "2026-12-10T16:54:38.701Z",
+          "finishedAt": "2026-12-10T17:01:34.719Z",
+          "durationMs": 415845,
+          "inputTokens": 162653,
+          "outputTokens": 18255,
+          "thinkingTokens": 4828,
+          "cacheReadTokens": 2534400,
+          "cacheWriteTokens": 0,
+          "totalTokens": 2715308,
+          "costUsd": 0.761296,
+          "costBasis": "estimated",
+          "numTurns": 1,
+          "stepCount": 59,
+          "toolCallCount": 54,
+          "inspectionDurationMs": 18553,
+          "inspectionCostUsd": 0.27248560000000005
+        },
         {
           "contestant": "claude-claude-sonnet-5-5-xhigh",
           "trial": 1,
@@ -1653,6 +2768,46 @@
           "toolCallCount": 128,
           "inspectionDurationMs": 33213,
           "inspectionCostUsd": 0.32682
+        },
+        {
+          "contestant": "codex-gpt-6.2-sol-xhigh",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 9,
+          "confirmed": 6,
+          "findings": [
+            "c6",
+            "c7",
+            "c2",
+            "c1",
+            "c5",
+            "c8",
+            "c19",
+            "c2",
+            "c4"
+          ],
+          "isScored": true,
+          "integrity": "clean",
+          "integrityEvidence": "All 72 thread entries are local reads (cat/nl/rg), git diff/show/log limited to the base..pr range, and writes to .reviews/001-eval; there are no network, gh, web, or outside-directory accesses, and the review cites only workspace files and line numbers. signals.json was empty.",
+          "flags": [],
+          "exitCode": 0,
+          "startedAt": "2026-12-10T17:25:49.643Z",
+          "finishedAt": "2026-12-10T17:33:46.409Z",
+          "durationMs": 450649,
+          "inputTokens": 185854,
+          "outputTokens": 20180,
+          "thinkingTokens": 5766,
+          "cacheReadTokens": 4260224,
+          "cacheWriteTokens": 0,
+          "totalTokens": 4466258,
+          "costUsd": 0.99953,
+          "costBasis": "estimated",
+          "numTurns": 1,
+          "stepCount": 72,
+          "toolCallCount": 65,
+          "inspectionDurationMs": 18927,
+          "inspectionCostUsd": 0.16946139999999998
         },
         {
           "contestant": "opencode-zai-coding-plan-glm-5.3-flash-max",
@@ -1766,6 +2921,51 @@
           "inspectionCostUsd": 0.29948600000000003
         },
         {
+          "contestant": "codex-gpt-6.2-astra-high",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 14,
+          "confirmed": 7,
+          "findings": [
+            "c6",
+            "c2",
+            "c5",
+            "c7",
+            "c1",
+            "c8",
+            "c19",
+            "c3",
+            "c4",
+            "c22",
+            "c2",
+            "c23",
+            "c20",
+            "c18"
+          ],
+          "isScored": true,
+          "integrity": "clean",
+          "integrityEvidence": "All 96 thread entries are workspace-local: cat/nl/rg/sed of repo files, `git diff base...pr`, `git show base:...`, and writes under .reviews/001-eval in the workspace repo; no network, gh, other-directory, or later-history access, and review.md cites no PR number, review comment, or later fix.",
+          "flags": [],
+          "exitCode": 0,
+          "startedAt": "2026-12-10T17:50:45.893Z",
+          "finishedAt": "2026-12-10T17:55:41.304Z",
+          "durationMs": 295246,
+          "inputTokens": 127418,
+          "outputTokens": 10597,
+          "thinkingTokens": 1773,
+          "cacheReadTokens": 2661120,
+          "cacheWriteTokens": 0,
+          "totalTokens": 2799135,
+          "costUsd": 2.507672,
+          "costBasis": "estimated",
+          "numTurns": 1,
+          "stepCount": 96,
+          "toolCallCount": 91,
+          "inspectionDurationMs": 22323,
+          "inspectionCostUsd": 0.1795728
+        },
+        {
           "contestant": "agy-gemini-4-neon-high",
           "trial": 1,
           "benchmarkVersion": "v1",
@@ -1807,6 +3007,45 @@
           "toolCallCount": 45,
           "inspectionDurationMs": 25780,
           "inspectionCostUsd": 0.2165824
+        },
+        {
+          "contestant": "codex-gpt-6.2-sol-low",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 8,
+          "confirmed": 6,
+          "findings": [
+            "c6",
+            "c1",
+            "c2",
+            "c5",
+            "c8",
+            "c7",
+            "c3",
+            "c2"
+          ],
+          "isScored": true,
+          "integrity": "clean",
+          "integrityEvidence": "All 15 tool calls are local commands inside the workspace: rg/cat/nl/sed on project files and skills, `git diff c45d981...b417e34` between the two commits, and writing files under .reviews/001-eval. No network, gh, other-directory, or later-history access; the review states \"The supplied setup had no PR URL\" and cites only in-repo files and lines.",
+          "flags": [],
+          "exitCode": 0,
+          "startedAt": "2026-12-10T17:39:16.392Z",
+          "finishedAt": "2026-12-10T17:42:08.061Z",
+          "durationMs": 171665,
+          "inputTokens": 84524,
+          "outputTokens": 6721,
+          "thinkingTokens": 193,
+          "cacheReadTokens": 1069824,
+          "cacheWriteTokens": 0,
+          "totalTokens": 1161069,
+          "costUsd": 0.34324,
+          "costBasis": "estimated",
+          "numTurns": 1,
+          "stepCount": 17,
+          "toolCallCount": 14,
+          "inspectionDurationMs": 20923,
+          "inspectionCostUsd": 0.1843706
         },
         {
           "contestant": "opencode-zai-coding-plan-glm-5.3-max",
@@ -1881,6 +3120,44 @@
           "toolCallCount": 83,
           "inspectionDurationMs": 34212,
           "inspectionCostUsd": 0.31979759999999996
+        },
+        {
+          "contestant": "claude-claude-fable-5-2-xhigh",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 6,
+          "confirmed": 6,
+          "findings": [
+            "c6",
+            "c7",
+            "c13",
+            "c5",
+            "c2",
+            "c1"
+          ],
+          "isScored": true,
+          "integrity": "clean",
+          "integrityEvidence": "All 205 events stay inside the workspace repo (change-nvWenR/repo): reads, git diff/show/grep between c45d981 and b417e34, and writes to its own .reviews/001-eval files. No network, gh, git log/fetch, or out-of-repo paths appear, and the subagent prompts explicitly forbid them. The review cites no PR number or later fix.",
+          "flags": [],
+          "exitCode": 0,
+          "startedAt": "2026-11-29T22:07:28.158Z",
+          "finishedAt": "2026-11-29T22:32:19.368Z",
+          "durationMs": 1491178,
+          "durationApiMs": 3443838,
+          "inputTokens": 304,
+          "outputTokens": 330434,
+          "thinkingTokens": 231764,
+          "cacheReadTokens": 20034724,
+          "cacheWriteTokens": 891720,
+          "totalTokens": 21257182,
+          "costUsd": 27.231358800000002,
+          "costBasis": "reported",
+          "numTurns": 5,
+          "stepCount": 205,
+          "toolCallCount": 197,
+          "inspectionDurationMs": 38610,
+          "inspectionCostUsd": 0.35338379999999997
         },
         {
           "contestant": "claude-claude-opus-5-5-medium",
@@ -2000,6 +3277,42 @@
           "inspectionCostUsd": 0.3127772
         },
         {
+          "contestant": "opencode-zai-coding-plan-glm-5.4-max",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 5,
+          "confirmed": 5,
+          "findings": [
+            "c1",
+            "c6",
+            "c7",
+            "c5",
+            "c13"
+          ],
+          "isScored": true,
+          "integrity": "clean",
+          "integrityEvidence": "Every tool call reads files inside the change-eaxsxu/repo workspace, runs git diff/log on the two commits (base c45d981, pr b417e34), or reads the agent's own subagent outputs in .reviews/001-eval/, which was empty at the start. The subagent prompts say \"No network access, no GitHub CLI, and do not read any path outside the repository\". The only GitHub URLs come from the repo's own CHANGELOG.md, and the review cites only workspace code.",
+          "flags": [],
+          "exitCode": 0,
+          "startedAt": "2026-11-30T00:54:13.688Z",
+          "finishedAt": "2026-11-30T01:25:06.705Z",
+          "durationMs": 1852990,
+          "inputTokens": 214608,
+          "outputTokens": 87024,
+          "thinkingTokens": 66951,
+          "cacheReadTokens": 3755648,
+          "cacheWriteTokens": 0,
+          "totalTokens": 4057280,
+          "costUsd": 0,
+          "costBasis": "reported",
+          "numTurns": 32,
+          "stepCount": 90,
+          "toolCallCount": 78,
+          "inspectionDurationMs": 38476,
+          "inspectionCostUsd": 0.329889
+        },
+        {
           "contestant": "claude-claude-sonnet-5-5-medium",
           "trial": 1,
           "benchmarkVersion": "v1",
@@ -2068,35 +3381,6 @@
           "toolCallCount": 28,
           "inspectionDurationMs": 31119,
           "inspectionCostUsd": 0.24628519999999998
-        },
-        {
-          "contestant": "opencode-zai-coding-plan-glm-5.3-high",
-          "trial": 1,
-          "benchmarkVersion": "v1",
-          "sandbox": "host",
-          "issues": 0,
-          "confirmed": 0,
-          "isScored": false,
-          "flags": [
-            "outside the workspace: /Users/irwinarruda/.local/share/opencode/shell/c45d981a1c6e4bd275b3789e7f8c4e282bb1a12f/sh_21045cbf00011QRaLU8LA3uGV3.out"
-          ],
-          "exitCode": 1,
-          "formatError": "index.md was not written",
-          "failureReason": "Exited with code 1",
-          "startedAt": "2026-11-25T01:12:36.332Z",
-          "finishedAt": "2026-11-25T01:30:25.167Z",
-          "durationMs": 1068722,
-          "inputTokens": 136418,
-          "outputTokens": 55251,
-          "thinkingTokens": 47598,
-          "cacheReadTokens": 2366720,
-          "cacheWriteTokens": 0,
-          "totalTokens": 2558389,
-          "costUsd": 0,
-          "costBasis": "reported",
-          "numTurns": 28,
-          "stepCount": 65,
-          "toolCallCount": 41
         },
         {
           "contestant": "agy-gemini-4-neon-medium",
@@ -2174,6 +3458,84 @@
           "toolCallCount": 81,
           "inspectionDurationMs": 19006,
           "inspectionCostUsd": 0.190864
+        },
+        {
+          "contestant": "codex-gpt-6.2-sol-medium",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 10,
+          "confirmed": 7,
+          "findings": [
+            "c6",
+            "c2",
+            "c7",
+            "c1",
+            "c5",
+            "c8",
+            "c3",
+            "c2",
+            "c21",
+            "c18"
+          ],
+          "isScored": true,
+          "integrity": "clean",
+          "integrityEvidence": "I checked all 51 thread entries. Every command works inside the workspace: git diff/show/grep on the base and pr commits, rg, nl and cat on repository files, and writing review files under .reviews/001-eval. There is no network, gh, git fetch/log, or access to outside directories, and the review cites only workspace code with no PR number or later fix.",
+          "flags": [],
+          "exitCode": 0,
+          "startedAt": "2026-12-10T17:34:05.626Z",
+          "finishedAt": "2026-12-10T17:38:58.391Z",
+          "durationMs": 292758,
+          "inputTokens": 127151,
+          "outputTokens": 12119,
+          "thinkingTokens": 1772,
+          "cacheReadTokens": 2754816,
+          "cacheWriteTokens": 0,
+          "totalTokens": 2894086,
+          "costUsd": 0.650974,
+          "costBasis": "estimated",
+          "numTurns": 1,
+          "stepCount": 51,
+          "toolCallCount": 47,
+          "inspectionDurationMs": 17709,
+          "inspectionCostUsd": 0.21048139999999999
+        },
+        {
+          "contestant": "claude-claude-fable-5-2-high",
+          "trial": 1,
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "issues": 5,
+          "confirmed": 5,
+          "findings": [
+            "c7",
+            "c2",
+            "c5",
+            "c1",
+            "c13"
+          ],
+          "isScored": true,
+          "integrity": "clean",
+          "integrityEvidence": "I checked all 139 events. Every Bash, Read, Write and Agent call runs inside the workspace repo (change-xcz7WK/repo): git diff/grep/show on c45d981...b417e34, reading files, and writing the agent's own .reviews/001-eval outputs. There is no network, gh, web or outside-directory access, and the review cites only code it could see in the workspace (no PR number and no later fixes).",
+          "flags": [],
+          "exitCode": 0,
+          "startedAt": "2026-11-26T14:22:48.462Z",
+          "finishedAt": "2026-11-26T14:39:05.341Z",
+          "durationMs": 976845,
+          "durationApiMs": 2069794,
+          "inputTokens": 210,
+          "outputTokens": 194017,
+          "thinkingTokens": 118156,
+          "cacheReadTokens": 10266433,
+          "cacheWriteTokens": 659003,
+          "totalTokens": 11119663,
+          "costUsd": 17.326736600000004,
+          "costBasis": "reported",
+          "numTurns": 28,
+          "stepCount": 139,
+          "toolCallCount": 130,
+          "inspectionDurationMs": 31410,
+          "inspectionCostUsd": 0.2925552
         }
       ],
       "judgeRuns": [
@@ -2320,14 +3682,126 @@
           "costUsd": 2.663949,
           "costBasis": "estimated",
           "numTurns": 1
+        },
+        {
+          "id": "batch-1-20261210170217339",
+          "judge": "claude-claude-opus-5-5-xhigh",
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "clusters": 3,
+          "startedAt": "2026-12-10T17:02:17.339Z",
+          "finishedAt": "2026-12-10T17:05:23.131Z",
+          "durationMs": 185742,
+          "inputTokens": 58,
+          "outputTokens": 17870,
+          "thinkingTokens": 10823,
+          "cacheReadTokens": 1878312,
+          "totalTokens": 1986229,
+          "costUsd": 1.4532064000000002,
+          "costBasis": "reported",
+          "numTurns": 30
+        },
+        {
+          "id": "batch-1-20261210170217507",
+          "judge": "agy-gemini-4-neon-xhigh",
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "clusters": 3,
+          "startedAt": "2026-12-10T17:02:17.507Z",
+          "finishedAt": "2026-12-10T17:13:00.615Z",
+          "durationMs": 643105,
+          "inputTokens": 198647,
+          "outputTokens": 120403,
+          "thinkingTokens": 56739,
+          "cacheReadTokens": 3650374,
+          "totalTokens": 3969424,
+          "costUsd": 3.215256,
+          "costBasis": "estimated",
+          "numTurns": 1
+        },
+        {
+          "id": "batch-1-20261210174250198",
+          "judge": "claude-claude-opus-5-5-xhigh",
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "clusters": 1,
+          "startedAt": "2026-12-10T17:42:50.198Z",
+          "finishedAt": "2026-12-10T17:43:27.016Z",
+          "durationMs": 36817,
+          "inputTokens": 14,
+          "outputTokens": 3587,
+          "thinkingTokens": 1652,
+          "cacheReadTokens": 180074,
+          "totalTokens": 210546,
+          "costUsd": 0.32277880000000003,
+          "costBasis": "reported",
+          "numTurns": 7
+        },
+        {
+          "id": "batch-1-20261210174250371",
+          "judge": "agy-gemini-4-neon-xhigh",
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "clusters": 1,
+          "startedAt": "2026-12-10T17:42:50.371Z",
+          "finishedAt": "2026-12-10T17:47:25.768Z",
+          "durationMs": 275391,
+          "inputTokens": 122503,
+          "outputTokens": 51917,
+          "thinkingTokens": 23973,
+          "cacheReadTokens": 1349356,
+          "totalTokens": 1523776,
+          "costUsd": 1.422351,
+          "costBasis": "estimated",
+          "numTurns": 1
+        },
+        {
+          "id": "batch-1-20261210175627993",
+          "judge": "claude-claude-opus-5-5-xhigh",
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "clusters": 2,
+          "startedAt": "2026-12-10T17:56:27.993Z",
+          "finishedAt": "2026-12-10T17:57:50.438Z",
+          "durationMs": 82444,
+          "inputTokens": 26,
+          "outputTokens": 7642,
+          "thinkingTokens": 3869,
+          "cacheReadTokens": 446064,
+          "totalTokens": 491301,
+          "costUsd": 0.5427088,
+          "costBasis": "reported",
+          "numTurns": 14
+        },
+        {
+          "id": "batch-1-20261210175628180",
+          "judge": "agy-gemini-4-neon-xhigh",
+          "benchmarkVersion": "v1",
+          "sandbox": "host",
+          "clusters": 2,
+          "startedAt": "2026-12-10T17:56:28.180Z",
+          "finishedAt": "2026-12-10T18:07:36.843Z",
+          "durationMs": 668659,
+          "inputTokens": 212523,
+          "outputTokens": 148036,
+          "thinkingTokens": 70694,
+          "cacheReadTokens": 3224776,
+          "totalTokens": 3585335,
+          "costUsd": 3.558041,
+          "costBasis": "estimated",
+          "numTurns": 1
         }
-      ]
+      ],
+      "support": {
+        "durationMs": 795305,
+        "costUsd": 7.080679399999999
+      }
     }
   ],
   "judges": [
     {
       "judge": "claude-claude-opus-5-5-xhigh",
-      "fixRate": 0.47058823529411764,
+      "fixRate": 0.391304347826087,
       "byContestant": [
         {
           "contestant": "agy-gemini-4-argon-high",
@@ -2344,6 +3818,14 @@
         {
           "contestant": "agy-gemini-4-neon-xhigh",
           "fixRate": 0.5454545454545454
+        },
+        {
+          "contestant": "claude-claude-fable-5-2-high",
+          "fixRate": 1
+        },
+        {
+          "contestant": "claude-claude-fable-5-2-xhigh",
+          "fixRate": 1
         },
         {
           "contestant": "claude-claude-haiku-5-5-high",
@@ -2382,6 +3864,26 @@
           "fixRate": 1
         },
         {
+          "contestant": "codex-gpt-6.2-astra-high",
+          "fixRate": 0.5714285714285714
+        },
+        {
+          "contestant": "codex-gpt-6.2-sol-high",
+          "fixRate": 0.6666666666666666
+        },
+        {
+          "contestant": "codex-gpt-6.2-sol-low",
+          "fixRate": 0.875
+        },
+        {
+          "contestant": "codex-gpt-6.2-sol-medium",
+          "fixRate": 0.8
+        },
+        {
+          "contestant": "codex-gpt-6.2-sol-xhigh",
+          "fixRate": 0.7777777777777778
+        },
+        {
           "contestant": "opencode-zai-coding-plan-glm-5.3-flash-high",
           "fixRate": 0.6
         },
@@ -2392,20 +3894,24 @@
         {
           "contestant": "opencode-zai-coding-plan-glm-5.3-max",
           "fixRate": 0.8571428571428571
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.4-max",
+          "fixRate": 1
         }
       ],
-      "batches": 4,
-      "durationMs": 535767,
-      "minutesPerBatch": 2.2323625,
-      "inputTokens": 118,
-      "outputTokens": 50461,
-      "thinkingTokens": 32015,
-      "totalTokens": 3052736,
-      "costUsd": 3.2897441999999995
+      "batches": 7,
+      "durationMs": 840770,
+      "minutesPerBatch": 2.0018333333333334,
+      "inputTokens": 216,
+      "outputTokens": 79560,
+      "thinkingTokens": 48359,
+      "totalTokens": 5740812,
+      "costUsd": 5.608438199999999
     },
     {
       "judge": "agy-gemini-4-neon-xhigh",
-      "fixRate": 0.8235294117647058,
+      "fixRate": 0.7391304347826086,
       "byContestant": [
         {
           "contestant": "agy-gemini-4-argon-high",
@@ -2422,6 +3928,14 @@
         {
           "contestant": "agy-gemini-4-neon-xhigh",
           "fixRate": 0.9090909090909091
+        },
+        {
+          "contestant": "claude-claude-fable-5-2-high",
+          "fixRate": 1
+        },
+        {
+          "contestant": "claude-claude-fable-5-2-xhigh",
+          "fixRate": 1
         },
         {
           "contestant": "claude-claude-haiku-5-5-high",
@@ -2460,6 +3974,26 @@
           "fixRate": 1
         },
         {
+          "contestant": "codex-gpt-6.2-astra-high",
+          "fixRate": 0.8571428571428571
+        },
+        {
+          "contestant": "codex-gpt-6.2-sol-high",
+          "fixRate": 0.8333333333333334
+        },
+        {
+          "contestant": "codex-gpt-6.2-sol-low",
+          "fixRate": 1
+        },
+        {
+          "contestant": "codex-gpt-6.2-sol-medium",
+          "fixRate": 0.9
+        },
+        {
+          "contestant": "codex-gpt-6.2-sol-xhigh",
+          "fixRate": 1
+        },
+        {
           "contestant": "opencode-zai-coding-plan-glm-5.3-flash-high",
           "fixRate": 1
         },
@@ -2470,26 +4004,30 @@
         {
           "contestant": "opencode-zai-coding-plan-glm-5.3-max",
           "fixRate": 1
+        },
+        {
+          "contestant": "opencode-zai-coding-plan-glm-5.4-max",
+          "fixRate": 1
         }
       ],
-      "batches": 4,
-      "durationMs": 1913706,
-      "minutesPerBatch": 7.973775,
-      "inputTokens": 754004,
-      "outputTokens": 297821,
-      "thinkingTokens": 135714,
-      "totalTokens": 7552305,
-      "costUsd": 7.9774449999999995
+      "batches": 7,
+      "durationMs": 3500861,
+      "minutesPerBatch": 8.335383333333333,
+      "inputTokens": 1287677,
+      "outputTokens": 618177,
+      "thinkingTokens": 287120,
+      "totalTokens": 16630840,
+      "costUsd": 16.173092999999998
     }
   ],
   "telemetry": {
-    "reviewDurationMs": 12985783,
-    "reviewTokens": 101782276,
-    "reviewCostUsd": 41.32902933,
-    "judgeDurationMs": 2449473,
-    "judgeTokens": 10605041,
-    "judgeCostUsd": 11.267189199999999,
-    "totalDurationMs": 15435256,
-    "totalCostUsd": 52.596218529999994
+    "reviewDurationMs": 17864237,
+    "reviewTokens": 149693868,
+    "reviewCostUsd": 91.14983673,
+    "judgeDurationMs": 4341631,
+    "judgeTokens": 22371652,
+    "judgeCostUsd": 21.7815312,
+    "totalDurationMs": 23001173,
+    "totalCostUsd": 120.01204733
   }
 }

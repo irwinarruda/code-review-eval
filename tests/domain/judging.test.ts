@@ -19,7 +19,7 @@ test('a verdict needs more than half of the council, enforcing unanimity for two
   expect(majority([Verdict.Fix, Verdict.Later])).toBe(Verdict.Unsure);
 });
 
-test('unsure splits on a two-judge council do not penalize precision', () => {
+test('an issue the council splits on is not confirmed, so it lowers precision and stays out of recall', () => {
   const council = ['judge-a', 'judge-b'];
   const clusters: Cluster[] = [
     { id: 'c1', findings: ['a.1.1'], representative: issue('real bug') },
@@ -66,8 +66,9 @@ test('unsure splits on a two-judge council do not penalize precision', () => {
   expect(row?.confirmed).toBe(1);
   expect(row?.rejected).toBe(1);
   expect(row?.unsure).toBe(1);
-  expect(row?.precision).toBe(0.5);
+  expect(row?.precision).toBe(1 / 3);
   expect(row?.recall).toBe(1);
+  expect(row?.findable).toBe(1);
 });
 
 test('new findings join a known problem or open a new one and retain all anonymized variants', () => {

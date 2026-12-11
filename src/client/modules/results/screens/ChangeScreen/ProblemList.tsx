@@ -1,4 +1,5 @@
 import { VerdictBadge } from '~/client/modules/results/components/VerdictBadge';
+import { councilVerdict } from '~/client/modules/results/parsers/Problems';
 import { ContestantLabel } from '~/client/shared/components/ContestantLabel';
 import { Badge } from '~/client/shared/components/ui/badge';
 import type { ContestantIndex } from '~/client/shared/utils/Contestant';
@@ -10,7 +11,7 @@ export function ProblemList({ index, problems }: { index: ContestantIndex; probl
       {problems.map((problem) => (
         <li key={problem.id} className="min-w-0 px-4 py-4">
           <div className="flex flex-wrap items-center gap-2">
-            <VerdictBadge verdict={problem.verdict} />
+            <VerdictBadge verdict={councilVerdict(problem)} />
             <Badge variant="outline" className="text-muted-foreground">
               {problem.severity}
             </Badge>

@@ -89,6 +89,7 @@ function score(
     later,
     rejected,
     unsure,
+    findable: Math.round(confirmed / recall),
     precision,
     recall,
     f1: (2 * precision * recall) / (precision + recall),

@@ -85,7 +85,7 @@ export function groupSeriesByModel(series: HistorySeries[], index: ContestantInd
 }
 
 export function historyPoints(history: HistoryEntryDTO[], metric: ScoreMetric): HistoryPoint[] {
-  const sorted = sortHistory(history);
+  const sorted = sortHistory(history).filter((entry) => entry.scores.some((score) => score[metric] !== undefined));
   const days = sorted.map((entry) => formatDay(entry.at));
   return sorted.map((entry, index) => ({
     at: entry.at,

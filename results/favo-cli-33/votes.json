@@ -168,5 +168,65 @@
       "verdict": "fix",
       "evidence": "apps/server/test/support/test-server.ts:19,86 sets the server PID to `UpdaterPid = 7000` while apps/server/src/modules/system/gateways/scripted.process-runner.ts:21,68-71 starts `nextPid` at `7_000`, so in apps/server/test/terminal/update.test.ts:187,214-220 adding `FirstPid` (`7_000`) to `server.processes.gone` kills both PIDs and still passes even if apps/server/src/modules/terminal/services/update.service.ts:74 omits `, pid` and falls back to `this.pid` in apps/server/src/modules/providers/services/provider-updates.service.ts:61."
     }
+  },
+  "c18": {
+    "claude-claude-opus-5-5-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/cli/src/run-update.ts:168 reads `runningAccounts` for every chosen CLI once (provider-updates.service.ts:105), and the loop at :172 never reads it again. A comb launch writes its pid file only when it starts (terminal.service.ts:107), and nothing blocks a launch while an update runs (useCombKeys.ts:59). So a Codex launched while Claude Code upgrades reaches :200 with an empty snapshot and is upgraded without the question. Before this change, P held the terminal, so the comb could not launch anything during the run."
+    },
+    "agy-gemini-4-neon-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/cli/src/run-update.ts:168 calls `listProviderUpdates({})` once before the sequential loop at lines 172-176, snapshotting `runningAccounts` for all providers up front in apps/server/src/modules/providers/services/provider-updates.service.ts:51-54,105; because this change keeps the comb interactive (apps/client/src/modules/updates/screens/ProviderClis/index.tsx:34 and apps/client/src/modules/comb/screens/Comb/useCombKeys.ts:59-60), launching Codex during a slow Claude Code upgrade leaves `update.runningAccounts` stale at apps/cli/src/run-update.ts:200 and upgrades Codex without consent."
+    }
+  },
+  "c19": {
+    "claude-claude-opus-5-5-xhigh": {
+      "verdict": "later",
+      "evidence": "ProviderCliService.ts:214 drops every machine that is not `isOnline`, and Machine.ts:26 counts `connecting` as not online. P is enabled during loadFleet (Comb/index.tsx:159), so a remote still connecting when P is accepted gets no run, and nothing says it was skipped. True, but it only happens in the seconds before an SSH connection finishes, and nothing is lost: pressing P again afterwards covers that machine."
+    },
+    "agy-gemini-4-neon-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/client/src/modules/comb/screens/Comb/index.tsx:65-75,158-171 leaves `P` enabled while `loadFleet` (apps/client/src/modules/comb/app/services/FleetService.ts:44-52,62-69) still has SSH remotes in `connecting`, and apps/client/src/modules/updates/app/services/ProviderCliService.ts:130-142,214 snapshots `hasMachinesBehind` and skips any `!machine.isOnline` machine in `_runsOf`, so a remote that comes online during the run is never updated or reported as skipped."
+    }
+  },
+  "c20": {
+    "claude-claude-opus-5-5-xhigh": {
+      "verdict": "later",
+      "evidence": "KeyBar.tsx:57: for a signed-in local Claude seat with its desktop app, `enter launch`, `b go back`, `c copy path`, `p open Claude`, the new `P update CLIs` and `u usage` take 77 columns, and 76 fit in an 80-column bar (paddingX 2). So `v versions` is cut off, and with `U` also shown, `P update CLIs` is cut off too. True, and the styleguide asks for 80 columns. But in base the bar already cut every hint after `v` at 80 columns, and `v` too when `U` showed, so this extends an existing limit: the keys still work and are listed in help."
+    },
+    "agy-gemini-4-neon-xhigh": {
+      "verdict": "later",
+      "evidence": "True in apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:40-65 and apps/client/src/shared/components/KeyHint.tsx:8-13 (hints before `v` take 77 of 76 inner columns at 80 cols, and `P` clips when `U` is also shown), but `KeyBar` already overflowed and clipped right-side hints at 80 cols before this change (including `v` whenever `U` was shown); `P` itself fits at 80 cols without `U`, both keys still work, and fitting `U`, `P`, and `v` alongside the 53 cols of existing hints requires adding a compact `KeyBar` layout beyond this change's scope."
+    }
+  },
+  "c21": {
+    "claude-claude-opus-5-5-xhigh": {
+      "verdict": "later",
+      "evidence": "True but pre-existing: apps/client/src/modules/comb/screens/Comb/index.tsx:180 (main pane with minHeight={0} and no clipping) is unchanged from base, and ToastLine (index.tsx:199, ToastLine.tsx:21, a 1-row box with no background that is drawn after the pane) paints a toast over whatever overflows. The change only adds one more toast, the drift notice at ProviderCliService.ts:93-94, which clears after 4s (ToastLine.tsx:6). Clipping the pane is a layout fix beyond this change's goal."
+    },
+    "agy-gemini-4-neon-xhigh": {
+      "verdict": "later",
+      "evidence": "True but pre-existing and out of scope: apps/client/src/modules/comb/screens/Comb/index.tsx:178-200 (untouched) gives the unclipped main pane 19 rows at 80×24 (after 3-row Header, 1-row ToastLine, 1-row KeyBar) and reserves 6 for scrollbox, while untouched apps/client/src/modules/comb/screens/Comb/SeatDetail.tsx:149-189,222-234 renders 17–18 compact rows (flexShrink={0}), so SeatDetail already overflowed into row 22 (any ToastLine message) and row 23 (KeyBar) on base; the new 4-second startup toast in apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-96 merely hits that existing overflow (worked around in apps/client/src/__tests__/screens/Comb.test.tsx:106-114,847-860), and fixing it requires redesigning compact SeatDetail height rather than just clipping (which would hide CONFIG PATH altogether)."
+    }
+  },
+  "c22": {
+    "claude-claude-opus-5-5-xhigh": {
+      "verdict": "later",
+      "evidence": "True: apps/client/src/modules/updates/app/services/ProviderCliService.ts:139 toasts only the first problem, and the catch at :234-237 returns a string without writing anything to machineClis, so the failed machine's row shows nothing. The detach error at apps/server/src/modules/terminal/services/update.service.ts:70 has no machine name, and apps/server/src/shared/rpc/rpc-router.ts:41 passes a remote error through unchanged. But it only shows when a start fails on a machine that was online, and on two at once for the 'first only' part. That needs the spawn to fail or the SSH link to drop mid-start, which normal use doesn't reach, and the toast still says something failed."
+    },
+    "agy-gemini-4-neon-xhigh": {
+      "verdict": "fix",
+      "evidence": "apps/client/src/modules/updates/app/services/ProviderCliService.ts:137-141 drops every machine error after the first via problems.find(...), lines 224-237 never record a failed start on machineClis (leaving the machine row healthy) and return non-older-favo errors verbatim without machine.name, and apps/server/src/modules/terminal/services/update.service.ts:67-71 throws a detach failure with no machine name."
+    }
+  },
+  "c23": {
+    "claude-claude-opus-5-5-xhigh": {
+      "verdict": "later",
+      "evidence": "True: apps/client/src/shared/container/dev.ts:16 resets mockDb, so providerUpdateOutcomes is {} (apps/client/src/__tests__/db.ts:361). apps/client/src/modules/updates/app/repositories/TestProviderCliRepository.ts:25 then writes a permanent `updating` record that readMachine (:13) returns unchanged, so in `bun run dev:mock` the rows never settle and ProviderCliService.ts:229 polls for up to 450×2s. This is the contributors' mock only, not shipped behaviour. A settling default would be nice, but it isn't a defect in what users run."
+    },
+    "agy-gemini-4-neon-xhigh": {
+      "verdict": "later",
+      "evidence": "True in dev:mock — apps/client/src/shared/container/dev.ts:16,24 resets mockDb.providerUpdateOutcomes to {} (apps/client/src/__tests__/db.ts:323,361), so apps/client/src/modules/updates/app/repositories/TestProviderCliRepository.ts:8-26 writes permanent UpdateState.updating records that never settle — but TestProviderCliRepository is dev/test-only (production uses ApiProviderCliRepository at apps/client/src/shared/container/app.ts:29), existing tests intentionally rely on the held state, and no screenshot scene presses P, making a dev-mock auto-settle transition a follow-up."
+    }
   }
 }

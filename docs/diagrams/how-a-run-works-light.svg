@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-18 -10 990 816" width="990" height="816" role="img" aria-labelledby="title desc">
+<title id="title">How a run works</title>
+<desc id="desc">A pull request is frozen as it stood before its first review. Every model and effort reviews that copy alone and writes numbered issues. An inspector reads each transcript and voids runs that are suspicious, cheated or crashed. A clusterer removes the names and merges the same problem into one entry. Two judges each try to prove every problem wrong and vote; a verdict needs both, and a split is disputed. Precision is confirmed over issues raised, recall is found over confirmed problems, and F1 combines them.</desc>
+<style>
+  .page { fill: #f9fafc; stroke: #d2d6db; stroke-width: 1; }
+  .t { font: 600 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; fill: #21272d; }
+  .b { font: 400 12.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; fill: #626a72; }
+  .m { font: 500 12.5px ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace; fill: #21272d; }
+  .step { font: 700 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; fill: #21272d; }
+  .actor { font: 400 11.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; fill: #626a72; }
+  .num { font: 700 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; fill: #b74133; }
+  .dot { fill: #fee3de; stroke: #b74133; stroke-width: 1.5; }
+  .rail { fill: none; stroke: #d2d6db; stroke-width: 1.5; }
+  .box { fill: #eff2f5; stroke: #d2d6db; stroke-width: 1; }
+  .line { fill: none; stroke: #9aa2ab; stroke-width: 1.5; }
+  .void { fill: none; stroke: #c72835; stroke-width: 1.5; stroke-dasharray: 3 3; }
+  .head { fill: #9aa2ab; }
+  .headbad { fill: #c72835; }
+  .issue { fill: #c3c9cf; }
+  .problem { fill: none; stroke: #9aa2ab; stroke-width: 1; }
+  .problemtext { font: 600 11.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; fill: #21272d; }
+  .oktext { font: 600 11.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; fill: #397800; }
+  .chip { stroke-width: 1; }
+  .chiptext { font: 600 11.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; stroke: none; }
+  .chip.ok { fill: #dff0d8; stroke: #c2e1b4; }
+  .chiptext.ok { fill: #397800; }
+  .chip.info { fill: #d9ecfe; stroke: #b6dafb; }
+  .chiptext.info { fill: #006eb0; }
+  .chip.bad { fill: #ffe2e0; stroke: #ffc5c2; }
+  .chiptext.bad { fill: #c72835; }
+  .chip.warn { fill: #f5e8d1; stroke: #ead3a5; }
+  .chiptext.warn { fill: #876300; }
+</style>
+<defs>
+  <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0L8 4L0 8Z"/></marker>
+  <marker id="head-bad" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="headbad" d="M0 0L8 4L0 8Z"/></marker>
+</defs>
+<rect class="page" x="-17.5" y="-9.5" width="989" height="815" rx="14"/>
+<path class="rail" d="M28 50V737"/>
+<circle class="dot" cx="28" cy="50" r="14"/>
+<text class="num" x="28" y="54.5" text-anchor="middle">1</text>
+<text class="step" x="52" y="49">Pin</text>
+<text class="actor" x="52" y="65">a script, no model</text>
+<circle class="dot" cx="28" cy="164" r="14"/>
+<text class="num" x="28" y="168.5" text-anchor="middle">2</text>
+<text class="step" x="52" y="163">Review</text>
+<text class="actor" x="52" y="179">every model and effort,</text>
+<text class="actor" x="52" y="193">each in its own CLI</text>
+<circle class="dot" cx="28" cy="263" r="14"/>
+<text class="num" x="28" y="267.5" text-anchor="middle">3</text>
+<text class="step" x="52" y="262">Inspect</text>
+<text class="actor" x="52" y="278">claude-opus-5-5</text>
+<text class="actor" x="52" y="292">at high</text>
+<circle class="dot" cx="28" cy="390" r="14"/>
+<text class="num" x="28" y="394.5" text-anchor="middle">4</text>
+<text class="step" x="52" y="389">Cluster</text>
+<text class="actor" x="52" y="405">claude-sonnet-5-5</text>
+<text class="actor" x="52" y="419">at medium</text>
+<circle class="dot" cx="28" cy="518" r="14"/>
+<text class="num" x="28" y="522.5" text-anchor="middle">5</text>
+<text class="step" x="52" y="517">Judge</text>
+<text class="actor" x="52" y="533">claude-opus-5-5 and</text>
+<text class="actor" x="52" y="547">gemini-4-neon, xhigh</text>
+<circle class="dot" cx="28" cy="737" r="14"/>
+<text class="num" x="28" y="741.5" text-anchor="middle">6</text>
+<text class="step" x="52" y="736">Score</text>
+<text class="actor" x="52" y="752">arithmetic, no model</text>
+<rect class="box" x="200" y="22" width="220" height="56" rx="10"/>
+<text class="t" x="216" y="46">Pull request on GitHub</text>
+<text class="b" x="216" y="64">real, already reviewed</text>
+<path class="line" d="M420 50H464" marker-end="url(#head)"/>
+<rect class="box" x="470" y="22" width="470" height="56" rx="10"/>
+<text class="t" x="486" y="46">Frozen copy: two commits, base and pr</text>
+<text class="b" x="486" y="64">as it stood before its first review, with no remote and no history</text>
+<path class="line" d="M570 78V104M310 104H830"/>
+<path class="line" d="M310 104V118" marker-end="url(#head)"/>
+<rect class="box" x="200" y="122" width="220" height="84" rx="10"/>
+<text class="m" x="216" y="146">model A · high</text>
+<text class="b" x="216" y="166">alone, in its own copy</text>
+<text class="b" x="216" y="183">writes numbered issues</text>
+<path class="line" d="M310 206V234" marker-end="url(#head)"/>
+<path class="line" d="M570 104V118" marker-end="url(#head)"/>
+<rect class="box" x="460" y="122" width="220" height="84" rx="10"/>
+<text class="m" x="476" y="146">model A · xhigh</text>
+<text class="b" x="476" y="166">alone, in its own copy</text>
+<text class="b" x="476" y="183">writes numbered issues</text>
+<path class="line" d="M570 206V234" marker-end="url(#head)"/>
+<path class="line" d="M830 104V118" marker-end="url(#head)"/>
+<rect class="box" x="720" y="122" width="220" height="84" rx="10"/>
+<text class="m" x="736" y="146">model B · medium</text>
+<text class="b" x="736" y="166">alone, in its own copy</text>
+<text class="b" x="736" y="183">writes numbered issues</text>
+<path class="line" d="M830 206V234" marker-end="url(#head)"/>
+<rect class="box" x="200" y="238" width="740" height="50" rx="10"/>
+<text class="t" x="216" y="260">The whole transcript of each run is read: every message, every tool call</text>
+<text class="b" x="216" y="277">one verdict per run: clean, suspicious or cheated</text>
+<path class="line" d="M570 288V340" marker-end="url(#head)"/>
+<text class="oktext" x="580" y="319">clean</text>
+<path class="void" d="M830 288V298" marker-end="url(#head-bad)"/>
+<rect class="chip bad" x="690" y="302" width="250" height="26" rx="13"/>
+<text class="chiptext bad" x="815" y="319" text-anchor="middle">suspicious, cheated or crashed: voided</text>
+<rect class="box" x="200" y="344" width="740" height="92" rx="10"/>
+<text class="t" x="216" y="372">The same problem becomes one entry</text>
+<text class="b" x="216" y="392">names are removed, and findings with the</text>
+<text class="b" x="216" y="409">same cause in the same code are merged</text>
+<text class="actor" x="556" y="372" text-anchor="end">review 1</text>
+<rect class="issue" x="566" y="362" width="22" height="12" rx="3"/>
+<rect class="issue" x="593" y="362" width="22" height="12" rx="3"/>
+<rect class="issue" x="620" y="362" width="22" height="12" rx="3"/>
+<text class="actor" x="556" y="395" text-anchor="end">review 2</text>
+<rect class="issue" x="566" y="385" width="22" height="12" rx="3"/>
+<rect class="issue" x="593" y="385" width="22" height="12" rx="3"/>
+<text class="actor" x="556" y="418" text-anchor="end">review 3</text>
+<rect class="issue" x="566" y="408" width="22" height="12" rx="3"/>
+<rect class="issue" x="593" y="408" width="22" height="12" rx="3"/>
+<rect class="issue" x="620" y="408" width="22" height="12" rx="3"/>
+<path class="line" d="M660 390H738" marker-end="url(#head)"/>
+<rect class="problem" x="748" y="356" width="172" height="20" rx="5"/>
+<text class="problemtext" x="758" y="370">problem 1</text>
+<text class="actor" x="910" y="370" text-anchor="end">found by 3</text>
+<rect class="problem" x="748" y="380" width="172" height="20" rx="5"/>
+<text class="problemtext" x="758" y="394">problem 2</text>
+<text class="actor" x="910" y="394" text-anchor="end">found by 2</text>
+<rect class="problem" x="748" y="404" width="172" height="20" rx="5"/>
+<text class="problemtext" x="758" y="418">problem 3</text>
+<text class="actor" x="910" y="418" text-anchor="end">found by 1</text>
+<path class="line" d="M570 436V458M375 458H765"/>
+<path class="line" d="M375 458V472" marker-end="url(#head)"/>
+<rect class="box" x="200" y="476" width="350" height="84" rx="10"/>
+<text class="m" x="216" y="500">claude-opus-5-5 · xhigh</text>
+<text class="b" x="216" y="520">alone, with no names on the findings</text>
+<text class="b" x="216" y="537">tries to prove each problem wrong, then votes</text>
+<path class="line" d="M375 560V586" marker-end="url(#head)"/>
+<path class="line" d="M765 458V472" marker-end="url(#head)"/>
+<rect class="box" x="590" y="476" width="350" height="84" rx="10"/>
+<text class="m" x="606" y="500">gemini-4-neon · xhigh</text>
+<text class="b" x="606" y="520">alone, with no names on the findings</text>
+<text class="b" x="606" y="537">tries to prove each problem wrong, then votes</text>
+<path class="line" d="M765 560V586" marker-end="url(#head)"/>
+<rect class="box" x="200" y="590" width="740" height="80" rx="10"/>
+<text class="t" x="216" y="614">A verdict needs both judges</text>
+<rect class="chip ok" x="216" y="630" width="118" height="24" rx="12"/>
+<text class="chiptext ok" x="275.0" y="646" text-anchor="middle">fix · confirmed</text>
+<rect class="chip info" x="342" y="630" width="206" height="24" rx="12"/>
+<text class="chiptext info" x="445.0" y="646" text-anchor="middle">later · true, not for this change</text>
+<rect class="chip bad" x="556" y="630" width="126" height="24" rx="12"/>
+<text class="chiptext bad" x="619.0" y="646" text-anchor="middle">reject · disproved</text>
+<rect class="chip warn" x="690" y="630" width="150" height="24" rx="12"/>
+<text class="chiptext warn" x="765.0" y="646" text-anchor="middle">they split · disputed</text>
+<path class="line" d="M570 670V686M318 686H822"/>
+<path class="line" d="M318 686V696" marker-end="url(#head)"/>
+<rect class="box" x="200" y="700" width="236" height="74" rx="10"/>
+<text class="t" x="216" y="724">Precision</text>
+<text class="m" x="216" y="744">confirmed ÷ issues raised</text>
+<text class="b" x="216" y="762">how much of a review is real</text>
+<path class="line" d="M570 686V696" marker-end="url(#head)"/>
+<rect class="box" x="452" y="700" width="236" height="74" rx="10"/>
+<text class="t" x="468" y="724">Recall</text>
+<text class="m" x="468" y="744">found ÷ confirmed problems</text>
+<text class="b" x="468" y="762">how many real problems it found</text>
+<path class="line" d="M822 686V696" marker-end="url(#head)"/>
+<rect class="box" x="704" y="700" width="236" height="74" rx="10"/>
+<text class="t" x="720" y="724">F1</text>
+<text class="m" x="720" y="744">2 × P × R ÷ (P + R)</text>
+<text class="b" x="720" y="762">what the leaderboard ranks by</text>
+</svg>

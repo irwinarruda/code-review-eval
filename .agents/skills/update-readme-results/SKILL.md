@@ -46,18 +46,18 @@ What the script does:
 - Drives headless Chrome/Chromium via Chrome DevTools Protocol at `1280px` CSS width and `2x` Retina scale (`2560px` wide PNGs) in both **Barro Slate** (`dark`) and **Barro Kaolin** (`light`) themes.
 - Waits for Google Fonts, provider logos, and Recharts SVGs to finish rendering, then clips cleanly to DOM section and card boundaries so cards are never cut in half.
 - Writes deterministic filenames to `docs/screenshots/`:
-  - `leaderboard-dark.png` and `leaderboard-light.png`
-  - `effort-dark.png` and `effort-light.png` (captured automatically once at least one model has scores across multiple effort levels)
+  - `hero-dark.png` and `hero-light.png`: the first image of the README. The leaderboard with **Best effort per model** chosen in its effort filter, so one row per model, clipped at the end of the table.
+  - `leaderboard-dark.png` and `leaderboard-light.png`: every contestant at every effort.
   - `council-dark.png` and `council-light.png`
   - `change-dark.png` and `change-light.png`
 - Prints a JSON manifest with live summary stats, the selected featured pull request, and exact pixel dimensions.
 
 Optional flags:
 - `--change <id>` — pick a specific pull request for the detail shot (default: auto-selects the change with the most judged problems).
-- `--shots leaderboard,effort,council,change` — choose a subset of shots.
+- `--shots hero,leaderboard,council,change` — choose a subset of shots. `effort` (the score by effort chart) is also available, and is not captured by default because the README does not use it.
 - `--width <1280>` and `--scale <2>` — adjust logical viewport width or DPR (keep `--scale 2` or higher for high-res README images).
 - `--skip-build` — reuse the existing `.next` production build when re-running just to pick a different `--change` after `bun run build` has already run for the current `results/site.json`.
-- `CHROME_PATH=/path/to/chrome` — override browser binary discovery if Chrome/Chromium lives in a non-standard location.
+- `CHROME_PATH=/path/to/chrome` — override browser binary discovery. The script prefers the installed Google Chrome over Playwright's Chromium, which on some machines cannot load a page from `127.0.0.1`. If it fails with `Timed out waiting for CDP event Page.loadEventFired`, the browser it picked has that problem: point `CHROME_PATH` at another one.
 
 ### 3. Visually inspect every screenshot
 
@@ -71,25 +71,25 @@ If a different pull request showcases the benchmark better, re-run with `--chang
 
 ### 4. Update `README.md`
 
-Edit only the blocks between `<!-- results:hero:start -->` / `<!-- results:hero:end -->` and `<!-- results:start -->` / `<!-- results:end -->` in `README.md`:
+Every number in `README.md` comes from `results/site.json`. The images are replaced by the capture, so the work here is the text.
 
-1. Keep the hero leaderboard inside `<!-- results:hero:start -->` … `<!-- results:hero:end -->` centered at `width="900"` using GitHub's `#gh-dark-mode-only` and `#gh-light-mode-only` suffixes (never `<picture media="(prefers-color-scheme: ...)">`, which ignores GitHub's manual theme toggle when the OS theme differs):
+1. Keep the hero inside `<!-- results:hero:start -->` … `<!-- results:hero:end -->` centered at `width="900"` using GitHub's `#gh-dark-mode-only` and `#gh-light-mode-only` suffixes (never `<picture media="(prefers-color-scheme: ...)">`, which ignores GitHub's manual theme toggle when the OS theme differs). Correct the model count in its `alt` text:
    ```html
    <p align="center">
-     <img src="docs/screenshots/leaderboard-dark.png#gh-dark-mode-only" alt="Code review eval leaderboard and score history in Barro Slate, the dark theme" width="900">
-     <img src="docs/screenshots/leaderboard-light.png#gh-light-mode-only" alt="Code review eval leaderboard and score history in Barro Kaolin, the light theme" width="900">
+     <img src="docs/screenshots/hero-dark.png#gh-dark-mode-only" alt="..." width="900">
+     <img src="docs/screenshots/hero-light.png#gh-light-mode-only" alt="..." width="900">
    </p>
    ```
-2. Inside `<!-- results:start -->` … `<!-- results:end -->`, update the summary line with exact numbers from the JSON manifest (`changes`, `runs`, `problems`, `unanimous`, and formatted date of `generatedAt`) and keep the link to `results/report.md`.
-3. Keep or remove the `> [!NOTE]` small-sample callout honestly based on the real dataset size:
-   - Keep a short caveat while there are fewer than 5 pull requests or mostly single-trial runs.
-   - Remove the early-preview caveat once the benchmark spans a meaningful multi-PR sample.
-4. Keep every secondary screenshot (`effort`, `council`, `change`) centered at `width="760"` using `#gh-dark-mode-only` and `#gh-light-mode-only` suffixes with accurate, descriptive `alt` text.
-5. Update the featured pull request caption, link, and `alt` text to match `featuredChange` from the manifest (repo, PR number, problem count, confirmed/rejected breakdown). If `featuredChange` has zero problems, omit the change screenshot block and delete any stale `docs/screenshots/change-*.png`.
-6. If `effort-dark.png` and `effort-light.png` were captured (and are not already inside `leaderboard-*.png`), add a `### Score by effort` centered image block at `width="760"`. Otherwise leave it out and delete any stale `docs/screenshots/effort-*.png`.
-7. If `council` is empty, omit the council screenshot block and delete any stale `docs/screenshots/council-*.png`.
+2. Inside `<!-- results:start -->` … `<!-- results:end -->`:
+   - Update the summary line (`changes`, contestants and models, `problems`, formatted date of `generatedAt`) and keep the link to `results/report.md`.
+   - Rewrite the paragraph about the pull requests and every number in the four takeaways. Keep them to what the data shows, each in two or three sentences, and drop one that stopped being true.
+   - Rebuild the table inside the first `<details>` so it has the same rows as the hero image: the best F1 of each model, and the lower effort on a tie.
+   - Keep the full leaderboard and the pull request page inside their `<details>` blocks. Update the caption and `alt` text of the pull request page to match `featuredChange` from the manifest. If `featuredChange` has zero problems, remove that block and delete `docs/screenshots/change-*.png`.
+3. Re-read `## Known flaws` and correct every figure the new data changed: the sample (pull requests, runs per contestant, points of recall per finding), the judges (confirm rates, how the splits fall), the sandbox the published runs used, and the isolation table if `bun run eval doctor` now prints something else. The council screenshot lives under **The judges**; if `council` is empty, remove it and delete `docs/screenshots/council-*.png`.
+4. Keep the note under the intro and `## What comes next` honest for the dataset: correct the counts in the note, remove a flaw that no longer applies, and remove an item from **What comes next** once it is done.
+5. `docs/diagrams/how-a-run-works-dark.svg` and `-light.svg` are drawn by hand and differ only in their colors. Change both, in the same way, only when the pipeline or a role in `src/server/shared/config/benchmark.ts` changes.
 
 ### 5. Validate
 
-- Confirm every image path referenced in `README.md` exists under `docs/screenshots/`.
+- Confirm every image path referenced in `README.md` exists under `docs/screenshots/` or `docs/diagrams/`.
 - Run `git status` and review `git diff README.md` to confirm only the intended screenshots, `README.md`, and (if re-scored) `results/` files changed.

@@ -33,18 +33,25 @@ function createProductionServer() {
     benchmark: Benchmark,
   };
   const paths = createPaths(config);
+  const claudeHome = environment.CLAUDE_CONFIG_DIR || join(home, '.claude');
+  const codexHome = environment.CODEX_HOME || join(home, '.codex');
   const privatePaths = [
-    config.root,
-    join(home, 'Documents'),
-    join(home, 'Desktop'),
-    join(home, 'Downloads'),
-    join(home, '.claude', 'projects'),
-    join(home, '.codex', 'sessions'),
-    join(home, '.gemini', 'antigravity-cli', 'conversations'),
-    join(home, '.t3'),
+    ...new Set([
+      config.root,
+      join(home, 'Documents'),
+      join(home, 'Desktop'),
+      join(home, 'Downloads'),
+      join(home, '.claude', 'projects'),
+      join(claudeHome, 'projects'),
+      join(home, '.codex', 'sessions'),
+      join(codexHome, 'sessions'),
+      join(home, '.gemini', 'antigravity-cli', 'conversations'),
+      join(home, '.t3'),
+    ]),
   ];
   const hostRunner = new CliAgentRunner({
     home,
+    claudeHome,
     temp: config.temp,
     privatePaths,
     scratchPaths: [join(home, '.gemini', 'antigravity-cli', 'brain')],
@@ -53,6 +60,7 @@ function createProductionServer() {
   const dockerRunner = new DockerAgentRunner({
     image: config.dockerImage,
     home,
+    codexHome,
     environment,
   });
   return createServer(config, {

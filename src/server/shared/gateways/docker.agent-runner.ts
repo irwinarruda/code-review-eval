@@ -18,6 +18,7 @@ const DockerSupportedHarnesses = new Set<Harness>([Harness.Claude, Harness.Codex
 export type DockerAgentRunnerOptions = {
   image: string;
   home: string;
+  codexHome: string;
   environment: NodeJS.ProcessEnv;
 };
 
@@ -32,9 +33,9 @@ type DockerCommandInput = {
   mounts: string[];
 };
 
-export function dockerAuthMounts(harness: Harness, home: string) {
+export function dockerAuthMounts(harness: Harness, home: string, codexHome: string) {
   if (harness === Harness.Codex) {
-    const auth = join(home, '.codex', 'auth.json');
+    const auth = join(codexHome, 'auth.json');
     return existsSync(auth) ? [`${auth}:/home/eval/.codex/auth.json:ro`] : [];
   }
   if (harness === Harness.OpenCode) {
@@ -155,7 +156,7 @@ export class DockerAgentRunner implements AgentRunner {
   hasAuth(harness: Harness) {
     return (
       dockerAuthEnvKeys(harness, this.options.environment).length > 0 ||
-      dockerAuthMounts(harness, this.options.home).length > 0
+      dockerAuthMounts(harness, this.options.home, this.options.codexHome).length > 0
     );
   }
 
@@ -209,7 +210,7 @@ export class DockerAgentRunner implements AgentRunner {
         prompt: containerPrompt,
         proxyPort: proxy.port,
         envPass: dockerAuthEnvKeys(agent.harness, this.options.environment),
-        mounts: dockerAuthMounts(agent.harness, this.options.home),
+        mounts: dockerAuthMounts(agent.harness, this.options.home, this.options.codexHome),
       });
       const readsStdin = agent.harness === Harness.Claude || agent.harness === Harness.Codex;
       const child = spawn('docker', args, {

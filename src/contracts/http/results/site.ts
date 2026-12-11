@@ -22,6 +22,7 @@ export const ScoreDTO = z.object({
   later: z.number(),
   rejected: z.number(),
   unsure: z.number(),
+  findable: z.number(),
   precision: z.number().optional(),
   recall: z.number().optional(),
   f1: z.number().optional(),
@@ -133,6 +134,12 @@ export const JudgeRunSummaryDTO = z.object({
 });
 export type JudgeRunSummaryDTO = z.infer<typeof JudgeRunSummaryDTO>;
 
+export const SupportTelemetryDTO = z.object({
+  durationMs: z.number(),
+  costUsd: z.number().optional(),
+});
+export type SupportTelemetryDTO = z.infer<typeof SupportTelemetryDTO>;
+
 export const ChangeDTO = z.object({
   id: z.string(),
   repo: z.string(),
@@ -144,6 +151,7 @@ export const ChangeDTO = z.object({
   problems: z.array(ProblemDTO),
   runs: z.array(ChangeRunDTO),
   judgeRuns: z.array(JudgeRunSummaryDTO).optional(),
+  support: SupportTelemetryDTO.optional(),
 });
 export type ChangeDTO = z.infer<typeof ChangeDTO>;
 

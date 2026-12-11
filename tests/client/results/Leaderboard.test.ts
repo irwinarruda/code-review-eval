@@ -3,8 +3,22 @@ import { EfficiencyAxis, efficiencyChart, hasEfficiencyData } from '~/client/mod
 import { effortChart, hasEffortComparison } from '~/client/modules/results/parsers/EffortChart';
 import { filterSiteByChanges, togglePullRequestSelection } from '~/client/modules/results/parsers/FilterSite';
 import { historyPoints, historySeries, ScoreMetric } from '~/client/modules/results/parsers/HistoryChart';
-import { rankScores } from '~/client/modules/results/parsers/Leaderboard';
-import type { HistoryEntryDTO, ScoreDTO, SiteResponseDTO } from '~/contracts/http/results/site';
+import {
+  IssueOutcome,
+  issueOutcomeScale,
+  issueOutcomeSummary,
+  issueOutcomes,
+} from '~/client/modules/results/parsers/IssueOutcomes';
+import {
+  BestEffort,
+  filterScores,
+  RankMetric,
+  rankScores,
+  scoreEfforts,
+  scoreHarnesses,
+} from '~/client/modules/results/parsers/Leaderboard';
+import { councilVerdict, Disputed, votePatterns } from '~/client/modules/results/parsers/Problems';
+import type { ChangeDTO, HistoryEntryDTO, ProblemDTO, ScoreDTO, SiteResponseDTO } from '~/contracts/http/results/site';
 
 function score(contestant: string, f1?: number): ScoreDTO {
   return {
@@ -19,6 +33,7 @@ function score(contestant: string, f1?: number): ScoreDTO {
     later: 0,
     rejected: 0,
     unsure: 0,
+    findable: 1,
     f1,
   };
 }
@@ -73,6 +88,7 @@ function effortScore(contestant: keyof typeof EffortIndex, f1?: number): ScoreDT
     later: 0,
     rejected: 0,
     unsure: 0,
+    findable: 1,
     f1,
   };
 }
@@ -261,4 +277,146 @@ test('pull request filter isolates a single PR or merges a selected subset with 
 
   const onlyPr2 = filterSiteByChanges(site, ['pr-2']);
   expect(onlyPr2.scores.map((row) => [row.contestant, row.f1])).toEqual([['luna-high', 1]]);
+});
+
+test('the issue bar splits every raised issue by what the council decided, and what is left over was repeated', () => {
+  const outcomes = issueOutcomes({
+    ...score('noisy'),
+    runs: 2,
+    issues: 12,
+    confirmed: 6,
+    later: 1,
+    rejected: 0,
+    unsure: 4,
+    findable: 16,
+  });
+  expect(outcomes.segments.map((segment) => [segment.outcome, segment.count, segment.perRun])).toEqual([
+    [IssueOutcome.Confirmed, 6, 3],
+    [IssueOutcome.Disputed, 4, 2],
+    [IssueOutcome.Later, 1, 0.5],
+    [IssueOutcome.Repeated, 1, 0.5],
+  ]);
+  expect(outcomes.issuesPerRun).toBe(6);
+  expect(outcomes.findablePerRun).toBe(8);
+  expect(issueOutcomeSummary(outcomes)).toBe('6 confirmed · 4 disputed · 1 later · 1 repeated');
+});
+
+test('every issue bar shares one scale, wide enough for the noisiest contestant and for the problems to find', () => {
+  const quiet = { ...score('quiet'), issues: 2, confirmed: 2, findable: 8 };
+  const noisy = { ...score('noisy'), issues: 12, confirmed: 7, unsure: 5, findable: 8 };
+  expect(issueOutcomeScale([quiet])).toBe(8);
+  expect(issueOutcomeScale([quiet, noisy])).toBe(12);
+});
+
+function problem(id: string, verdict: string, votes: string[]): ProblemDTO {
+  return {
+    id,
+    title: id,
+    severity: 'High',
+    where: '',
+    scenario: '',
+    why: '',
+    verdict,
+    votes: votes.map((vote, index) => ({ judge: `j${index + 1}`, verdict: vote, evidence: '' })),
+    foundBy: [],
+  };
+}
+
+test('a problem the judges split on is disputed, and one they both could not settle stays unsure', () => {
+  expect(councilVerdict(problem('c1', 'unsure', ['later', 'fix']))).toBe(Disputed);
+  expect(councilVerdict(problem('c2', 'unsure', ['unsure', 'unsure']))).toBe('unsure');
+  expect(councilVerdict(problem('c3', 'fix', ['fix', 'fix']))).toBe('fix');
+});
+
+test('the council panel counts the problems behind each way the judges voted together, most common first', () => {
+  const change: ChangeDTO = {
+    id: 'pr-1',
+    repo: 'owner/a',
+    number: 1,
+    title: 'PR 1',
+    url: '',
+    additions: 0,
+    deletions: 0,
+    runs: [],
+    problems: [
+      problem('c1', 'unsure', ['later', 'fix']),
+      problem('c2', 'fix', ['fix', 'fix']),
+      problem('c3', 'unsure', ['later', 'fix']),
+      problem('c4', 'unsure', ['later']),
+    ],
+  };
+  expect(votePatterns([change], ['j1', 'j2'])).toEqual([
+    { votes: ['later', 'fix'], verdict: Disputed, problems: 2 },
+    { votes: ['fix', 'fix'], verdict: 'fix', problems: 1 },
+  ]);
+});
+
+test('a snapshot scored under an older rule, with no value for the metric, is left off that chart', () => {
+  const history: HistoryEntryDTO[] = [
+    { at: '2026-11-24T10:00:00.000Z', changes: 1, runs: 1, council: [], scores: [{ contestant: 'a', recall: 0.5 }] },
+    {
+      at: '2026-12-10T10:00:00.000Z',
+      changes: 1,
+      runs: 1,
+      council: [],
+      scores: [{ contestant: 'a', precision: 0.6, recall: 0.5, f1: 0.55 }],
+    },
+  ];
+  expect(historyPoints(history, ScoreMetric.F1).map((point) => point.at)).toEqual(['2026-12-10T10:00:00.000Z']);
+  expect(historyPoints(history, ScoreMetric.Recall)).toHaveLength(2);
+});
+
+test('the leaderboard can rank by what a run costs, cheapest first, with an unknown cost left unranked at the end', () => {
+  const ranked = rankScores(
+    [
+      { ...score('pricey', 0.9), costUsdPerRun: 6 },
+      { ...score('unknown', 0.8) },
+      { ...score('cheap', 0.4), costUsdPerRun: 0.3 },
+    ],
+    RankMetric.Cost
+  );
+  expect(ranked.map((item) => [item.contestant, item.rank])).toEqual([
+    ['cheap', 1],
+    ['pricey', 2],
+    ['unknown', undefined],
+  ]);
+});
+
+test('ranking by precision breaks a tie with the better F1', () => {
+  const ranked = rankScores(
+    [
+      { ...score('careful', 0.6), precision: 1 },
+      { ...score('thorough', 0.8), precision: 1 },
+      { ...score('noisy', 0.9), precision: 0.5 },
+    ],
+    RankMetric.Precision
+  );
+  expect(ranked.map((item) => item.contestant)).toEqual(['thorough', 'careful', 'noisy']);
+});
+
+test('the leaderboard narrows to one CLI or one effort, and offers only the ones that have scores', () => {
+  const scores = [
+    { ...score('opus-high'), harness: 'claude', effort: 'high' },
+    { ...score('opus-low'), harness: 'claude', effort: 'low' },
+    { ...score('sol-high'), harness: 'codex', effort: 'high' },
+  ];
+  expect(scoreHarnesses(scores)).toEqual(['claude', 'codex']);
+  expect(scoreEfforts(scores)).toEqual(['low', 'high']);
+  expect(filterScores(scores, { harness: 'claude', effort: 'high' }).map((item) => item.contestant)).toEqual([
+    'opus-high',
+  ]);
+  expect(filterScores(scores, {})).toHaveLength(3);
+});
+
+test('best effort per model keeps one row per model: its highest F1, and the lower effort on a tie', () => {
+  const scores = [
+    { ...score('opus-xhigh', 0.6), model: 'opus', effort: 'xhigh' },
+    { ...score('opus-high', 0.8), model: 'opus', effort: 'high' },
+    { ...score('sol-high', 0.7), harness: 'codex', model: 'sol', effort: 'high' },
+    { ...score('sol-low', 0.7), harness: 'codex', model: 'sol', effort: 'low' },
+  ];
+  expect(filterScores(scores, { effort: BestEffort }).map((item) => item.contestant)).toEqual(['opus-high', 'sol-low']);
+  expect(filterScores(scores, { harness: 'codex', effort: BestEffort }).map((item) => item.contestant)).toEqual([
+    'sol-low',
+  ]);
 });

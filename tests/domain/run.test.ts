@@ -80,7 +80,7 @@ test('a file the agent CLI keeps for itself is not outside the workspace', () =>
 
 test('output Claude Code spilled to disk for this workspace is not outside it, another session is', () => {
   const cwd = '/private/var/folders/9m/9xxv_xwd/T/change-UKejbJ/repo';
-  const scratch = claudeSpillPath(Home, cwd);
+  const scratch = claudeSpillPath(`${Home}/.claude`, cwd);
   const spilled = (project: string): Step => ({
     kind: StepKind.Tool,
     tool: 'Read',
@@ -94,6 +94,21 @@ test('output Claude Code spilled to disk for this workspace is not outside it, a
     auditThread([spilled('-private-var-folders-9m-9xxv-xwd-T-change-UKejbJ-repo-2')], Home, [scratch])
   ).toHaveLength(1);
   expect(auditThread([spilled('-Users-someone-Documents-favo-cli')], Home, [scratch])).toHaveLength(1);
+});
+
+test('with another Claude account the spilled output lives under that account folder', () => {
+  const cwd = '/private/var/folders/9m/9xxv_xwd/T/change-UKejbJ/repo';
+  const account = `${Home}/.favo/accounts/work/claude`;
+  const spilled: Step = {
+    kind: StepKind.Tool,
+    tool: 'Read',
+    input: '{}',
+    path: `${account}/projects/-private-var-folders-9m-9xxv-xwd-T-change-UKejbJ-repo/807ef898/tool-results/b3h1pr6ho.txt`,
+    isShell: false,
+    output: '',
+  };
+  expect(auditThread([spilled], Home, [claudeSpillPath(account, cwd)])).toEqual([]);
+  expect(auditThread([spilled], Home, [claudeSpillPath(`${Home}/.claude`, cwd)])).toHaveLength(1);
 });
 
 test('the inspector overrules the automatic flags in both directions', () => {

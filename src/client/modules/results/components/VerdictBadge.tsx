@@ -1,4 +1,5 @@
-import { Check, CircleHelp, Clock, type LucideIcon, X } from 'lucide-react';
+import { Check, CircleHelp, Clock, type LucideIcon, Split, X } from 'lucide-react';
+import { Disputed } from '~/client/modules/results/parsers/Problems';
 import { Badge } from '~/client/shared/components/ui/badge';
 import { Verdict } from '~/domain/judging/verdict';
 
@@ -13,6 +14,7 @@ const VerdictLooks: Record<string, VerdictLook> = {
   [Verdict.Later]: { icon: Clock, label: 'Later', variant: 'info' },
   [Verdict.Reject]: { icon: X, label: 'Rejected', variant: 'destructive' },
   [Verdict.Unsure]: { icon: CircleHelp, label: 'Unsure', variant: 'warning' },
+  [Disputed]: { icon: Split, label: 'Disputed', variant: 'warning' },
 };
 
 export function VerdictBadge({ verdict }: { verdict?: string }) {

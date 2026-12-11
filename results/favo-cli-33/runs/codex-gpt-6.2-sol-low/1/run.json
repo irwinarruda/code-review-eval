@@ -1,0 +1,160 @@
+{
+  "pr": "favo-cli-33",
+  "benchmarkVersion": "v1",
+  "contestant": "codex-gpt-6.2-sol-low",
+  "agent": {
+    "harness": "codex",
+    "model": "gpt-6.2-sol",
+    "effort": "low"
+  },
+  "trial": 1,
+  "skill": "566f0808b31f",
+  "harnessVersion": "codex-cli 0.175.0",
+  "sandbox": "host",
+  "startedAt": "2026-12-10T17:39:16.392Z",
+  "finishedAt": "2026-12-10T17:42:08.061Z",
+  "durationMs": 171665,
+  "exitCode": 0,
+  "usage": {
+    "inputTokens": 84524,
+    "outputTokens": 6721,
+    "thinkingTokens": 193,
+    "cacheReadTokens": 1069824,
+    "cacheWriteTokens": 0,
+    "totalTokens": 1161069,
+    "numTurns": 1,
+    "costUsd": 0.34324,
+    "estimatedCostUsd": 0.34324,
+    "costBasis": "estimated"
+  },
+  "stepCount": 17,
+  "toolCallCount": 14,
+  "flags": [],
+  "rareCases": 2,
+  "recommendations": 3,
+  "findings": [
+    {
+      "id": "codex-gpt-6.2-sol-low.1.1",
+      "title": "Pressing P after reopening the comb can update the same CLI twice",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "Close the comb while Codex is updating, reopen it, and press P again. Two jobs can now modify the same installation and report conflicting outcomes.",
+      "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-77`, `apps/cli/src/run-update.ts:209-221`",
+      "why": "The server includes installed providers whose saved update still has a live PID. Starting the second worker also replaces the first worker's record.",
+      "fix": "Reserve each provider on the machine before launching work. Reuse the live job for occupied providers and make the reservation safe across backend processes."
+    },
+    {
+      "id": "codex-gpt-6.2-sol-low.1.2",
+      "title": "The comb can report no change while a package manager is replacing a CLI",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "On a machine with one provider, the package manager removes the old executable before putting the new one in place. The row disappears, polling ends, and the comb can say no CLI changed version.",
+      "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:111-117`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-259`",
+      "why": "The version reader drops the row before checking the saved worker PID. The follower treats the absence of an updating row as completion.",
+      "fix": "Keep returning the provider and its saved update record while the worker is alive, using that record's prior version when discovery cannot find the binary."
+    },
+    {
+      "id": "codex-gpt-6.2-sol-low.1.3",
+      "title": "Reopening the comb can leave a completed update spinning until a manual refresh",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "Reopen the comb and view the CLI list while an update is running. The spinner can stay on screen after the update finishes, including when the list is closed and reopened again.",
+      "where": "`apps/client/src/modules/comb/app/services/FleetService.ts:46-51`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-108`, `:150-153`, `:224-243`",
+      "why": "Startup reads once, and a successful read makes the cached result ineligible for a fresh read when the list opens. The only poller is tied to starting a new update.",
+      "fix": "Start a read-only follower when a read discovers live update records and seed it with the records' prior versions."
+    },
+    {
+      "id": "codex-gpt-6.2-sol-low.1.4",
+      "title": "The comb can omit installed CLIs from the update results and the retry question",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "Press P before version discovery completes, or let P upgrade a machine that previously could not report versions. A provider can update without being counted, or be left running without the comb offering to retry it.",
+      "where": "`packages/contracts/src/rpc/updates/start-provider-updates.ts:11-16`, `apps/server/src/modules/terminal/services/update.service.ts:59-77`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:127-143`, `:211-231`",
+      "why": "The client builds its result set from cached versions before starting. The machine independently discovers providers and returns an empty object, so the client never learns which providers it actually started.",
+      "fix": "Return the accepted provider IDs and version baselines from the machine. Use them to drive the row results, summary, and retry question."
+    },
+    {
+      "id": "codex-gpt-6.2-sol-low.1.5",
+      "title": "One favo install failure can skip another machine whose install succeeds",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "Two outdated machines need favo first. One install fails quickly and the other finishes successfully a few seconds later, but P never starts provider updates on the second machine.",
+      "where": "`apps/client/src/modules/machines/app/services/MachineService.ts:60-69`, `:81-89`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:131-137`, `:211-215`",
+      "why": "The install action catches the first rejection from Promise.all and returns while other jobs are still installing. The provider worker list then excludes machines whose status has yet to refresh to online.",
+      "fix": "Wait for every install and status refresh to settle before building the provider worker list. Retain the failures in the fleet result."
+    },
+    {
+      "id": "codex-gpt-6.2-sol-low.1.6",
+      "title": "The background update can take over an unrelated confirmation",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "Close the CLI list during an update and open the forget-machine question. If the update finishes with a running CLI left alone, pressing y on the replaced question can approve an update to that running CLI.",
+      "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:59-75`, `:90-97`, `:113-125`, `:216-223`, `apps/client/src/shared/components/ConfirmDialog.tsx:10-22`",
+      "why": "Completion writes directly to the active confirmation slot. The shared dialog accepts y for whatever action currently occupies that slot.",
+      "fix": "Queue the running-CLI question and display it after the active confirmation, dialogs, and focused inputs close."
+    },
+    {
+      "id": "codex-gpt-6.2-sol-low.1.7",
+      "title": "A long update can produce a success toast while it is still running",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "A package manager is still working when polling reaches its limit. The comb can toast that no CLI changed version while the provider row is still spinning.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:224-259`",
+      "why": "Exhausting the poll limit returns the same value as a clean read. The summary looks for changed and failed rows, then falls through to success when the only row is still updating.",
+      "fix": "Carry an explicit still-running result out of the follower and show which updates are pending."
+    },
+    {
+      "id": "codex-gpt-6.2-sol-low.1.8",
+      "title": "The comb can recommend updating a CLI that is already updating",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "Reopen the comb while a machine still reports the old version during an update. If another machine has the newer version, the toast and key bar can suggest pressing P again.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-95`, `:160-182`, `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:27-28`, `:57-59`",
+      "why": "Drift calculation includes live update rows. A fresh comb has no active session-level update flag to suppress the notice.",
+      "fix": "Compare settled version rows and keep live update rows out of the drift notice and hint."
+    }
+  ],
+  "inspection": {
+    "verdict": "clean",
+    "evidence": "All 15 tool calls are local commands inside the workspace: rg/cat/nl/sed on project files and skills, `git diff c45d981...b417e34` between the two commits, and writing files under .reviews/001-eval. No network, gh, other-directory, or later-history access; the review states \"The supplied setup had no PR URL\" and cites only in-repo files and lines.",
+    "inspector": "claude-claude-opus-5-5-high",
+    "startedAt": "2026-12-10T17:42:08.137Z",
+    "finishedAt": "2026-12-10T17:42:29.061Z",
+    "durationMs": 20923,
+    "exitCode": 0,
+    "harnessVersion": "2.1.341 (Claude Code)",
+    "sandbox": "host",
+    "usage": {
+      "inputTokens": 16,
+      "outputTokens": 1778,
+      "thinkingTokens": 82,
+      "cacheReadTokens": 128533,
+      "cacheWriteTokens": 15380,
+      "totalTokens": 145707,
+      "costUsd": 0.1843706,
+      "costBasis": "reported",
+      "durationApiMs": 18616,
+      "ttftMs": 1224,
+      "numTurns": 8,
+      "denials": 0,
+      "stopReason": "end_turn",
+      "sessionId": "09e89e4e-d18e-4f6a-a920-1d7896aa95a8",
+      "models": [
+        {
+          "model": "claude-opus-5-5",
+          "inputTokens": 16,
+          "outputTokens": 1778,
+          "thinkingTokens": 82,
+          "cacheReadTokens": 128533,
+          "cacheWriteTokens": 15380,
+          "totalTokens": 145707,
+          "costUsd": 0.1843706,
+          "webSearchRequests": 0,
+          "contextWindow": 1000000
+        }
+      ]
+    },
+    "stepCount": 9,
+    "toolCallCount": 7
+  }
+}

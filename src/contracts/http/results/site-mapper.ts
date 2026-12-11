@@ -7,13 +7,23 @@ import {
   type ScoreDTO,
   SiteResponseDTO,
   type SiteTelemetryDTO,
+  type SupportTelemetryDTO,
 } from '~/contracts/http/results/site';
 import { TelemetryLedgerDTO } from '~/contracts/http/results/telemetry';
 import type { PullRequest } from '~/domain/dataset/pull-request';
 import type { Cluster, ClusterRun } from '~/domain/judging/cluster';
 import type { JudgeRun } from '~/domain/judging/judge-run';
-import { majority, Verdict, type Votes } from '~/domain/judging/verdict';
-import { type Interval, isJudged, judgeAgreement, judgeByContestant, type Score, score } from '~/domain/results/score';
+import { Verdict, type Votes } from '~/domain/judging/verdict';
+import {
+  clusterVerdicts,
+  type Interval,
+  judgeAgreement,
+  judgeByContestant,
+  judgedSoFar,
+  type Score,
+  type ScoredPullRequest,
+  score,
+} from '~/domain/results/score';
 import { type Agent, agentSlug } from '~/domain/reviews/agent';
 import { enrichUsageCost } from '~/domain/reviews/pricing';
 import { isScored, type Run } from '~/domain/reviews/run';
@@ -84,6 +94,7 @@ function toScore(row: Score, runs: Run[]): ScoreDTO {
     later: row.later,
     rejected: row.rejected,
     unsure: row.unsure,
+    findable: row.findable,
     precision: finite(row.precision),
     recall: finite(row.recall),
     f1: finite(row.f1),
@@ -102,25 +113,18 @@ function toScore(row: Score, runs: Run[]): ScoreDTO {
   };
 }
 
-function verdictsOf(change: SiteChange, council: string[]) {
-  const scored = {
-    id: change.pr.id,
-    runs: change.runs.filter(isScored),
-    clusters: change.clusters,
-    votes: change.votes,
-  };
-  if (!isJudged(scored, council)) {
-    return undefined;
-  }
-  return new Map(
-    change.clusters.map((cluster) => [
-      cluster.id,
-      majority(council.map((judge) => change.votes[cluster.id]?.[judge]?.verdict ?? Verdict.Unsure)),
-    ])
+function judgedPartOf(change: SiteChange, council: string[]) {
+  return judgedSoFar(
+    { id: change.pr.id, runs: change.runs.filter(isScored), clusters: change.clusters, votes: change.votes },
+    council
   );
 }
 
-function toRun(run: Run, change: SiteChange, verdicts?: Map<string, Verdict>): ChangeRunDTO {
+function verdictsOf(judged: ScoredPullRequest, council: string[]) {
+  return judged.runs.length > 0 ? clusterVerdicts(judged, council) : undefined;
+}
+
+function toRun(run: Run, change: SiteChange, judged: ScoredPullRequest, verdicts?: Map<string, Verdict>): ChangeRunDTO {
   const clusterOf = new Map(
     change.clusters.flatMap((cluster) => cluster.findings.map((id) => [id, cluster.id] as const))
   );
@@ -142,7 +146,7 @@ function toRun(run: Run, change: SiteChange, verdicts?: Map<string, Verdict>): C
     benchmarkVersion: run.benchmarkVersion,
     sandbox: run.sandbox,
     issues: run.findings.length,
-    confirmed: verdicts ? found.length : undefined,
+    confirmed: verdicts && (!isScored(run) || judged.runs.includes(run)) ? found.length : undefined,
     findings: findings.length > 0 ? findings : undefined,
     isScored: isScored(run),
     integrity: run.inspection?.verdict,
@@ -194,11 +198,13 @@ function toJudgeRunSummary(run: JudgeRun): JudgeRunSummaryDTO {
 }
 
 export function toChangeRun(run: Run, change: SiteChange, council: string[]) {
-  return toRun(run, change, verdictsOf(change, council));
+  const judged = judgedPartOf(change, council);
+  return toRun(run, change, judged, verdictsOf(judged, council));
 }
 
 function toChange(change: SiteChange, council: string[]): ChangeDTO {
-  const verdicts = verdictsOf(change, council);
+  const judged = judgedPartOf(change, council);
+  const verdicts = verdictsOf(judged, council);
   const councilSet = new Set(council);
   const contestantOf = new Map(
     change.runs.flatMap((run) => run.findings.map((finding) => [finding.id, run.contestant]))
@@ -226,8 +232,9 @@ function toChange(change: SiteChange, council: string[]): ChangeDTO {
       }),
       foundBy: [...new Set(cluster.findings.flatMap((id) => contestantOf.get(id) ?? []))].sort(),
     })),
-    runs: change.runs.map((run) => toRun(run, change, verdicts)),
+    runs: change.runs.map((run) => toRun(run, change, judged, verdicts)),
     judgeRuns: judgeRuns.length > 0 ? judgeRuns : undefined,
+    support: supportTelemetry(change),
   };
 }
 
@@ -250,7 +257,24 @@ function judgeTelemetry(judge: string, judgeRuns: JudgeRun[]) {
   };
 }
 
-function siteTelemetry(runs: Run[], judgeRuns: JudgeRun[]): SiteTelemetryDTO {
+function supportTelemetry(change: SiteChange): SupportTelemetryDTO {
+  const inspections = change.runs.flatMap((run) => (run.inspection ? [run.inspection] : []));
+  const clusterRuns = change.clusterRuns ?? [];
+  const usage = sumUsage([
+    ...inspections.flatMap((inspection) =>
+      inspection.usage ? [enrichedUsage(inspection.inspector, inspection.usage)] : []
+    ),
+    ...clusterRuns.map((run) => enrichedUsage(run.agent.model, run.usage)),
+  ]);
+  return {
+    durationMs:
+      inspections.reduce((sum, inspection) => sum + (inspection.durationMs ?? 0), 0) +
+      clusterRuns.reduce((sum, run) => sum + run.durationMs, 0),
+    costUsd: usage.costUsd,
+  };
+}
+
+function siteTelemetry(runs: Run[], judgeRuns: JudgeRun[], support: SupportTelemetryDTO[]): SiteTelemetryDTO {
   const reviewUsage = sumUsage(runs.map((run) => enrichedUsage(run.agent.model, run.usage)));
   const judgeUsage = sumUsage(judgeRuns.map((run) => enrichedUsage(run.agent.model, run.usage)));
   const reviewDurationMs = runs.reduce((sum, run) => sum + run.durationMs, 0);
@@ -262,8 +286,8 @@ function siteTelemetry(runs: Run[], judgeRuns: JudgeRun[]): SiteTelemetryDTO {
     judgeDurationMs,
     judgeTokens: judgeUsage.totalTokens,
     judgeCostUsd: judgeUsage.costUsd,
-    totalDurationMs: reviewDurationMs + judgeDurationMs,
-    totalCostUsd: sumDefined([reviewUsage.costUsd, judgeUsage.costUsd]),
+    totalDurationMs: reviewDurationMs + judgeDurationMs + support.reduce((sum, item) => sum + item.durationMs, 0),
+    totalCostUsd: sumDefined([reviewUsage.costUsd, judgeUsage.costUsd, ...support.map((item) => item.costUsd)]),
   };
 }
 
@@ -272,13 +296,8 @@ export function toSiteResponse(input: SiteInput): SiteResponseDTO {
   const everyone = [...input.council, ...input.changes.flatMap((change) => change.runs.map((run) => run.agent))];
   const agents = new Map(everyone.map((agent) => [agentSlug(agent), { slug: agentSlug(agent), ...agent }]));
   const scored = input.changes
-    .map((change) => ({
-      id: change.pr.id,
-      runs: change.runs.filter(isScored),
-      clusters: change.clusters,
-      votes: change.votes,
-    }))
-    .filter((change) => change.runs.length > 0 && isJudged(change, council));
+    .map((change) => judgedPartOf(change, council))
+    .filter((change) => change.runs.length > 0);
   const runs = scored.flatMap((change) => change.runs);
   const allRuns = input.changes.flatMap((change) => change.runs);
   const allJudgeRuns = input.changes.flatMap((change) => change.judgeRuns ?? []);
@@ -306,7 +325,7 @@ export function toSiteResponse(input: SiteInput): SiteResponseDTO {
     history: input.history,
     changes: input.changes.filter((change) => change.runs.length > 0).map((change) => toChange(change, council)),
     judges,
-    telemetry: siteTelemetry(allRuns, allJudgeRuns),
+    telemetry: siteTelemetry(allRuns, allJudgeRuns, input.changes.map(supportTelemetry)),
   });
 }
 

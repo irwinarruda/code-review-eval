@@ -4,7 +4,7 @@ import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 type ThemeName = 'dark' | 'light';
-type ShotName = 'leaderboard' | 'effort' | 'council' | 'change';
+type ShotName = 'hero' | 'leaderboard' | 'effort' | 'council' | 'change';
 
 type SiteProblem = {
   id: string;
@@ -177,10 +177,10 @@ function parseArgs(argv: string[]): CliOptions {
   const scale = Number(getValue('--scale') ?? 2);
   const rawThemes = (getValue('--themes') ?? 'dark,light').split(',').filter(Boolean);
   const themes = rawThemes.filter((value): value is ThemeName => value === 'dark' || value === 'light');
-  const rawShots = (getValue('--shots') ?? 'leaderboard,effort,council,change').split(',').filter(Boolean);
+  const rawShots = (getValue('--shots') ?? 'hero,leaderboard,council,change').split(',').filter(Boolean);
   const shots = rawShots.filter(
     (value): value is ShotName =>
-      value === 'leaderboard' || value === 'effort' || value === 'council' || value === 'change'
+      value === 'hero' || value === 'leaderboard' || value === 'effort' || value === 'council' || value === 'change'
   );
   const changeId = getValue('--change');
   const url = getValue('--url');
@@ -195,7 +195,7 @@ function parseArgs(argv: string[]): CliOptions {
     throw new Error('At least one valid theme (dark, light) is required.');
   }
   if (shots.length === 0) {
-    throw new Error('At least one valid shot (leaderboard, effort, council, change) is required.');
+    throw new Error('At least one valid shot (hero, leaderboard, effort, council, change) is required.');
   }
   return { root, outDir, width, scale, themes, shots, changeId, skipBuild, url };
 }
@@ -243,8 +243,8 @@ function findChromeBinary(): string {
   const explicit = process.env.CHROME_PATH;
   if (explicit && existsSync(explicit)) return explicit;
   const candidates = [
-    ...findPlaywrightChrome(),
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    ...findPlaywrightChrome(),
     '/Applications/Chromium.app/Contents/MacOS/Chromium',
     '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
     '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
@@ -434,9 +434,7 @@ document.documentElement.dataset.theme = ${JSON.stringify(theme)};`,
 }
 
 async function navigateAndSettle(client: CdpClient, url: string, theme: ThemeName) {
-  const loadPromise = client.waitForEvent('Page.loadEventFired');
-  await client.send('Page.navigate', { url });
-  await loadPromise;
+  await Promise.all([client.waitForEvent('Page.loadEventFired'), client.send('Page.navigate', { url })]);
   await client.evaluate(`(async () => {
     try { localStorage.setItem('code-review-eval-theme', ${JSON.stringify(theme)}); } catch {}
     document.documentElement.dataset.theme = ${JSON.stringify(theme)};
@@ -450,6 +448,20 @@ async function navigateAndSettle(client: CdpClient, url: string, theme: ThemeNam
     })));
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   })()`);
+  await Bun.sleep(350);
+}
+
+async function showBestEffortPerModel(client: CdpClient) {
+  const chosen = await client.evaluate<boolean>(`(() => {
+    const select = document.querySelector('select[aria-label="Filter by effort"]');
+    if (!select || !Array.from(select.options).some((option) => option.value === 'best')) return false;
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, 'best');
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  if (!chosen) {
+    throw new Error('The leaderboard has no "Best effort per model" option to capture the hero from.');
+  }
   await Bun.sleep(350);
 }
 
@@ -487,6 +499,10 @@ async function measureShot(client: CdpClient, shot: ShotName): Promise<{ y: numb
       shellBottom: main ? main.getBoundingClientRect().bottom + window.scrollY : document.documentElement.scrollHeight,
     };
   })()`);
+
+  if (shot === 'hero') {
+    return { y: 0, height: Math.ceil((metrics.leaderboard?.bottom ?? 900) + 32) };
+  }
 
   if (shot === 'leaderboard') {
     const maxHeroHeight = 1550;
@@ -589,6 +605,9 @@ async function main() {
         const scriptId = await prepareTheme(browser.client, theme, options.width, 1000, options.scale);
         try {
           await navigateAndSettle(browser.client, targetUrl, theme);
+          if (shot === 'hero') {
+            await showBestEffortPerModel(browser.client);
+          }
           const frame = await measureShot(browser.client, shot);
           if (!frame) continue;
           const fileName = `${shot}-${theme}.png`;
@@ -640,4 +659,10 @@ async function main() {
   console.log(JSON.stringify(manifest, null, 2));
 }
 
-await main();
+main().then(
+  () => process.exit(0),
+  (error) => {
+    console.error(error);
+    process.exit(1);
+  }
+);

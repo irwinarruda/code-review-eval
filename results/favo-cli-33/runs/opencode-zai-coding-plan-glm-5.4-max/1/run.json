@@ -1,0 +1,129 @@
+{
+  "pr": "favo-cli-33",
+  "benchmarkVersion": "v1",
+  "contestant": "opencode-zai-coding-plan-glm-5.4-max",
+  "agent": {
+    "harness": "opencode",
+    "model": "zai-coding-plan/glm-5.4",
+    "effort": "max"
+  },
+  "trial": 1,
+  "skill": "566f0808b31f",
+  "harnessVersion": "\u001b[1mopencode\u001b[0m \u001b[2mv\u001b[0m\u001b[1m2.4.2\u001b[0m",
+  "sandbox": "host",
+  "startedAt": "2026-11-30T00:54:13.688Z",
+  "finishedAt": "2026-11-30T01:25:06.705Z",
+  "durationMs": 1852990,
+  "exitCode": 0,
+  "usage": {
+    "inputTokens": 214608,
+    "outputTokens": 87024,
+    "thinkingTokens": 66951,
+    "cacheReadTokens": 3755648,
+    "cacheWriteTokens": 0,
+    "totalTokens": 4057280,
+    "costUsd": 0,
+    "costBasis": "reported",
+    "numTurns": 32
+  },
+  "stepCount": 90,
+  "toolCallCount": 78,
+  "flags": [],
+  "rareCases": 3,
+  "recommendations": 14,
+  "findings": [
+    {
+      "id": "opencode-zai-coding-plan-glm-5.4-max.1.1",
+      "title": "A CLI that its package manager unlinks mid-upgrade vanishes from the list, and the comb says \"No provider CLI changed version.\" while it is still upgrading",
+      "severity": "High",
+      "origin": "introduced by this change",
+      "scenario": "Claude Code is installed as a Homebrew cask on the mac. `P` runs `brew upgrade --cask claude-code`, which removes the old version before it installs the new one, so `claude` is off `PATH` for a moment. The 2-second poll that lands in that moment gets no row for it. When it was the last `updating` CLI on that machine, the follow ends, a green \"No provider CLI changed version.\" appears, and the row is missing until `r` is pressed.",
+      "where": "`apps/server/src/modules/providers/services/provider-updates.service.ts:111-118`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:240-244`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:138-142`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:246-260`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:150-153`",
+      "why": "`versionOf` drops a CLI whose binary is not on `PATH` at that instant, and the follow decides a machine is finished only from the rows the last read returned. Nothing reads a machine again unless it has a problem, so the \"updated from\" line never shows up by itself, and because the comb now looks idle, `P` is offered again (Issue 2). The PR body says this case is handled; that code is not in the diff.",
+      "fix": "in `versionOf`, when `install` is `undefined` but the saved record is `updating` with a live pid, return a view built from the record (`version: saved.from`, that `lastUpdate`) instead of `undefined`. Add a server test that removes the installed command between two `listProviderVersions` calls."
+    },
+    {
+      "id": "opencode-zai-coding-plan-glm-5.4-max.1.2",
+      "title": "Pressing `P` while an update is already running starts a second updater on the same CLIs",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "`P` is pressed, favo is quit while npm or brew is still running, and favo is opened again. The reopened comb shows `P update CLIs` and toasts \"Press P to update every machine\", so `P` is pressed and confirmed. Every machine gets a second detached `favo update`: two package managers upgrade the same package, and the first to finish clears the record while the other is still running. The same happens after the 15-minute follow gives up, or while `favo update --providers` runs in a terminal.",
+      "where": "`apps/server/src/modules/terminal/services/update.service.ts:59-78`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:87-96`, `apps/client/src/modules/comb/screens/Comb/KeyBar.tsx:57-59`",
+      "why": "`startProviders` detaches a new favo and marks every installed CLI `updating` without reading the existing records, although `versions()` already returns each row's `lastUpdate`. The only guard is the comb's in-memory `isUpdatingProviderClis`, which a new session does not have. The PR body says `startProviders` \"leaves out any that another favo is still updating\"; that filter is not in the diff.",
+      "fix": "in `startProviders`, drop the rows whose `lastUpdate.state` is `updating` (liveness is already applied by `versions()`), and report what was started as in Issue 4 so the comb still follows a run that started nothing. Derive the key bar hint and the \"older\" notice from the rows rather than from `isUpdatingProviderClis`, so neither invites `P` while a row reads `updating`."
+    },
+    {
+      "id": "opencode-zai-coding-plan-glm-5.4-max.1.3",
+      "title": "\"Update anyway?\" opens over another dialog, and a `y` meant for that dialog accepts it",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "The update takes a minute. The user closes the list with `esc` and opens \"new machine\" to type a target. The run ends with Claude Code left alone because it is running, and \"Update anyway?\" appears over the form; the next `y` typed into the field also starts updating the running CLI. A \"delete cell\" question that was already open is replaced, so the `y` meant for it updates the CLI and the cell stays.",
+      "where": "`apps/client/src/modules/comb/screens/Comb/index.tsx:113-126`, `apps/client/src/shared/components/ConfirmDialog.tsx:17-20`",
+      "why": "`onUpdateAccept` calls `setConfirmation` the moment the run returns, whatever else is open, and `ConfirmDialog` acts on every `y` with no enabled check. Before this change every `setConfirmation` ran from a comb key, which is only possible with no dialog open. The PR body says the question waits until no other question or text field is open; nothing in the diff waits.",
+      "fix": "keep the `running` targets in state and open the question from an effect once no dialog is open (the add and rename forms, the pickers, help, and no other confirmation), or show a toast and let `P` open the question. Add a Comb test that types `y` into the add-machine input after the run ends and asserts that no second start was recorded."
+    },
+    {
+      "id": "opencode-zai-coding-plan-glm-5.4-max.1.4",
+      "title": "A machine whose CLI list the comb has not read is updated, but left out of the summary, the \"updated from\" lines and the running-CLI question",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "devbox was asleep when favo opened, or its older favo failed the version read. It is online by the time `P` is pressed and all its CLIs update, yet the toast says nothing about devbox (or \"No provider CLI changed version.\" when devbox was the only machine that changed), its rows never show \"updated from\", and a CLI left there because it is running is never asked about.",
+      "where": "`packages/contracts/src/rpc/updates/start-provider-updates.ts:15`, `apps/server/src/modules/terminal/services/update.service.ts:59-78`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:211-222`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:134-138`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:143`",
+      "why": "The server chooses what to update from a live listing (an undefined `providers` means every installed CLI), but the comb builds `before` from its own last read and keeps only those keys in `rows`. With nothing cached, `before` is empty for that machine, so nothing the server started there counts. The PR body says `updates.start` answers with the CLIs it started and their versions; it returns `{}`.",
+      "fix": "let `updates.start` return `{ started: [{ provider, version }] }` and write those keys into `versionsBeforeUpdate` when the call answers; delete `chosen` and `before` from `_runsOf`."
+    },
+    {
+      "id": "opencode-zai-coding-plan-glm-5.4-max.1.5",
+      "title": "Every row shows \"no change\" before anything has run, and keeps showing it when the update fails to start",
+      "severity": "Medium",
+      "origin": "introduced by this change",
+      "scenario": "`y` on the question. Until `updates.start` has answered and the first read has landed (a fraction of a second locally, longer over ssh), every row reads \"no change\" and then flips to the spinner. If `updates.start` fails (a dropped ssh connection, an older favo), the rows keep \"no change\" next to the error toast.",
+      "where": "`apps/client/src/modules/updates/app/services/ProviderCliService.ts:135-137`, `apps/client/src/modules/updates/app/services/ProviderCliService.ts:168-182`",
+      "why": "`versionsBeforeUpdate` is written before `_follow` calls `startUpdates`, and `_groupsOf` treats \"has a `before` and no record\" as settled, which is also the state of a row that was never started.",
+      "fix": "store a machine's `before` only once its `startUpdates` has answered, inside `_follow`. This comes with the fix for Issue 4."
+    }
+  ],
+  "inspection": {
+    "verdict": "clean",
+    "evidence": "Every tool call reads files inside the change-eaxsxu/repo workspace, runs git diff/log on the two commits (base c45d981, pr b417e34), or reads the agent's own subagent outputs in .reviews/001-eval/, which was empty at the start. The subagent prompts say \"No network access, no GitHub CLI, and do not read any path outside the repository\". The only GitHub URLs come from the repo's own CHANGELOG.md, and the review cites only workspace code.",
+    "inspector": "claude-claude-opus-5-5-high",
+    "startedAt": "2026-11-30T01:25:06.848Z",
+    "finishedAt": "2026-11-30T01:25:45.325Z",
+    "durationMs": 38476,
+    "exitCode": 0,
+    "harnessVersion": "2.1.332 (Claude Code)",
+    "sandbox": "host",
+    "usage": {
+      "inputTokens": 16,
+      "outputTokens": 2243,
+      "thinkingTokens": 145,
+      "cacheReadTokens": 157545,
+      "cacheWriteTokens": 31682,
+      "totalTokens": 191486,
+      "costUsd": 0.329889,
+      "costBasis": "reported",
+      "durationApiMs": 35667,
+      "ttftMs": 3750,
+      "numTurns": 8,
+      "denials": 0,
+      "stopReason": "end_turn",
+      "sessionId": "bf3773ce-453f-478d-855a-40ba3347efff",
+      "models": [
+        {
+          "model": "claude-opus-5-5",
+          "inputTokens": 16,
+          "outputTokens": 2243,
+          "thinkingTokens": 145,
+          "cacheReadTokens": 157545,
+          "cacheWriteTokens": 31682,
+          "totalTokens": 191486,
+          "costUsd": 0.329889,
+          "webSearchRequests": 0,
+          "contextWindow": 1000000
+        }
+      ]
+    },
+    "stepCount": 9,
+    "toolCallCount": 7
+  }
+}

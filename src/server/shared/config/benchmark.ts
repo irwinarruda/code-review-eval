@@ -32,6 +32,9 @@ export const Benchmark: BenchmarkConfig = {
       efforts: ['low', 'medium', 'high', 'xhigh'],
       defaultEffort: 'high',
     },
+    { harness: Harness.Codex, model: 'gpt-6.2-astra', efforts: CodexEfforts, defaultEffort: 'high' },
+    { harness: Harness.Codex, model: 'gpt-6.2-sol', efforts: CodexEfforts, defaultEffort: 'high' },
+    { harness: Harness.Codex, model: 'gpt-6.1-terra', efforts: CodexEfforts, defaultEffort: 'high' },
     { harness: Harness.Codex, model: 'gpt-6-luna', efforts: CodexEfforts, defaultEffort: 'high' },
     {
       harness: Harness.OpenCode,

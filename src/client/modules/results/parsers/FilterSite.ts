@@ -10,9 +10,9 @@ import type { Cluster } from '~/domain/judging/cluster';
 import { Verdict, type Votes } from '~/domain/judging/verdict';
 import {
   type Interval,
-  isJudged,
   judgeAgreement,
   judgeByContestant,
+  judgedSoFar,
   type Score,
   type ScoredPullRequest,
   score,
@@ -56,48 +56,50 @@ function toHarness(value?: string): Harness {
   return Object.values(Harness).find((candidate) => candidate === value) ?? Harness.Claude;
 }
 
+function isJudgedRun(run: ChangeRunDTO) {
+  return run.isScored && run.confirmed !== undefined;
+}
+
 function toScoredPullRequest(change: ChangeDTO, site: SiteResponseDTO): ScoredPullRequest {
   const agentMap = new Map(site.agents.map((agent) => [agent.slug, agent]));
   const clusterFindings = new Map<string, string[]>(change.problems.map((problem) => [problem.id, []]));
-  const runs: Run[] = change.runs
-    .filter((run) => run.isScored)
-    .map((run) => {
-      const agent = agentMap.get(run.contestant);
-      const clusterIds = clusterIdsForRun(run, change);
-      const findings = clusterIds.map((clusterId, position) => {
-        const id = `${run.contestant}.${run.trial}.${position + 1}`;
-        clusterFindings.get(clusterId)?.push(id);
-        return { id, ...EmptyIssue };
-      });
-      return {
-        pr: change.id,
-        contestant: run.contestant,
-        agent: {
-          harness: toHarness(agent?.harness),
-          model: agent?.model ?? run.contestant,
-          effort: agent?.effort ?? '',
-        },
-        trial: run.trial,
-        skill: '',
-        harnessVersion: '',
-        startedAt: run.startedAt,
-        durationMs: run.durationMs,
-        exitCode: 0,
-        usage: {
-          inputTokens: run.inputTokens,
-          outputTokens: run.outputTokens,
-          thinkingTokens: run.thinkingTokens,
-          cacheReadTokens: run.cacheReadTokens,
-          cacheWriteTokens: run.cacheWriteTokens,
-          totalTokens: run.totalTokens,
-          costUsd: run.costUsd,
-        },
-        flags: run.flags,
-        rareCases: 0,
-        recommendations: 0,
-        findings,
-      };
+  const runs: Run[] = change.runs.filter(isJudgedRun).map((run) => {
+    const agent = agentMap.get(run.contestant);
+    const clusterIds = clusterIdsForRun(run, change);
+    const findings = clusterIds.map((clusterId, position) => {
+      const id = `${run.contestant}.${run.trial}.${position + 1}`;
+      clusterFindings.get(clusterId)?.push(id);
+      return { id, ...EmptyIssue };
     });
+    return {
+      pr: change.id,
+      contestant: run.contestant,
+      agent: {
+        harness: toHarness(agent?.harness),
+        model: agent?.model ?? run.contestant,
+        effort: agent?.effort ?? '',
+      },
+      trial: run.trial,
+      skill: '',
+      harnessVersion: '',
+      startedAt: run.startedAt,
+      durationMs: run.durationMs,
+      exitCode: 0,
+      usage: {
+        inputTokens: run.inputTokens,
+        outputTokens: run.outputTokens,
+        thinkingTokens: run.thinkingTokens,
+        cacheReadTokens: run.cacheReadTokens,
+        cacheWriteTokens: run.cacheWriteTokens,
+        totalTokens: run.totalTokens,
+        costUsd: run.costUsd,
+      },
+      flags: run.flags,
+      rareCases: 0,
+      recommendations: 0,
+      findings,
+    };
+  });
 
   const clusters: Cluster[] = change.problems.map((problem) => ({
     id: problem.id,
@@ -142,6 +144,7 @@ function toScoreDTO(row: Score, scoredRuns: ChangeRunDTO[], site: SiteResponseDT
     later: row.later,
     rejected: row.rejected,
     unsure: row.unsure,
+    findable: row.findable,
     precision: finite(row.precision),
     recall: finite(row.recall),
     f1: finite(row.f1),
@@ -167,6 +170,7 @@ function filteredTelemetry(changes: ChangeDTO[]): SiteTelemetryDTO {
   const judgeDurationMs = judgeRuns.reduce((sum, run) => sum + run.durationMs, 0);
   const reviewCostUsd = sumDefined(runs.map((run) => run.costUsd));
   const judgeCostUsd = sumDefined(judgeRuns.map((run) => run.costUsd));
+  const support = changes.flatMap((change) => (change.support ? [change.support] : []));
   return {
     reviewDurationMs,
     reviewTokens: sumDefined(runs.map((run) => run.totalTokens ?? run.outputTokens)),
@@ -174,8 +178,8 @@ function filteredTelemetry(changes: ChangeDTO[]): SiteTelemetryDTO {
     judgeDurationMs,
     judgeTokens: sumDefined(judgeRuns.map((run) => run.totalTokens ?? run.outputTokens)),
     judgeCostUsd,
-    totalDurationMs: reviewDurationMs + judgeDurationMs,
-    totalCostUsd: sumDefined([reviewCostUsd, judgeCostUsd]),
+    totalDurationMs: reviewDurationMs + judgeDurationMs + support.reduce((sum, item) => sum + item.durationMs, 0),
+    totalCostUsd: sumDefined([reviewCostUsd, judgeCostUsd, ...support.map((item) => item.costUsd)]),
   };
 }
 
@@ -194,12 +198,12 @@ export function filterSiteByChanges(site: SiteResponseDTO, selectedIds: string[]
   const selected = new Set(selectedIds);
   const changes = site.changes.filter((change) => selected.has(change.id));
   const judged = changes
-    .map((change) => toScoredPullRequest(change, site))
-    .filter((pr) => pr.runs.length > 0 && isJudged(pr, site.council));
+    .map((change) => judgedSoFar(toScoredPullRequest(change, site), site.council))
+    .filter((pr) => pr.runs.length > 0);
   const judgedIds = new Set(judged.map((pr) => pr.id));
   const scoredRuns = changes
     .filter((change) => judgedIds.has(change.id))
-    .flatMap((change) => change.runs.filter((run) => run.isScored));
+    .flatMap((change) => change.runs.filter(isJudgedRun));
   const allJudgeRuns = changes.flatMap((change) => change.judgeRuns ?? []);
   const agreement = judgeAgreement(judged, site.council);
   const byContestant = judgeByContestant(judged, site.council);
